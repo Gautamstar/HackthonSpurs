@@ -51,8 +51,13 @@ def verify_inspection(case, page, doc, index_state):
     case.assertEqual(index_state(doc, "Completed")["chunkCount"], 2)
     case.assertEqual([row for row in receipt_versions(doc) if row.startswith("reading|")], reading_version,
                      "The re-index command must not update the original reading")
-    page.get_by_role("button", name="Search indexed documents").click()
-    expect(page.get_by_role("searchbox", name="Search query")).to_be_visible()
+    # PR24 exposes the search form inline rather than behind the old disclosure button.
+    panel = page.get_by_role("region", name="Semantic Search")
+    panel.get_by_role("searchbox").fill("Rendered page 1")
+    with page.expect_response(lambda r: r.url.endswith("/api/search") and r.request.method == "POST") as found:
+        panel.get_by_role("button", name="Search", exact=True).click()
+    case.assertEqual(found.value.status, 200)
+    expect(panel.locator(f'a[href="#/documents/{doc}/page/1"]').first).to_be_visible()
     code, _, detail = api.DocumentsAPI.http(f"/api/documents/{doc}/chunks")
     case.assertEqual((code, detail["documentId"], [c["chunkIndex"] for c in detail["chunks"]]), (200, doc, [0, 1]))
     output = api.compose("logs", "--no-log-prefix", "spur-reader", capture=True)
