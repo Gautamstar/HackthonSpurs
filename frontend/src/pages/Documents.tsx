@@ -68,8 +68,12 @@ export function Documents({ documentId, page, canUpload }: { documentId: string;
     setUploadError(null);
     setUploadNotice(null);
     try {
-      const { receipt, indexed } = await uploadAndIndexDocument(selectedFile);
-      setUploadNotice(`Indexed ${selectedFile.name} (${indexed.chunkCount} chunk(s) via ${indexed.model}).`);
+      const { receipt, ocrRequested } = await uploadAndIndexDocument(selectedFile);
+      setUploadNotice(
+        ocrRequested
+          ? `Uploaded ${selectedFile.name} (${receipt.id.slice(0, 8)}…) and queued for SPUR OCR & indexing.`
+          : `Uploaded ${selectedFile.name} (${receipt.id.slice(0, 8)}…) to document storage.`,
+      );
       setSelectedFile(null);
       if (fileInputRef.current) fileInputRef.current.value = "";
       window.location.hash = "/documents/" + encodeURIComponent(receipt.id);
