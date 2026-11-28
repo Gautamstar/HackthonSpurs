@@ -1,20 +1,22 @@
+import { decimal } from "../i18n/number";
+import { t as msg } from "../i18n/messages";
 import { useState } from "react";
 import type { BomLine } from "../data/types";
 import { bySupplier, type SupplierSummary } from "../data/evidence";
 
 /** Draft an unsent evidence request based on the supplier's missing documents and the given product ID. */
 function draftText(s: SupplierSummary, productId: string) {
-  const items = s.asks.map((a) => `- ${a.document} for ${a.line.description} (our part ${a.line.componentId})`);
+  const items = s.asks.map((a) => msg("supplierView.for1OurPart2", a.document, a.line.description, a.line.componentId));
   return [
-    `Hello ${s.supplier.replace(/\s*\(.*\)$/, "")} team,`,
+    msg("supplierView.helloTeam", s.supplier.replace(/\s*\(.*\)$/, "")),
     "",
-    `We are preparing a CUSMA certification of origin for our product ${productId}. To support it, could you send us:`,
+    msg("supplierView.weArePreparingACUSMACertificationOf", productId),
     "",
     ...items,
     "",
-    "If the country of origin is outside Canada, the US or Mexico, please say so; that is useful to us as well.",
+    msg("supplierView.ifTheCountryOfOriginIsOutside"),
     "",
-    "Thank you,",
+    msg("supplierView.thankYou"),
   ].join("\n");
 }
 
@@ -36,15 +38,15 @@ function Draft({ s, productId }: { s: SupplierSummary; productId: string }) {
   return (
     <div className="draft">
       <label className="draft__label" htmlFor={fieldId}>
-        Request to {s.supplier}
+        {msg("supplierView.requestTo")} {s.supplier}
       </label>
       <textarea id={fieldId} readOnly value={text} rows={text.split("\n").length} />
       <div className="draft__actions">
         <button type="button" className="btn btn--sm btn--primary" onClick={copy}>
-          Copy text
+          {msg("supplierView.copyText")}
         </button>
         <span className="small muted" role="status">
-          {copied ? "Copied" : ""}
+          {copied ? msg("passports.copied") : ""}
         </span>
       </div>
     </div>
@@ -59,31 +61,31 @@ export function SupplierView({ bom, productId }: { bom: BomLine[]; productId: st
   return (
     <section className="suppliers" id="suppliers" aria-labelledby="sup-title">
       <h2 id="sup-title" className="visually-hidden">
-        Supplier origin declarations
+        {msg("supplierView.supplierOriginDeclarations")}
       </h2>
       <div className="table-scroll">
         <table className="sup">
           <thead>
             <tr>
-              <th scope="col">Supplier</th>
+              <th scope="col">{msg("bomTable.supplier")}</th>
               <th scope="col" className="num hide-sm">
-                Lines
+                {msg("supplierView.lines")}
               </th>
               <th scope="col" className="num">
-                CAD / unit
+                {msg("bomTable.cADUnit")}
               </th>
               <th scope="col" className="num">
-                Proven
+                {msg("supplierView.proven")}
               </th>
               <th scope="col" className="num hide-sm">
-                Outside
+                {msg("supplierView.outside")}
               </th>
               <th scope="col" className="num">
-                Not proven
+                {msg("costLedger.notProven")}
               </th>
-              <th scope="col" className="hide-sm">Ask for</th>
+              <th scope="col" className="hide-sm">{msg("supplierView.askFor")}</th>
               <th scope="col" className="hide-sm">
-                <span className="visually-hidden">Request</span>
+                <span className="visually-hidden">{msg("supplierView.request")}</span>
               </th>
             </tr>
           </thead>
@@ -129,11 +131,11 @@ function SupplierRows({ s, docs, isOpen, onToggle, productId }: RowsProps) {
       ))}
     </ul>
   ) : (
-    <span className="muted">{s.byBucket.stated_outside ? "Stated outside CUSMA" : "Proven"}</span>
+    <span className="muted">{s.byBucket.stated_outside ? msg("supplierView.statedOutsideCUSMA") : msg("supplierView.proven")}</span>
   );
   const button = docs.length ? (
     <button type="button" className="btn btn--sm" aria-expanded={isOpen} aria-controls={draftId} onClick={onToggle}>
-      {isOpen ? "Hide request" : "Draft request"}
+      {isOpen ? msg("supplierView.hideRequest") : msg("supplierView.draftRequest")}
     </button>
   ) : null;
   return (
@@ -152,11 +154,11 @@ function SupplierRows({ s, docs, isOpen, onToggle, productId }: RowsProps) {
           </div>
         </th>
         <td className="num hide-sm">{s.lines.length}</td>
-        <td className="num">{s.total.toFixed(2)}</td>
-        <td className="num">{s.byBucket.evidenced_cusma ? s.byBucket.evidenced_cusma.toFixed(2) : "–"}</td>
-        <td className="num hide-sm">{s.byBucket.stated_outside ? s.byBucket.stated_outside.toFixed(2) : "–"}</td>
+        <td className="num">{decimal(s.total, 2)}</td>
+        <td className="num">{s.byBucket.evidenced_cusma ? decimal(s.byBucket.evidenced_cusma, 2) : "–"}</td>
+        <td className="num hide-sm">{s.byBucket.stated_outside ? decimal(s.byBucket.stated_outside, 2) : "–"}</td>
         <td className={`num${s.byBucket.unproven ? " sup__gap" : ""}`}>
-          {s.byBucket.unproven ? s.byBucket.unproven.toFixed(2) : "–"}
+          {s.byBucket.unproven ? decimal(s.byBucket.unproven, 2) : "–"}
         </td>
         <td className="hide-sm">{asks}</td>
         <td className="sup__action hide-sm">{button}</td>

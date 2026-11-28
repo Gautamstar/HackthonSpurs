@@ -1,3 +1,4 @@
+import { t as msg } from "../i18n/messages";
 import { useState } from "react";
 import type { ProductEvidence as Product } from "../data/types";
 import { cad, numberSources, summarize } from "../data/evidence";
@@ -45,69 +46,69 @@ export function ProductEvidence({ product, manufacturer, canEdit }: { product: P
     focusLater("tabs", "start");
   };
   const tabs: { id: TabId; label: string; count?: number }[] = [
-    { id: "plan", label: "Substantiation plan" },
-    { id: "suppliers", label: "Supplier declarations" },
-    { id: "bom", label: "Bill of materials", count: product.bom.length },
-    { id: "sources", label: "Sources", count: sources.length },
-    { id: "certification", label: "Certification draft" },
+    { id: "plan", label: msg("productEvidence.substantiationPlan") },
+    { id: "suppliers", label: msg("productEvidence.supplierDeclarations") },
+    { id: "bom", label: msg("bomTable.billOfMaterials"), count: product.bom.length },
+    { id: "sources", label: msg("bomTable.sources"), count: sources.length },
+    { id: "certification", label: msg("productEvidence.certificationDraft") },
   ];
 
   return (
     <div className="pe">
       <header className="pe__head">
         <div className="crumbs">
-          <a href="#/products">Products</a>
+          <a href="#/products">{msg("productEvidence.products")}</a>
           <span aria-hidden="true">/</span>
           <span>{product.productId}</span>
         </div>
         <div className="pe__titlerow">
           <div>
-            <p className="pe__kind">Product</p>
+            <p className="pe__kind">{msg("productEvidence.product")}</p>
             <h1>
               <span className="pe__id">{product.productId}</span> {product.description}
             </h1>
           </div>
           <div className="pe__actions">
             <button type="button" className="btn" onClick={goToSuppliers}>
-              Draft supplier requests
+              {msg("productEvidence.draftSupplierRequests")}
             </button>
             <button type="button" className="btn btn--primary" onClick={goToCertification}>
-              Prepare certification draft
+              {msg("productEvidence.prepareCertificationDraft")}
             </button>
           </div>
         </div>
       </header>
 
-      <section className="panel recform" aria-label="Product details">
+      <section className="panel recform" aria-label={msg("productEvidence.productDetails")}>
         <dl className="recform__grid">
           <div>
-            <dt>Customer</dt>
+            <dt>{msg("productEvidence.customer")}</dt>
             <dd>{product.customer}</dd>
           </div>
           <div>
-            <dt>Customer part</dt>
+            <dt>{msg("productEvidence.customerPart")}</dt>
             <dd className="mono">{product.customerPart}</dd>
           </div>
           <div>
-            <dt>Drawing</dt>
+            <dt>{msg("productEvidence.drawing")}</dt>
             <dd className="mono">{product.drawing}</dd>
           </div>
           <div>
-            <dt>BOM lines</dt>
+            <dt>{msg("productEvidence.bOMLines")}</dt>
             <dd>{product.bom.length}</dd>
           </div>
           <div>
-            <dt>Standard material cost</dt>
-            <dd>{cad(total)} / unit</dd>
+            <dt>{msg("productEvidence.standardMaterialCost")}</dt>
+            <dd>{cad(total)} {msg("productEvidence.unit")}</dd>
           </div>
           <div>
-            <dt>Open findings</dt>
+            <dt>{msg("productEvidence.openFindings")}</dt>
             <dd>
-              {product.findings.length} ({highCount} high)
+              {product.findings.length} ({highCount} {msg("productEvidence.high")}
             </dd>
           </div>
         </dl>
-        <p className="pe__caveat">Not an RVC result or a customs determination.</p>
+        <p className="pe__caveat">{msg("productEvidence.notAnRVCResultOrACustoms")}</p>
       </section>
 
       <div className="pe__top">
@@ -117,7 +118,7 @@ export function ProductEvidence({ product, manufacturer, canEdit }: { product: P
       </div>
 
       <div className="panel panel--flush rectabs">
-        <div className="tabs" role="tablist" aria-label="Product records" id="tabs" tabIndex={-1}>
+        <div className="tabs" role="tablist" aria-label={msg("productEvidence.productRecords")} id="tabs" tabIndex={-1}>
           {tabs.map((t) => (
             <button
               key={t.id}

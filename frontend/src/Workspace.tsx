@@ -1,3 +1,4 @@
+import { t as msg } from "./i18n/messages";
 import { useEffect } from "react";
 import type { WorkspaceUser } from "./api/auth";
 import { AppShell } from "./components/AppShell";
@@ -29,18 +30,19 @@ interface WorkspaceProps {
 export function Workspace({ route, user, accountChanged, onSignOut, signingOut, signOutProblem }: WorkspaceProps) {
   const demo = useDemoData();
   const { id } = route;
-  const label = allNav.find((n) => n.id === id)?.label ?? "";
+  const item = allNav.find((n) => n.id === id);
+  const label = item ? msg(item.label) : "";
   const reviewCount = demo.review.reduce((n, item) => n + item.fields.length, 0);
   const canManage = user.role === "admin";
 
   useEffect(() => setActor(user.displayName), [user.displayName]);
-  useEffect(() => { document.title = `${label} · Origin Vault`; }, [label]);
+  useEffect(() => { document.title = msg("workspace.originVault", label); }, [label]);
 
   return (
     <AppShell active={id} badges={{ review: reviewCount }} user={user} onSignOut={onSignOut} signingOut={signingOut}>
       {signOutProblem && <p className="notice" role="alert">{signOutProblem}</p>}
       {id === "products" || id === "review" ? (
-        <p className="notice">Demo workspace, {demo.label}. Not derived from your uploads.</p>
+        <p className="notice">{msg("workspace.demoWorkspace")} {demo.label}{msg("workspace.notDerivedFromYourUploads")}</p>
       ) : null}
       {id === "documents" ? (
         <Documents documentId={route.documentId} page={route.documentPage} canUpload={canManage} />
@@ -52,21 +54,21 @@ export function Workspace({ route, user, accountChanged, onSignOut, signingOut, 
         <ReviewQueue items={demo.review} canReview={canManage} />
       ) : id === "passports" ? (
         <>
-          <p className="notice">Synthetic passport preview. No upload or private workspace data is shared.</p>
+          <p className="notice">{msg("workspace.syntheticPassportPreviewNoUploadOrPrivate")}</p>
           {canManage ? <Passports passport={sampleData.passport} /> : <PassportView passport={sampleData.passport} />}
         </>
       ) : id === "access" ? (
         canManage ? <BuyerAccess passport={sampleData.passport} />
-          : <p role="alert">Only administrators can manage buyer access.</p>
+          : <p role="alert">{msg("workspace.onlyAdministratorsCanManageBuyerAccess")}</p>
       ) : id === "settings" ? (
         <Settings passport={sampleData.passport} canManage={canManage} />
       ) : id === "users" ? (
         canManage ? <Users currentUser={user} onAccountChanged={accountChanged} />
-          : <p role="alert">Only administrators can manage users.</p>
+          : <p role="alert">{msg("workspace.onlyAdministratorsCanManageUsers")}</p>
       ) : (
         <>
           <h1 style={{ margin: "0 0 8px", fontSize: 26 }}>{label}</h1>
-          <p style={{ margin: 0, color: "var(--muted)" }}>This screen is not built yet.</p>
+          <p style={{ margin: 0, color: "var(--muted)" }}>{msg("workspace.thisScreenIsNotBuiltYet")}</p>
         </>
       )}
     </AppShell>

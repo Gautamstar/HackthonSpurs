@@ -7,8 +7,9 @@ using Npgsql;
 namespace HackthonSpurs.Documents.Persistence.Commands;
 
 /// <summary>Commit a document admission using the existing unique index and a single database transaction.</summary>
+/// <param name="enqueueMirror">Queue copies only for new receipts when explicitly enabled.</param>
 /// <param name="db">Scoped document database context.</param>
-public sealed class PostgresDocumentAdmissions(DocumentsDb db) : IDocumentAdmissions
+public sealed class PostgresDocumentAdmissions(DocumentsDb db, bool enqueueMirror = false) : IDocumentAdmissions
 {
     /// <inheritdoc />
     public Task<AcceptedSubmission?> FindAsync(Guid key, CancellationToken ct) =>
@@ -40,6 +41,9 @@ public sealed class PostgresDocumentAdmissions(DocumentsDb db) : IDocumentAdmiss
         }
 
         // Never compensate the move after a commit exception: the server may already have committed.
+        if (enqueueMirror)
+            await db.Database.ExecuteSqlRawAsync(
+                "INSERT INTO original_mirror_jobs (document_id) VALUES ({0})", [pending.Id], ct);
         publishOriginal();
         await tx.CommitAsync(ct);
         return null;

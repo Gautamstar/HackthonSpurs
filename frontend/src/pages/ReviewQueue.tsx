@@ -1,3 +1,4 @@
+import { t as msg, type MessageKey } from "../i18n/messages";
 import { useMemo, useState } from "react";
 import { logActivity, useSettings } from "../data/settings";
 import type { ReviewItem } from "../data/types";
@@ -6,11 +7,11 @@ import "./ReviewQueue.css";
 
 type Decisions = Record<string, Decision>;
 
-const ACTION: Record<Decision["status"], string> = {
-  pending: "Undid decision",
-  approved: "Approved value",
-  corrected: "Corrected value",
-  rejected: "Rejected value",
+const ACTION: Record<Decision["status"], MessageKey> = {
+  pending: "reviewQueue.undidDecision",
+  approved: "reviewQueue.approvedValue",
+  corrected: "reviewQueue.correctedValue",
+  rejected: "reviewQueue.rejectedValue",
 };
 
 /** Build a stable field key from its parent review item and field identifiers. */
@@ -53,19 +54,19 @@ export function ReviewQueue({ items, canReview }: { items: ReviewItem[]; canRevi
   }, [items, decisions, secondReviewer]);
 
   if (!item) {
-    return <p className="muted">Nothing is waiting for review.</p>;
+    return <p className="muted">{msg("reviewQueue.nothingIsWaitingForReview")}</p>;
   }
 
   /** Apply the supplied decision to the selected item's indicated field, and log it. */
   const decide = (fieldId: string, d: Decision) => {
     const f = item.fields.find((x) => x.id === fieldId);
-    logActivity(ACTION[d.status], `${f?.label ?? fieldId} in ${item.file}${d.value ? `, now "${d.value}"` : ""}`);
+    logActivity(msg(ACTION[d.status]), msg("reviewQueue.in12", f?.label ?? fieldId, item.file, d.value ? `, now "${d.value}"` : ""));
     setDecisions((prev) => ({ ...prev, [keyOf(item.id, fieldId)]: d }));
   };
 
   /** Approve high-confidence pending fields for the currently selected demo item. */
   const approveConfident = () => {
-    logActivity("Bulk approved", `${confidentPending} values at ${pct}% or higher in ${item.file}`);
+    logActivity(msg("reviewQueue.bulkApproved"), msg("reviewQueue.valuesAt1OrHigherIn2", confidentPending, pct, item.file));
     setDecisions((prev) => {
       const next = { ...prev };
       for (const f of item.fields) {
@@ -85,15 +86,15 @@ export function ReviewQueue({ items, canReview }: { items: ReviewItem[]; canRevi
     <div className="rq">
       <div className="rq__head">
         <div>
-          <h1>Review queue</h1>
+          <h1>{msg("reviewQueue.reviewQueue")}</h1>
           <p className="muted">
-            {totals.done} of {totals.all} values reviewed
+            {totals.done} {msg("certificationDraft.of")} {totals.all} {msg("reviewQueue.valuesReviewed")}
           </p>
         </div>
         <div
           className="progress"
           role="progressbar"
-          aria-label="Values reviewed"
+          aria-label={msg("reviewQueue.valuesReviewedLabel")}
           aria-valuemin={0}
           aria-valuemax={totals.all}
           aria-valuenow={totals.done}
@@ -103,8 +104,8 @@ export function ReviewQueue({ items, canReview }: { items: ReviewItem[]; canRevi
       </div>
 
       <div className="rq__grid">
-        <nav className="rq__list" aria-label="Documents waiting for review">
-          <h2 className="rq__colhead">Documents</h2>
+        <nav className="rq__list" aria-label={msg("reviewQueue.documentsWaitingForReview")}>
+          <h2 className="rq__colhead">{msg("documents.documents")}</h2>
           <ul>
             {items.map((it) => {
               const pending = pendingIn(it);
@@ -125,13 +126,13 @@ export function ReviewQueue({ items, canReview }: { items: ReviewItem[]; canRevi
                     <span className="doc-btn__meta">
                       {it.docType}, {it.supplier}
                       {it.language === "fr" ? (
-                        <span className="lang" title="French source">
-                          FR
+                        <span className="lang" title={msg("reviewQueue.frenchSource")}>
+                          {msg("reviewQueue.fR")}
                         </span>
                       ) : null}
                     </span>
                     <span className={`doc-btn__count${pending ? "" : " doc-btn__count--done"}`}>
-                      {pending ? `${pending} to review` : "Done"}
+                      {pending ? msg("reviewQueue.toReview", pending) : msg("reviewQueue.done")}
                     </span>
                   </button>
                 </li>
@@ -146,7 +147,7 @@ export function ReviewQueue({ items, canReview }: { items: ReviewItem[]; canRevi
               <FileName name={item.file} />
             </h2>
             <span className="muted small">
-              Page 1, {item.method === "ocr" ? "scanned (OCR)" : "text layer"}
+              {msg("reviewQueue.page1")} {item.method === "ocr" ? msg("reviewQueue.scannedOCR") : msg("reviewQueue.textLayer")}
             </span>
           </div>
           <div className="paper" lang={item.language}>
@@ -161,11 +162,11 @@ export function ReviewQueue({ items, canReview }: { items: ReviewItem[]; canRevi
         <section className="rq__fields" aria-labelledby="fields-title">
           <div className="rq__fields-head">
             <h2 id="fields-title" className="rq__colhead">
-              Extracted values
+              {msg("reviewQueue.extractedValues")}
             </h2>
             {canReview && autoApproveAt > 0 ? (
               <button type="button" className="btn btn--sm" disabled={!confidentPending} onClick={approveConfident}>
-                Approve {confidentPending} at {pct}%+
+                {msg("reviewField.approve")} {confidentPending} {msg("reviewQueue.at")} {pct}%+
               </button>
             ) : null}
           </div>

@@ -1,3 +1,4 @@
+import { selectLanguageAccount } from "./i18n/locale";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getCurrentUser, type WorkspaceUser } from "./api/auth";
 import { ApiError } from "./api/errors";
@@ -26,6 +27,7 @@ export function useWorkspaceSession() {
     cancel();
     invalidateWorkspaceRequests();
     identity.current = undefined;
+    selectLanguageAccount();
     setSession({ kind: "guest", expired });
   }, [cancel]);
 
@@ -35,6 +37,7 @@ export function useWorkspaceSession() {
     const key = `${user.id}:${user.role}`;
     if (key !== identity.current) invalidateWorkspaceRequests();
     identity.current = key;
+    selectLanguageAccount(user.id);
     setSession({ kind: "ready", user });
   }, [cancel]);
 
@@ -52,6 +55,7 @@ export function useWorkspaceSession() {
       else {
         invalidateWorkspaceRequests();
         identity.current = undefined;
+        selectLanguageAccount();
         setSession({ kind: "unavailable" });
       }
     } finally {
@@ -61,7 +65,7 @@ export function useWorkspaceSession() {
 
   useEffect(() => {
     void check();
-    return cancel;
+    return () => { cancel(); selectLanguageAccount(); };
   }, [cancel, check]);
 
   const verified = session.kind === "ready";
