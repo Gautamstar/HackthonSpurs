@@ -1,40 +1,36 @@
-import { useMemo, useState } from "react";
+import { t as msg, type MessageKey } from "../i18n/messages";
+import { useState } from "react";
+import { decisionKey } from "../data/intake/accept";
+import type { Issue } from "../data/intake/issues";
+import { removeDocument, saveDecisions, useIntakeState } from "../data/intake/store";
+import { word } from "../data/intake/words";
 import { logActivity, useSettings } from "../data/settings";
-import type { ReviewItem } from "../data/types";
-import { FieldRow, type Decision } from "./ReviewField";
+import type { ReviewDecision as Decision, ReviewItem } from "../data/types";
+import { FileName, ReviewDocList, type Unread } from "./ReviewDocList";
+import { FieldRow } from "./ReviewField";
+import { ReviewIssues } from "./ReviewIssues";
 import "./ReviewQueue.css";
 
-type Decisions = Record<string, Decision>;
-
-const ACTION: Record<Decision["status"], string> = {
-  pending: "Undid decision",
-  approved: "Approved value",
-  corrected: "Corrected value",
-  rejected: "Rejected value",
+const ACTION: Record<Decision["status"], MessageKey> = {
+  pending: "reviewQueue.undidDecision",
+  approved: "reviewQueue.approvedValue",
+  corrected: "reviewQueue.correctedValue",
+  rejected: "reviewQueue.rejectedValue",
 };
 
-/** Build a stable field key from its parent review item and field identifiers. */
-const keyOf = (itemId: string, fieldId: string) => `${itemId}/${fieldId}`;
-
-/** Wrap the supplied filename after common separators without changing the name. */
-function FileName({ name }: { name: string }) {
-  const parts = name.split(/(?<=[_.-])/);
-  return (
-    <>
-      {parts.map((p, i) => (
-        <span key={i}>
-          {p}
-          {i < parts.length - 1 ? <wbr /> : null}
-        </span>
-      ))}
-    </>
-  );
+interface Props {
+  items: ReviewItem[];
+  issues: Issue[];
+  unread: Unread[];
+  /** Document to show first, from the address. */
+  openId?: string;
+  canReview: boolean;
 }
 
-/** Render the provided demo review items and either allow or suppress local decisions according to the role. */
-export function ReviewQueue({ items, canReview }: { items: ReviewItem[]; canReview: boolean }) {
-  const [selectedId, setSelectedId] = useState(items[0]?.id);
-  const [decisions, setDecisions] = useState<Decisions>({});
+/** Review extracted values against their source. Decisions are kept in this browser, if the role allows them. */
+export function ReviewQueue({ items, issues, unread, openId, canReview }: Props) {
+  const [selectedId, setSelectedId] = useState(openId);
+  const { decisions } = useIntakeState();
   const [hoverField, setHoverField] = useState<string | undefined>();
   const { autoApproveAt, secondReviewer } = useSettings();
 
@@ -42,58 +38,58 @@ export function ReviewQueue({ items, canReview }: { items: ReviewItem[]; canRevi
 
   /** Retrieve the decision for the supplied item and field or mark it pending. */
   const decisionFor = (itemId: string, fieldId: string): Decision =>
-    decisions[keyOf(itemId, fieldId)] ?? { status: "pending" };
+    decisions[decisionKey(itemId, fieldId)] ?? { status: "pending" };
 
   /** Count the fields still pending on the supplied review item. */
   const pendingIn = (it: ReviewItem) => it.fields.filter((f) => decisionFor(it.id, f.id).status === "pending").length;
 
-  const totals = useMemo(() => {
-    const all = items.flatMap((it) => it.fields.map((f) => decisions[keyOf(it.id, f.id)]?.status ?? "pending"));
-    return { all: all.length, done: all.filter((s) => s !== "pending" && !(secondReviewer && s === "corrected")).length };
-  }, [items, decisions, secondReviewer]);
+  const statuses = items.flatMap((it) => it.fields.map((f) => decisionFor(it.id, f.id).status));
+  const totals = {
+    all: statuses.length,
+    done: statuses.filter((s) => s !== "pending" && !(secondReviewer && s === "corrected")).length,
+  };
 
   if (!item) {
-    return <p className="muted">Nothing is waiting for review.</p>;
+    return unread.length ? (
+      <div className="rq">
+        <h1>{msg("reviewQueue.reviewQueue")}</h1>
+        <ReviewDocList items={items} unread={unread} pendingIn={pendingIn} onSelect={setSelectedId} canRemove={canReview} />
+      </div>
+    ) : <p className="muted">{msg("reviewQueue.nothingIsWaitingForReview")}</p>;
   }
 
   /** Apply the supplied decision to the selected item's indicated field, and log it. */
   const decide = (fieldId: string, d: Decision) => {
     const f = item.fields.find((x) => x.id === fieldId);
-    logActivity(ACTION[d.status], `${f?.label ?? fieldId} in ${item.file}${d.value ? `, now "${d.value}"` : ""}`);
-    setDecisions((prev) => ({ ...prev, [keyOf(item.id, fieldId)]: d }));
-  };
-
-  /** Approve high-confidence pending fields for the currently selected demo item. */
-  const approveConfident = () => {
-    logActivity("Bulk approved", `${confidentPending} values at ${pct}% or higher in ${item.file}`);
-    setDecisions((prev) => {
-      const next = { ...prev };
-      for (const f of item.fields) {
-        const k = keyOf(item.id, f.id);
-        if ((next[k]?.status ?? "pending") === "pending" && f.confidence >= autoApproveAt) next[k] = { status: "approved" };
-      }
-      return next;
-    });
+    const name = f ? (f.basis === "rule" ? word(f.label) : f.label) : fieldId;
+    logActivity(msg(ACTION[d.status]), msg("reviewQueue.in12", name, item.file, d.value ? `, ${msg("intake.now", d.value)}` : ""));
+    saveDecisions({ [decisionKey(item.id, fieldId)]: d });
   };
 
   const pct = Math.round(autoApproveAt * 100);
-  const confidentPending = item.fields.filter(
-    (f) => autoApproveAt > 0 && f.confidence >= autoApproveAt && decisionFor(item.id, f.id).status === "pending",
-  ).length;
+  // Values found by text rules have no reader score, so they are never approved in bulk.
+  const confident = item.fields.filter((f) => !f.basis && autoApproveAt > 0 && f.confidence >= autoApproveAt
+    && decisionFor(item.id, f.id).status === "pending");
+
+  /** Approve high-confidence pending fields for the currently selected item. */
+  const approveConfident = () => {
+    logActivity(msg("reviewQueue.bulkApproved"), msg("reviewQueue.valuesAt1OrHigherIn2", confident.length, pct, item.file));
+    saveDecisions(Object.fromEntries(confident.map((f) => [decisionKey(item.id, f.id), { status: "approved" } as Decision])));
+  };
 
   return (
     <div className="rq">
       <div className="rq__head">
         <div>
-          <h1>Review queue</h1>
+          <h1>{msg("reviewQueue.reviewQueue")}</h1>
           <p className="muted">
-            {totals.done} of {totals.all} values reviewed
+            {totals.done} {msg("certificationDraft.of")} {totals.all} {msg("reviewQueue.valuesReviewed")}
           </p>
         </div>
         <div
           className="progress"
           role="progressbar"
-          aria-label="Values reviewed"
+          aria-label={msg("reviewQueue.valuesReviewedLabel")}
           aria-valuemin={0}
           aria-valuemax={totals.all}
           aria-valuenow={totals.done}
@@ -103,42 +99,11 @@ export function ReviewQueue({ items, canReview }: { items: ReviewItem[]; canRevi
       </div>
 
       <div className="rq__grid">
-        <nav className="rq__list" aria-label="Documents waiting for review">
-          <h2 className="rq__colhead">Documents</h2>
-          <ul>
-            {items.map((it) => {
-              const pending = pendingIn(it);
-              return (
-                <li key={it.id}>
-                  <button
-                    type="button"
-                    className="doc-btn"
-                    aria-current={it.id === item.id ? "true" : undefined}
-                    onClick={() => {
-                      setSelectedId(it.id);
-                      setHoverField(undefined);
-                    }}
-                  >
-                    <span className="doc-btn__name mono">
-                      <FileName name={it.file} />
-                    </span>
-                    <span className="doc-btn__meta">
-                      {it.docType}, {it.supplier}
-                      {it.language === "fr" ? (
-                        <span className="lang" title="French source">
-                          FR
-                        </span>
-                      ) : null}
-                    </span>
-                    <span className={`doc-btn__count${pending ? "" : " doc-btn__count--done"}`}>
-                      {pending ? `${pending} to review` : "Done"}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
+        <ReviewDocList items={items} unread={unread} selectedId={item.id} pendingIn={pendingIn} canRemove={canReview}
+          onSelect={(id) => {
+            setSelectedId(id);
+            setHoverField(undefined);
+          }} />
 
         <section className="rq__preview" aria-labelledby="preview-title">
           <div className="rq__preview-head">
@@ -146,9 +111,20 @@ export function ReviewQueue({ items, canReview }: { items: ReviewItem[]; canRevi
               <FileName name={item.file} />
             </h2>
             <span className="muted small">
-              Page 1, {item.method === "ocr" ? "scanned (OCR)" : "text layer"}
+              {item.documentId ? msg("intake.reading") : msg("reviewQueue.page1")} {item.method === "ocr" ? msg("reviewQueue.scannedOCR") : msg("reviewQueue.textLayer")}
             </span>
           </div>
+          {item.documentId ? (
+            <p className="rq__origin small">
+              <a href={`#/documents/${item.documentId}`}>{msg("intake.openReceipt")}</a>
+              {canReview ? (
+                <button type="button" className="btn btn--sm btn--ghost" onClick={() => removeDocument(item.documentId!)}>
+                  {msg("intake.removeFromQueue")}
+                </button>
+              ) : null}
+            </p>
+          ) : null}
+          <ReviewIssues issues={issues.filter((i) => i.documents.includes(item.id))} />
           <div className="paper" lang={item.language}>
             {item.previewLines.map((line, i) => (
               <p key={i} className={line.hit && line.hit === hoverField ? "paper__hit" : undefined}>
@@ -161,14 +137,15 @@ export function ReviewQueue({ items, canReview }: { items: ReviewItem[]; canRevi
         <section className="rq__fields" aria-labelledby="fields-title">
           <div className="rq__fields-head">
             <h2 id="fields-title" className="rq__colhead">
-              Extracted values
+              {msg("reviewQueue.extractedValues")}
             </h2>
-            {canReview && autoApproveAt > 0 ? (
-              <button type="button" className="btn btn--sm" disabled={!confidentPending} onClick={approveConfident}>
-                Approve {confidentPending} at {pct}%+
+            {canReview && autoApproveAt > 0 && item.fields.some((f) => !f.basis) ? (
+              <button type="button" className="btn btn--sm" disabled={!confident.length} onClick={approveConfident}>
+                {msg("reviewField.approve")} {confident.length} {msg("reviewQueue.at")} {pct}%+
               </button>
             ) : null}
           </div>
+          {!item.fields.length ? <p className="muted small">{msg("intake.noValuesFound")}</p> : null}
           <ul className="fields">
             {item.fields.map((f) => (
               <FieldRow

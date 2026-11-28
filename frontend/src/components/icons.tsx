@@ -31,6 +31,13 @@ export const LogoIcon = (p: IconProps) => (
     <path d="M12 8.5V6M12 18v-2.5M15.5 12H18M6 12h2.5" />
   </Icon>
 );
+/** Render a warning triangle with the supplied SVG props. */
+export const AlertIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M12 4 2.5 20h19z" />
+    <path d="M12 10v4M12 17v.5" />
+  </Icon>
+);
 /** Render the product box with the supplied SVG props. */
 export const BoxIcon = (p: IconProps) => (
   <Icon {...p}>

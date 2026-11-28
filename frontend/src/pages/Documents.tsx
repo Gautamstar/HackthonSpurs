@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useRef, useState, type DragEvent, type FormEvent } from "react";
-import { ApiError } from "../api/errors";
-import { getSearchStats, uploadAndIndexDocument } from "../api/search";
-import { ACCEPT_ATTRIBUTE, type SearchStats } from "../api/types";
-import { FileIcon } from "../components/icons";
-import { useLang } from "../i18n";
-import { DocumentInspector } from "./DocumentInspector";
+import { useNotice } from "../i18n/useNotice";
+import { t as msg } from "../i18n/messages";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { api, ApiError, apiMode, describeProblem } from "../api/client";
+import { ACCEPT_ATTRIBUTE } from "../api/types";
+import { registerDocument } from "../data/intake/store";
+import { SemanticSearchPanel } from "./SemanticSearchPanel";
 import { DocumentReading } from "./DocumentReading";
 import { SemanticSearchPanel } from "./SemanticSearchPanel";
 import { StorageBucketPanel } from "./StorageBucketPanel";
@@ -19,68 +19,51 @@ function formatBytes(bytes: number): string {
 
 /** Upload, inspect, and semantically search workspace documents. */
 export function Documents({ documentId, page, canUpload }: { documentId: string; page?: number; canUpload: boolean }) {
-  const { t } = useLang();
-  const [stats, setStats] = useState<SearchStats | null>(null);
-  const [statsError, setStatsError] = useState<string | null>(null);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [dragActive, setDragActive] = useState(false);
-  const [uploading, setUploading] = useState(false);
-  const [uploadNotice, setUploadNotice] = useState<string | null>(null);
-  const [uploadError, setUploadError] = useState<string | null>(null);
-  const [bucketRefresh, setBucketRefresh] = useState(0);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const inspectorRef = useRef<HTMLDivElement>(null);
-
-  function openDocument(id: string) {
-    const targetHash = "#/documents/" + encodeURIComponent(id);
-    if (window.location.hash !== targetHash) window.location.hash = "/documents/" + encodeURIComponent(id);
-    requestAnimationFrame(() => inspectorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
-  }
-
-  const loadStats = useCallback(async () => {
-    setStatsError(null);
-    try {
-      setStats(await getSearchStats());
-    } catch (err) {
-      setStatsError(err instanceof ApiError ? err.problem.title : "Could not reach the backend API.");
-    }
+  const [submission, setSubmission] = useState<{ file: File; localKey: string; ocrKey: string }>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useNotice();
+  const mounted = useRef(false);
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
   }, []);
 
-  useEffect(() => { void loadStats(); }, [loadStats]);
-
-  function pickFile(file: File | null) {
-    setSelectedFile(file);
-    setUploadError(null);
-    setUploadNotice(null);
+  /** Select a file without transmitting it and retain independent keys for each submission mode. */
+  function selectFile(file?: File) {
+    if (documentId) window.location.hash = "/documents";
+    setSubmission(file ? { file, localKey: crypto.randomUUID(), ocrKey: crypto.randomUUID() } : undefined);
+    setError(null);
   }
 
-  function onDrop(e: DragEvent<HTMLLabelElement>) {
-    e.preventDefault();
-    setDragActive(false);
-    const file = e.dataTransfer.files?.[0] ?? null;
-    if (file) pickFile(file);
-  }
-
-  async function onUploadSubmit(e: FormEvent) {
-    e.preventDefault();
-    if (!canUpload || !selectedFile || uploading) return;
-    setUploading(true);
-    setUploadError(null);
-    setUploadNotice(null);
+  /** Submit the selected file and navigate to its receipt without losing the retry key on network failure.
+   * @param event - Upload form submission.
+   */
+  async function upload(event: FormEvent) {
+    event.preventDefault();
+    if (!canUpload || !submission || busy) return;
+    const sender = (event.nativeEvent as SubmitEvent).submitter;
+    const ocr = apiMode === "http" && (!(sender instanceof HTMLButtonElement) || sender.value !== "local");
+    setBusy(true);
+    setError(null);
     try {
-      const { receipt, ocrRequested } = await uploadAndIndexDocument(selectedFile);
-      setUploadNotice(
-        ocrRequested
-          ? `Uploaded ${selectedFile.name} (${receipt.id.slice(0, 8)}…) and queued for SPUR OCR & indexing.`
-          : `Uploaded ${selectedFile.name} (${receipt.id.slice(0, 8)}…) to document storage.`,
-      );
-      setSelectedFile(null);
-      if (fileInputRef.current) fileInputRef.current.value = "";
-      window.location.hash = "/documents/" + encodeURIComponent(receipt.id);
-      setBucketRefresh((n) => n + 1);
-      await loadStats();
+      const { id } = await api.upload(submission.file, ocr ? submission.ocrKey : submission.localKey, ocr);
+      registerDocument(id, submission.file.name);
+      if (!mounted.current) return;
+      window.location.hash = "/documents/" + encodeURIComponent(id);
+      setSubmission(undefined);
+      form.current?.reset();
     } catch (err) {
-      setUploadError(err instanceof ApiError ? err.problem.title : "Upload or indexing failed.");
+      if (!mounted.current) return;
+      if (err instanceof ApiError && err.problem.code === "ocr_disabled") {
+        setError(() => describeProblem(err.problem.code));
+      } else if (err instanceof ApiError && err.problem.status >= 400 && err.problem.status < 500) {
+        setError(() => describeProblem(err.problem.code));
+        setSubmission(undefined);
+        form.current?.reset();
+      } else {
+        setError(() => msg("documents.receiptNotConfirmedRetryThisSubmissionTo"));
+      }
     } finally {
       setUploading(false);
     }
@@ -89,112 +72,45 @@ export function Documents({ documentId, page, canUpload }: { documentId: string;
   const validDocId = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(documentId);
 
   return (
-    <div className="docs">
-      <header className="docs__hero">
-        <div>
-          <h1>{t("docs.title")}</h1>
-          <p className="docs__subtitle">{t("docs.subtitle")}</p>
+    <section className="docs">
+      <h1>{msg("documents.documents")}</h1>
+      <p className="notice">{!canUpload
+        ? msg("documents.readOnlyAccessOpenAReceiptLink")
+        : apiMode === "http"
+          ? msg("documents.localAPIUploadsAreSavedPrivatelySend")
+          : msg("documents.mockModeResultsAreInventedKeptIn")}</p>
+      {apiMode === "http" && <SemanticSearchPanel />}
+      {canUpload && <form className="panel" onSubmit={upload} ref={form}>
+        <div className="docs__dropzone" onDragOver={(e) => e.preventDefault()} onDrop={(e) => {
+          e.preventDefault();
+          if (!busy && e.dataTransfer.files.length === 1) {
+            form.current?.reset();
+            selectFile(e.dataTransfer.files[0]);
+          }
+        }}>
+          <label htmlFor="document-file">{msg("documents.selectADocument")}</label>
+          <input id="document-file" type="file" accept={apiMode === "http" ? undefined : ACCEPT_ATTRIBUTE} disabled={busy}
+            onChange={(e) => selectFile(e.target.files?.[0])} />
+          <span>{submission?.file.name ?? msg("documents.orDropOneFileHere")}</span>
         </div>
-        <button type="button" className="btn btn--sm" onClick={() => void loadStats()}>{t("docs.refresh")}</button>
-      </header>
-
-      <section className="docs__metrics" aria-label="Indexing status">
-        <div className="docs__metric">
-          <span className="docs__metric-label">{t("docs.embeddings")}</span>
-          <span className={`stamp ${stats?.embeddingsConfigured ? "docs__stamp--ok" : "docs__stamp--warn"}`}>
-            {stats ? (stats.embeddingsConfigured ? stats.model : "SPUR_API_KEY unset") : statsError ? "Offline" : "Connecting…"}
-          </span>
-        </div>
-        <div className="docs__metric">
-          <span className="docs__metric-label">{t("docs.visionOcr")}</span>
-          <span className={`stamp ${stats?.visionOcrConfigured ? "docs__stamp--ok" : "docs__stamp--muted"}`}>
-            {stats ? (stats.visionOcrConfigured ? (stats.visionModel ?? "Enabled") : "Off") : "—"}
-          </span>
-        </div>
-        <div className="docs__metric">
-          <span className="docs__metric-label">{t("docs.indexedDocs")}</span>
-          <span className="docs__metric-value">{stats ? `${stats.indexedDocuments} / ${stats.totalDocuments}` : "—"}</span>
-        </div>
-        <div className="docs__metric">
-          <span className="docs__metric-label">{t("docs.vectorChunks")}</span>
-          <span className="docs__metric-value">{stats ? stats.totalChunks.toLocaleString() : "—"}</span>
-        </div>
-      </section>
-
-      {statsError && <div className="docs__alert docs__alert--error" role="alert">{statsError}</div>}
-
-      <div className="docs__workspace">
-        <SemanticSearchPanel onSelectDocument={openDocument} />
-
-        {canUpload && (
-          <section className="panel" aria-label={t("docs.uploadTitle")}>
-            <div className="panel__head">
-              <h2>{t("docs.uploadTitle")}</h2>
-              <span className="muted small">{t("docs.uploadLimit")}</span>
-            </div>
-            <form onSubmit={(e) => void onUploadSubmit(e)}>
-              <label
-                htmlFor="document-file"
-                className={`docs__dropzone ${dragActive ? "docs__dropzone--active" : ""}`}
-                onDragOver={(e) => { e.preventDefault(); setDragActive(true); }}
-                onDragLeave={() => setDragActive(false)}
-                onDrop={onDrop}
-              >
-                <FileIcon size={24} className="docs__dropzone-icon" />
-                <span className="docs__dropzone-title">{t("docs.dropTitle")}</span>
-                <span className="docs__dropzone-hint">{t("docs.dropHint")}</span>
-                <input
-                  ref={fileInputRef}
-                  id="document-file"
-                  type="file"
-                  className="visually-hidden"
-                  accept={ACCEPT_ATTRIBUTE}
-                  disabled={uploading}
-                  onChange={(e) => pickFile(e.target.files?.[0] ?? null)}
-                />
-              </label>
-              {selectedFile && (
-                <div className="docs__selected">
-                  <span className="docs__selected-name" title={selectedFile.name}>{selectedFile.name}</span>
-                  <span className="muted small mono">{formatBytes(selectedFile.size)}</span>
-                </div>
-              )}
-              <div className="docs__upload-actions">
-                <button type="submit" className="btn btn--primary" disabled={!selectedFile || uploading}>
-                  {uploading ? t("docs.uploading") : t("docs.uploadBtn")}
-                </button>
-                {selectedFile && !uploading && (
-                  <button type="button" className="btn btn--sm" onClick={() => pickFile(null)}>{t("docs.clear")}</button>
-                )}
-              </div>
-              {uploadNotice && <div className="docs__alert docs__alert--ok">{uploadNotice}</div>}
-              {uploadError && <div className="docs__alert docs__alert--error" role="alert">{uploadError}</div>}
-            </form>
-          </section>
-        )}
-      </div>
-
-      {documentId && (
-        <div ref={inspectorRef}>
-          {validDocId ? (
-            page ? (
-              <DocumentReading key={documentId} id={documentId} page={page} canReindex={canUpload} />
-            ) : (
-              <DocumentInspector
-                key={documentId}
-                id={documentId}
-                canReindex={canUpload}
-                onClose={() => { window.location.hash = "/documents"; }}
-                onReindexed={() => void loadStats()}
-              />
-            )
-          ) : (
-            <div className="docs__alert docs__alert--error" role="alert">Invalid document link.</div>
-          )}
-        </div>
-      )}
-
-      <StorageBucketPanel refreshKey={bucketRefresh} />
-    </div>
+        {apiMode === "http" && <>
+          <p>{msg("documents.pDFDOCXXLSXPPTXUTF8TXT")}</p>
+          <button type="submit" className="btn btn--primary" value="ocr" disabled={!submission || busy}>
+            {busy ? msg("documents.uploading") : msg("documents.sendToOCR")}
+          </button>
+        </>}
+        {(apiMode !== "http" || !submission || /\.(pdf|xlsx|csv)$/i.test(submission.file.name)) &&
+          <button type="submit" className="btn" value="local" disabled={!submission || busy}>
+            {apiMode === "http" ? msg("documents.uploadDocumentLocally") : msg("documents.uploadDocument")}
+          </button>}
+        {error && <p role="alert">{error}</p>}
+      </form>}
+      {documentId && (/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(documentId)
+        ? <>
+          <p><a href={"#/review/" + documentId}>{msg("intake.reviewYourUploads")}</a></p>
+          <DocumentReading key={documentId} id={documentId} page={page} canReindex={canUpload} />
+        </>
+        : <p role="alert">{msg("documents.invalidDocumentLink")}</p>)}
+    </section>
   );
 }

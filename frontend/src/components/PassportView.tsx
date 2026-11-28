@@ -1,8 +1,16 @@
-import type { ConfirmedHsCode } from "../data/hsStore";
-import type { Passport } from "../data/types";
-import { useLang, type MessageKey } from "../i18n";
+import { decimal } from "../i18n/number";
+import { t as msg, type MessageKey } from "../i18n/messages";
+import { getLanguage } from "../i18n/locale";
+import type { Passport, PassportField } from "../data/types";
 import { LogoIcon } from "./icons";
 import "./PassportView.css";
+
+const STATUS_TEXT: Record<PassportField["status"], MessageKey> = {
+  verified: "passportView.verifiedByManufacturer",
+  pending: "passports.awaitingReview",
+  missing: "passports.notAvailable",
+  flagged: "passportView.underCorrection",
+};
 
 interface PassportViewProps {
   passport: Passport;
@@ -18,7 +26,7 @@ export function PassportView({ passport, shared, showLots = true, hsCodes = [] }
   const fields = passport.fields.filter((f) => !shared || shared.has(f.label));
 
   return (
-    <article className="pp theme-light" lang={lang}>
+    <article className="pp theme-light" lang={getLanguage()}>
       <header className="pp__head">
         <div className="pp__brand">
           <LogoIcon size={16} />
@@ -26,7 +34,7 @@ export function PassportView({ passport, shared, showLots = true, hsCodes = [] }
         </div>
         <h1 className="pp__name">{passport.name}</h1>
         <div className="pp__id">
-          {t("pp.dppFor")} <span className="mono">{passport.productId}</span>
+          {msg("passportView.digitalProductPassportFor")} <span className="mono">{passport.productId}</span>
         </div>
       </header>
 
@@ -56,9 +64,9 @@ export function PassportView({ passport, shared, showLots = true, hsCodes = [] }
       )}
 
       <section className="pp__section" aria-labelledby="pp-fields">
-        <h2 id="pp-fields">{t("pp.productData")}</h2>
+        <h2 id="pp-fields">{msg("passportView.productData")}</h2>
         {fields.length === 0 ? (
-          <p className="pp__empty">{t("pp.noFields")}</p>
+          <p className="pp__empty">{msg("passportView.theManufacturerHasNotSharedAnyFields")}</p>
         ) : (
           <dl className="pp__fields">
             {fields.map((f) => (
@@ -68,12 +76,10 @@ export function PassportView({ passport, shared, showLots = true, hsCodes = [] }
                   <span className={f.status === "missing" ? "pp__value pp__value--missing" : "pp__value"}>
                     {f.value}
                   </span>
-                  <span className={`stamp pp__status pp__status--${f.status}`}>
-                    {t(`pp.status.${f.status}` as MessageKey)}
-                  </span>
+                  <span className={`stamp pp__status pp__status--${f.status}`}>{msg(STATUS_TEXT[f.status])}</span>
                   {f.source ? (
                     <span className="pp__source">
-                      Source: {f.source.file}, {f.source.where}
+                      {msg("passportView.source")} {f.source.file}, {f.source.where}
                     </span>
                   ) : null}
                 </dd>
@@ -85,15 +91,19 @@ export function PassportView({ passport, shared, showLots = true, hsCodes = [] }
 
       {showLots ? (
         <section className="pp__section" aria-labelledby="pp-lots">
-          <h2 id="pp-lots">{t("pp.lots")}</h2>
+          <h2 id="pp-lots">{msg("passportView.aluminiumLots")}</h2>
           <p className="pp__note">{passport.allocationNote}</p>
           <table className="pp__lots">
             <thead>
               <tr>
-                <th scope="col">{t("pp.lot")}</th>
-                <th scope="col" className="num">{t("pp.recycled")}</th>
-                <th scope="col" className="num">kg CO₂e/kg</th>
-                <th scope="col">{t("pp.castIn")}</th>
+                <th scope="col">{msg("passportView.lot")}</th>
+                <th scope="col" className="num">
+                  {msg("passportView.recycled")}
+                </th>
+                <th scope="col" className="num">
+                  {msg("passportView.kgCOEKg")}
+                </th>
+                <th scope="col">{msg("passportView.castIn")}</th>
               </tr>
             </thead>
             <tbody>
@@ -107,12 +117,12 @@ export function PassportView({ passport, shared, showLots = true, hsCodes = [] }
                     </span>
                   </th>
                   <td className="num">
-                    {l.recycledPct === undefined ? <span className="pp__unknown">{t("pp.notReported")}</span> : `${l.recycledPct}%`}
+                    {l.recycledPct === undefined ? <span className="pp__unknown">{msg("passportView.notReported")}</span> : `${l.recycledPct}%`}
                   </td>
                   <td className="num">
-                    {l.co2PerKg === undefined ? <span className="pp__unknown">{t("pp.notReported")}</span> : l.co2PerKg.toFixed(1)}
+                    {l.co2PerKg === undefined ? <span className="pp__unknown">{msg("passportView.notReported")}</span> : decimal(l.co2PerKg, 1)}
                   </td>
-                  <td>{l.castingCountry ?? <span className="pp__unknown">{t("pp.notReported")}</span>}</td>
+                  <td>{l.castingCountry ?? <span className="pp__unknown">{msg("passportView.notReported")}</span>}</td>
                 </tr>
               ))}
             </tbody>
@@ -120,7 +130,9 @@ export function PassportView({ passport, shared, showLots = true, hsCodes = [] }
         </section>
       ) : null}
 
-      <footer className="pp__foot">{t("pp.footer")}</footer>
+      <footer className="pp__foot">
+        {msg("passportView.dataIsHeldByTheManufacturerAnd")}
+      </footer>
     </article>
   );
 }

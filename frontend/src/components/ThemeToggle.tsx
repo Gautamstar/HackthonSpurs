@@ -1,3 +1,4 @@
+import { t as msg } from "../i18n/messages";
 import { updateSettings, useResolvedTheme } from "../data/settings";
 import { MoonIcon, SunIcon } from "./icons";
 
@@ -5,13 +6,14 @@ import { MoonIcon, SunIcon } from "./icons";
 export function ThemeToggle() {
   const theme = useResolvedTheme();
   const next = theme === "dark" ? "light" : "dark";
+  const label = next === "light" ? msg("appearanceSettings.light") : msg("appearanceSettings.dark");
   return (
     <button
       type="button"
       className="icon-btn"
-      aria-label={`Switch to ${next} theme`}
-      title={`Switch to ${next} theme`}
-      onClick={() => updateSettings({ theme: next }, `Theme set to ${next}`)}
+      aria-label={msg("themeToggle.switchToTheme", label.toLowerCase())}
+      title={msg("themeToggle.switchToTheme", label.toLowerCase())}
+      onClick={() => updateSettings({ theme: next }, msg("appearanceSettings.themeSetTo", label.toLowerCase()))}
     >
       {theme === "dark" ? <SunIcon /> : <MoonIcon />}
     </button>

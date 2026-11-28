@@ -1,7 +1,9 @@
+import { t as msg, type MessageKey } from "../i18n/messages";
+import { getLanguage } from "../i18n/locale";
 import type { BomLine, EvidenceType, Finding, SourceRef } from "./types";
 
 export interface EvidenceMeta {
-  label: string;
+  label: MessageKey;
   /** Bar and swatch color. Colors also differ in lightness so they stay distinguishable. */
   color: string;
   chipBg: string;
@@ -14,12 +16,12 @@ function tokens(key: string) {
 }
 
 export const EVIDENCE: Record<EvidenceType, EvidenceMeta> = {
-  unknown_origin: { label: "Unknown origin", ...tokens("unknown") },
-  invoice_states_origin: { label: "Invoice states origin", ...tokens("invoice") },
-  lot_specific_mill_test_report: { label: "Lot-specific mill test report", ...tokens("mtr") },
-  lot_dependent: { label: "Lot-dependent", ...tokens("lot") },
-  supplier_origin_certification: { label: "Supplier certification", ...tokens("cert") },
-  purchase_without_origin: { label: "Purchase, no origin stated", ...tokens("none") },
+  unknown_origin: { label: "evidence.unknownOrigin", ...tokens("unknown") },
+  invoice_states_origin: { label: "evidence.invoiceStatesOrigin", ...tokens("invoice") },
+  lot_specific_mill_test_report: { label: "evidence.lotSpecificMillTestReport", ...tokens("mtr") },
+  lot_dependent: { label: "evidence.lotDependent", ...tokens("lot") },
+  supplier_origin_certification: { label: "evidence.supplierCertification", ...tokens("cert") },
+  purchase_without_origin: { label: "evidence.purchaseNoOriginStated", ...tokens("none") },
 };
 
 const CUSMA_COUNTRIES = new Set(["CA", "US", "MX"]);
@@ -55,16 +57,16 @@ export function summarize(bom: BomLine[]) {
 }
 
 /** The document that would prove a not-proven line, if it confirms CA, US or MX origin. */
-const NEEDED: Partial<Record<EvidenceType, string>> = {
-  unknown_origin: "Origin declaration naming the manufacturer",
-  lot_dependent: "Mill test report for each lot used",
-  purchase_without_origin: "Supplier origin certification",
-  invoice_states_origin: "Supplier origin certification",
+const NEEDED: Partial<Record<EvidenceType, MessageKey>> = {
+  unknown_origin: "evidence.originDeclarationNamingTheManufacturer",
+  lot_dependent: "evidence.millTestReportForEachLotUsed",
+  purchase_without_origin: "evidence.supplierOriginCertification",
+  invoice_states_origin: "evidence.supplierOriginCertification",
 };
 
 /** Describe the evidence still needed to support the supplied BOM line, if any. */
 export function neededDocument(line: BomLine): string | undefined {
-  return bucketOf(line) === "unproven" ? (NEEDED[line.evidence] ?? "Supplier origin certification") : undefined;
+  return bucketOf(line) === "unproven" ? msg(NEEDED[line.evidence] ?? "evidence.supplierOriginCertification") : undefined;
 }
 
 export interface SupplierSummary {
@@ -95,16 +97,16 @@ export function bySupplier(bom: BomLine[]): SupplierSummary[] {
 }
 
 /** Format the numeric amount in CAD with two decimal places. */
-export const cad = (n: number) => `CAD ${n.toFixed(2)}`;
+export const cad = (n: number) => new Intl.NumberFormat(getLanguage(), { style: "currency", currency: "CAD", currencyDisplay: "code" }).format(n);
 /** Format the supplied proportional share as a percentage. */
-export const pct = (share: number) => `${(share * 100).toFixed(1)}%`;
+export const pct = (share: number) => new Intl.NumberFormat(getLanguage(), { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(share);
 
 /** Assign stable reading-order references to all sources in the BOM and findings. */
 export function numberSources(bom: BomLine[], findings: Finding[]) {
   const list: SourceRef[] = [];
   const index = new Map<string, number>();
   /** Use the supplied source's filename and locator to identify a cited position. */
-  const key = (s: SourceRef) => `${s.file}|${s.where}`;
+  const key = (s: SourceRef) => `${s.documentId ?? s.file}|${s.where}`;
   /** Assign the supplied source the next number unless its citation already exists. */
   const add = (s: SourceRef) => {
     if (!index.has(key(s))) {

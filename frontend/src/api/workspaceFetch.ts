@@ -1,3 +1,5 @@
+import { getLanguage } from "../i18n/locale";
+
 export const workspaceUnauthorized = "workspace:unauthorized";
 let generation = 0;
 
@@ -14,6 +16,7 @@ export function invalidateWorkspaceRequests() {
 export async function workspaceFetch(path: string, init?: RequestInit, notify = true) {
   const requestedGeneration = generation;
   const headers = new Headers(init?.headers);
+  headers.set("Accept-Language", getLanguage());
   const method = init?.method?.toUpperCase() ?? "GET";
   if (!["GET", "HEAD", "OPTIONS", "TRACE"].includes(method)) headers.set("X-Workspace-Request", "1");
   const response = await fetch(path, { ...init, credentials: "same-origin", headers });

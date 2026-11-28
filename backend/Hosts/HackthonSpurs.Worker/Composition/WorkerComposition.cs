@@ -6,6 +6,7 @@ using HackthonSpurs.Documents.Embeddings;
 using HackthonSpurs.Documents.Persistence.Processing;
 using HackthonSpurs.Resources;
 using HackthonSpurs.Worker.Indexing;
+using HackthonSpurs.Worker.Mirroring;
 using HackthonSpurs.Worker.Ocr;
 using HackthonSpurs.Worker.Ocr.Rendering;
 using HackthonSpurs.Worker.Processing;
@@ -38,6 +39,12 @@ internal static class WorkerComposition
             dataSourceBuilder.UseVector();
             return dataSourceBuilder.Build();
         });
+
+        if (config.GetValue<bool>(SettingNames.MirrorWorker))
+        {
+            MirrorComposition.Register(builder);
+            return false;
+        }
 
         if (config.GetValue<bool>(SettingNames.IndexWorker))
         {
