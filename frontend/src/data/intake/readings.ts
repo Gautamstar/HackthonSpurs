@@ -28,7 +28,7 @@ async function fetchReading(id: string) {
   busy.add(id);
   try {
     const { state } = await api.status(id);
-    if (state === "Completed") putReading(id, { state: "ready", result: await api.result(id) });
+    if (state === "Completed") putReading(id, { state: "ready", result: (await api.result(id)).reading });
     else if (state === "Failed") putReading(id, { state: "failed", reason: "failed" });
     else if (!cache.has(id)) putReading(id, { state: "waiting" });
   } catch (err) {

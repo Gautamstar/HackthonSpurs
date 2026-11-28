@@ -503,6 +503,17 @@
   border-top: 1px solid var(--line-soft);
 }
 
+.docs__original-json {
+  max-height: min(28rem, 55vh);
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+
 .docs__chunk {
   border: 1px solid var(--line);
   border-radius: var(--radius);

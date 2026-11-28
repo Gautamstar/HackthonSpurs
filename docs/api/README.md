@@ -17,6 +17,8 @@ Sign in (`POST /api/auth/login`), then use the same-origin HttpOnly cookie for a
 | `GET /api/documents/{id}/result` | After `Completed`, render the persisted fragments and located warnings. After `Failed`, display a safe message based on `failureCode`, not an empty result. GETs have no processing side effects. |
 | `GET /api/documents/{id}/candidates` | After `Completed`, inspect optional field assertions against their literal page or native cell evidence. This does not replace the technical result or approve a fact. |
 
+On a completed receipt in **Documents**, **View original JSON** expands the full body of the authorized result request as plain text, without requesting it again, localizing it or reserializing it. This is the persisted technical reading, not the uploaded file, the raw reader-provider response or human review. The JSON is kept only in the current receipt view; it is not saved in browser storage.
+
 **Browser upload example** (the caller creates and retains the key before its first attempt):
 
 ```ts
