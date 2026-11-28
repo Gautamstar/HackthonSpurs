@@ -1,6 +1,7 @@
 using HackthonSpurs.Application.Embeddings;
 using HackthonSpurs.Application.Processing;
 using HackthonSpurs.Documents.Embeddings;
+using HackthonSpurs.Documents.Storage;
 using HackthonSpurs.Documents.Persistence.Processing;
 using HackthonSpurs.Resources;
 using HackthonSpurs.Worker.Indexing;
@@ -63,7 +64,8 @@ internal static class WorkerComposition
     {
         var root = config[SettingNames.StorageRoot] ?? "";
         if (!Path.IsPathFullyQualified(root)) throw new InvalidOperationException(ResourceText.RequireRoot);
-        services.AddSingleton(new VerifiedOriginal(root));
+        OriginalObjectStore.Register(services, config);
+        services.AddSingleton(sp => new VerifiedOriginal(root, sp.GetService<OriginalObjectStore>()));
         services.AddSingleton<ProcessReadingJob>();
         services.AddHostedService<DocumentWorker>();
         if (config.GetValue<bool>(SettingNames.WorkbookWorker))
@@ -76,7 +78,7 @@ internal static class WorkerComposition
 
         // Restrict each worker to its private reader and disjoint queue filter.
         var endpoint = new Uri(config[SettingNames.ReaderEndpoint] ?? throw new InvalidOperationException(ResourceText.RequireReader));
-        bool spur = endpoint == new Uri(ServiceDefaults.SpurReader);
+        bool spur = endpoint == new Uri(ServiceDefaults.SpurReader) || endpoint == new Uri(ServiceDefaults.RailwaySpurReader);
         if (!spur && endpoint != new Uri(ServiceDefaults.FixtureReader))
             throw new InvalidOperationException(ResourceText.UnsupportedReader);
         services.AddSingleton<IReadingJobs>(sp =>

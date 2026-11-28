@@ -29,6 +29,7 @@ internal static class ApiComposition
         builder.WebHost.ConfigureKestrel(k => k.Limits.MaxRequestBodySize = maxBytes + Policy.MultipartOverhead); // includes multipart framing
         builder.Services.AddDbContext<DocumentsDb>(options => options.UseNpgsql(connection, npgsql => npgsql.UseVector()));
         builder.Services.AddSingleton(new StorageSettings(root, maxBytes));
+        OriginalObjectStore.Register(builder.Services, builder.Configuration);
         builder.Services.AddSingleton<IOriginalStaging, OriginalStore>();
         builder.Services.AddScoped<AcceptDocumentHandler>();
         var enqueueMirror = builder.Configuration.GetValue<bool>(SettingNames.MirrorEnqueue);

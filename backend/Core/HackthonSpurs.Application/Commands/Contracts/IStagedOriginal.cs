@@ -13,5 +13,5 @@ public interface IStagedOriginal : IDisposable
     OriginalInspection Inspect(string declaredType, bool spur);
 
     /// <summary>Move this original into durable storage without exposing its location.</summary>
-    void Publish();
+    Task PublishAsync(CancellationToken ct);
 }

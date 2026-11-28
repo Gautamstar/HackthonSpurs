@@ -65,7 +65,7 @@ The [intake matrix](api/README.md#intake-policy-for-a-new-operation) identifies 
 
 PostgreSQL enforces uniqueness across API instances and enables short claim transactions without holding a lock throughout OCR. SQLite would require processes to coordinate a shared database file; an in-memory queue would lose work on restart; a broker would not remove the need to coordinate durable acceptance. Revisit if routing or measured latency warrants it. [PostgreSQL locking clauses and queue-like tables](https://www.postgresql.org/docs/18/sql-select.html#SQL-FOR-UPDATE-SHARE).
 
-**Optional original replica.** The [private S3 mirror](private-s3-mirror.md) adds an independent delivery worker, not a replacement for the originals volume. The API enqueues copies transactionally; OCR does not read S3. Only this worker uses the AWS S3 SDK for signed, checksum-protected writes.
+**Optional original replica.** The [private S3 mirror](private-s3-mirror.md) adds an independent delivery worker, not a replacement for the originals volume. The API enqueues copies transactionally; OCR does not read S3. In mirror mode only that worker sends signed copies. In the separate [Railway staging object mode](railway-staging.md), the persistence adapter uses the AWS SDK: admission writes the original before commit and OCR reads it directly from the private bucket.
 
 ## 4. Projects and dependencies
 
