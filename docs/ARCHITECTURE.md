@@ -48,7 +48,7 @@ The [official repository](https://github.com/lokomurdok89/HackthonSpurs) was emp
 | JPG (20), PNG (3) | OCR a label when needed; keep its source image. | Not enabled in the API. Consider after validating PDF reading. |
 | DOCX (24), EML (18), EDI (4), TXT (2), ICS (1) | Future locators could be sections, message parts, exchange segments or lines; do not rasterize structured formats by default. | Deferred. Some DOCX/EML/EDI evidence is high priority: this demo is partial. Choose the next adapter by the question it answers. ICS is out of scope. |
 
-Acceptance is not proof that the file is safe or fully readable. The reader must enforce its own limits and format allowlist. Only invented fixtures may enter public tests, logs or screenshots.
+Acceptance is not proof that the file is safe or fully readable. The reader must enforce its own limits and format allowlist. Only invented fixtures may enter public tests, logs or screenshots. The [Track 2 evidence reference](evidence-reference.md) defines hand-reviewed QA controls independently of upload admission and the technical reading contract.
 
 ## 3. What transfers from ArenysMed
 

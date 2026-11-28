@@ -6,13 +6,16 @@ import struct
 import zlib
 
 
-def pdf(count):
-    """Create count visibly numbered synthetic PDF pages without an external PDF library."""
+def pdf(count, page_lines=None):
+    """Create count PDF pages; optional page_lines supply literal text rows for each page."""
     pages = " ".join(f"{4 + 2 * i} 0 R" for i in range(count))
     objects = ["<< /Type /Catalog /Pages 2 0 R >>", f"<< /Type /Pages /Count {count} /Kids [{pages}] >>",
                "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"]
     for i in range(count):
-        stream = f"BT /F1 22 Tf 35 180 Td (SPUR OCR DEMO) Tj 0 -36 Td (Page {i + 1} of {count}) Tj ET"
+        lines = page_lines[i] if page_lines is not None else ("SPUR OCR DEMO", f"Page {i + 1} of {count}")
+        escaped = (line.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)") for line in lines)
+        size = 12 if page_lines is not None else 22
+        stream = f"BT /F1 {size} Tf 35 180 Td " + " 0 -36 Td ".join(f"({line}) Tj" for line in escaped) + " ET"
         objects += [f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 260] /Contents {5 + 2 * i} 0 R "
                     "/Resources << /Font << /F1 3 0 R >> >> >>",
                     f"<< /Length {len(stream)} >>\nstream\n{stream}\nendstream"]
@@ -28,8 +31,8 @@ def pdf(count):
     return bytes(data)
 
 
-def office(ext):
-    """Build a tiny OOXML package for ext from synthetic content; no Office install is needed."""
+def office(ext, worksheet_rows=None):
+    """Build a tiny OOXML package for ext; XLSX can take explicit sheetData worksheet_rows XML."""
     base = "http://schemas.openxmlformats.org"
     rel = base + "/officeDocument/2006/relationships"
     pkg = base + "/package/2006/relationships"
@@ -43,8 +46,9 @@ def office(ext):
         subtype, main, child, target = "spreadsheetml.sheet", "xl/workbook.xml", "worksheet", "worksheets/sheet1.xml"
         content = (f'<workbook xmlns="{sheet}" xmlns:r="{rel}"><sheets>'
                    '<sheet name="Demo" sheetId="1" r:id="rId1"/></sheets></workbook>')
-        child_xml = (f'<worksheet xmlns="{sheet}"><sheetData><row r="1"><c r="A1" t="inlineStr">'
-                     '<is><t>Demo</t></is></c></row></sheetData></worksheet>')
+        rows = ('<row r="1"><c r="A1" t="inlineStr"><is><t>Demo</t></is></c></row>'
+                if worksheet_rows is None else worksheet_rows)
+        child_xml = f'<worksheet xmlns="{sheet}"><sheetData>{rows}</sheetData></worksheet>'
     else:
         subtype, main, child, target = "presentationml.presentation", "ppt/presentation.xml", "slide", "slides/slide1.xml"
         content = (f'<p:presentation xmlns:p="{slides}" xmlns:r="{rel}"><p:sldIdLst>'
@@ -56,17 +60,24 @@ def office(ext):
     def relationship(kind, path):
         """Link the package part at path using the requested relationship kind."""
         return f'<Relationships xmlns="{pkg}"><Relationship Id="rId1" Type="{rel}/{kind}" Target="{path}"/></Relationships>'
+    def entry(path):
+        """Give an evidence workbook entry fixed, portable ZIP metadata; otherwise keep legacy behavior."""
+        if worksheet_rows is None:
+            return path
+        part = zipfile.ZipInfo(path)
+        part.create_system = 0
+        return part
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
-        archive.writestr("_rels/.rels", relationship("officeDocument", main))
-        archive.writestr(main, content)
+        archive.writestr(entry("_rels/.rels"), relationship("officeDocument", main))
+        archive.writestr(entry(main), content)
         if child:
             folder, name = main.split("/")
-            archive.writestr(f"{folder}/_rels/{name}.rels", relationship(child, target))
-            archive.writestr(f"{folder}/{target}", child_xml)
+            archive.writestr(entry(f"{folder}/_rels/{name}.rels"), relationship(child, target))
+            archive.writestr(entry(f"{folder}/{target}"), child_xml)
             part_type = mime.rsplit(".", 1)[0] + "." + child + "+xml"
             override += f'<Override PartName="/{folder}/{target}" ContentType="{part_type}"/>'
-        archive.writestr("[Content_Types].xml", f'<Types xmlns="{base}/package/2006/content-types">'
+        archive.writestr(entry("[Content_Types].xml"), f'<Types xmlns="{base}/package/2006/content-types">'
                          '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
                          f'<Default Extension="xml" ContentType="application/xml"/>{override}</Types>')
     return ext, mime, buffer.getvalue(), 1
