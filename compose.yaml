@@ -47,17 +47,13 @@ services:
       - "127.0.0.1:${API_PORT:-5080}:8080"
     volumes:
       - originals:/data/originals
-    depends_on:
-      postgres:
-        condition: service_healthy
   workbook-worker:
     build:
       context: .
       dockerfile: backend/Hosts/HackthonSpurs.Worker/Dockerfile
       target: fixture
     environment:
-      ConnectionStrings__Documents: "Host=postgres;Database=documents;Username=documents;Timeout=5;Command Timeout=10"
-      PGPASSWORD: ${POSTGRES_PASSWORD:?Set a local database password}
+      ConnectionStrings__Documents: ${DATABASE_URL_POOLED:-${DATABASE_URL:?Set DATABASE_URL in .env}}
       Storage__Root: /data/originals
       Workbook__Worker: "true"
     read_only: true
