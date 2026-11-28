@@ -81,6 +81,7 @@ export function Settings({ passport, canManage }: { passport: Passport; canManag
       <section className="panel panel--flush" role="tabpanel" id={`st-panel-${tab}`} aria-labelledby={`st-tab-${tab}`}>
         {tab === "review" ? (
           <>
+            <p className="notice">{msg("receiptReview.fixtureRules")}</p>
             <Row
               label={msg("settings.oneClickApprove")}
               help={msg("settings.theReviewQueueOffersToApproveEvery")}

@@ -73,7 +73,7 @@ export const mockApi: DocumentApi = {
   /** Return invented fragments only after the mock job reaches completion.
    * @param id - Document receipt identifier.
    */
-  async result(id): Promise<ReadResult> {
+  async result(id) {
     const job = jobs.get(id);
     if (!job) throw new ApiError({ status: 404, code: "document_not_found", title: "Not Found" });
     const s = stateFor(job);
@@ -81,7 +81,7 @@ export const mockApi: DocumentApi = {
     if (s.state !== "Completed") throw new ApiError({ status: 409, code: "result_not_ready", title: "Conflict" });
     const isCsv = /\.csv$/i.test(job.name);
     const isSheet = /\.xlsx$/i.test(job.name);
-    return {
+    const reading: ReadResult = {
       documentId: id,
       version: "1",
       readerVersion: "mock-0.1",
@@ -97,5 +97,6 @@ export const mockApi: DocumentApi = {
         ? []
         : [{ code: "partial_page", message: "Could not read the origin section; review the original page.", locator: { kind: "page", page: 2 } }],
     };
+    return { reading };
   },
 };

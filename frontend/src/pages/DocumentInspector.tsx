@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { describeProblem } from "../api/client";
 import { ApiError } from "../api/errors";
 import { getDocumentDetail, reindexDocument } from "../api/search";
+import { documentOriginalUrl } from "../api/storage";
 import type { DocumentDetailView } from "../api/types";
 import { SearchExcerpt } from "./SearchExcerpt";
 
@@ -83,6 +84,15 @@ export function DocumentInspector({
           </p>
         </div>
         <div className="docs__inspector-actions">
+          {detail && <a
+            className="btn btn--sm"
+            href={documentOriginalUrl(id, true)}
+            target="_blank"
+            rel="noreferrer"
+            style={{ display: "inline-flex", alignItems: "center", textDecoration: "none" }}
+          >
+            {msg("documentInspector.openOriginal")}
+          </a>}
           {canReindex && <button type="button" className="btn btn--sm" disabled={reindexing || loading || !detail} onClick={() => void handleReindex()}>
             {reindexing ? msg("documentInspector.reIndexing") : msg("documentInspector.reIndex")}
           </button>}

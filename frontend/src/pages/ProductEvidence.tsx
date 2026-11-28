@@ -1,5 +1,5 @@
 import { t as msg } from "../i18n/messages";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { ProductEvidence as Product } from "../data/types";
 import { cad, numberSources, summarize } from "../data/evidence";
 import { BomTable, SourcesList } from "./BomTable";
@@ -27,8 +27,10 @@ function focusLater(id: string, block: ScrollLogicalPosition) {
 }
 
 /** Render the given product's evidence, findings, cost and supplier workspaces. */
-export function ProductEvidence({ product, hs, origin, manufacturer, canEdit }: {
+export function ProductEvidence({ product, hs, origin, manufacturer, canEdit, canDecide, receiptPanel }: {
   product: Product; hs: HsItem[]; origin: OriginConflict[]; manufacturer: string; canEdit: boolean;
+  /** Whether HS code and origin choices can be recorded in this browser. */
+  canDecide: boolean; receiptPanel?: ReactNode;
 }) {
   const { total, byBucket } = summarize(product.bom);
   const highCount = product.findings.filter((f) => f.severity === "high").length;
@@ -86,6 +88,8 @@ export function ProductEvidence({ product, hs, origin, manufacturer, canEdit }: 
           </div>
         </div>
       </header>
+
+      {receiptPanel}
 
       <section className="panel recform" aria-label={msg("productEvidence.productDetails")}>
         <dl className="recform__grid">
@@ -153,8 +157,8 @@ export function ProductEvidence({ product, hs, origin, manufacturer, canEdit }: 
           {tab === "bom" ? (
             <BomTable bom={bom} total={total} numberOf={numberOf} onOpenSource={goToSource} />
           ) : null}
-          {tab === "origin" ? <OriginConflicts conflicts={origin} canEdit={canEdit} /> : null}
-          {tab === "hs" ? <HsCodes items={hs} canEdit={canEdit} /> : null}
+          {tab === "origin" ? <OriginConflicts conflicts={origin} canEdit={canDecide} /> : null}
+          {tab === "hs" ? <HsCodes items={hs} canEdit={canDecide} /> : null}
           {tab === "sources" ? (
             <SourcesList sources={sources} />
           ) : null}

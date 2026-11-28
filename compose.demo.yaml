@@ -47,6 +47,19 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+  workbook-worker:
+    build:
+      context: .
+      dockerfile: backend/Hosts/HackthonSpurs.Worker/Dockerfile
+      target: fixture
+    environment:
+      <<: *storage
+      Workbook__Worker: "true"
+    read_only: true
+    tmpfs: [/tmp]
+    volumes:
+      - demo-originals:/data/originals:ro
+    depends_on: [api]
 
   worker:
     build:

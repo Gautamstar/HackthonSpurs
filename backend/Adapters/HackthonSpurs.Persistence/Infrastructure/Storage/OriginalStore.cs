@@ -13,7 +13,7 @@ public sealed record StorageSettings(string Root, long MaxFileBytes);
 // Paths derive exclusively from server-generated IDs, never from uploaded filenames.
 /// <summary>Stage bounded uploads in private storage under opaque names.</summary>
 /// <param name="settings">Validated process settings.</param>
-public sealed class OriginalStore(StorageSettings settings) : IOriginalStaging
+public sealed class OriginalStore(StorageSettings settings, OriginalObjectStore? objects = null) : IOriginalStaging
 {
     /// <summary>Stream an upload into a temporary file while counting and hashing its bytes.</summary>
     /// <param name="source">Untrusted upload stream.</param>
@@ -43,7 +43,7 @@ public sealed class OriginalStore(StorageSettings settings) : IOriginalStaging
                 await output.WriteAsync(buffer.AsMemory(0, n), ct);
             }
             output.Flush(flushToDisk: true);
-            return new StagedFile(id, temporary, final, count, Convert.ToHexStringLower(hash.GetHashAndReset()));
+            return new StagedFile(id, temporary, final, count, Convert.ToHexStringLower(hash.GetHashAndReset()), objects);
         }
         catch
         {
@@ -60,7 +60,7 @@ public sealed class OriginalStore(StorageSettings settings) : IOriginalStaging
 /// <param name="FinalPath">Destination assigned to the accepted original.</param>
 /// <param name="Length">Staged file size in bytes.</param>
 /// <param name="Sha256">Digest of the staged bytes.</param>
-internal sealed record StagedFile(Guid Id, string TemporaryPath, string FinalPath, long Length, string Sha256) : IStagedOriginal
+internal sealed record StagedFile(Guid Id, string TemporaryPath, string FinalPath, long Length, string Sha256, OriginalObjectStore? Objects) : IStagedOriginal
 {
     /// <inheritdoc />
     public OriginalInspection Inspect(string declaredType, bool spur)
@@ -70,7 +70,11 @@ internal sealed record StagedFile(Guid Id, string TemporaryPath, string FinalPat
     }
 
     /// <summary>Move the complete staged file into its final private location.</summary>
-    public void Publish() => File.Move(TemporaryPath, FinalPath);
+    public async Task PublishAsync(CancellationToken ct)
+    {
+        if (Objects is null) File.Move(TemporaryPath, FinalPath);
+        else await Objects.WriteAsync(Id, TemporaryPath, Sha256, ct);
+    }
     // Never delete a published original: a lost commit acknowledgement is ambiguous.
     /// <summary>Remove only the temporary file, never a published original.</summary>
     public void Dispose() => File.Delete(TemporaryPath);

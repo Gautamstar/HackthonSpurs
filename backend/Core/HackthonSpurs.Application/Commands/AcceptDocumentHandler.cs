@@ -20,7 +20,7 @@ public sealed class AcceptDocumentHandler(IDocumentAdmissions admissions)
         if (inspection.TooLarge) return new(Admission.TooLarge);
         if (inspection.MediaType is null) return new(Admission.Unsupported);
         var pending = new PendingAdmission(key, original.Id, proposed, inspection.MediaType, original.Length);
-        var winner = await admissions.CommitAsync(pending, original.Publish, ct);
+        var winner = await admissions.CommitAsync(pending, original.PublishAsync, ct);
         return winner is null ? new(Admission.Accepted, original.Id) : Compare(winner, proposed);
     }
 

@@ -17,7 +17,7 @@ public sealed class PostgresDocumentAdmissions(DocumentsDb db, bool enqueueMirro
             .Select(d => new AcceptedSubmission(d.Id, new SubmissionIdentity(d.Sha256, d.SendToOcr))).SingleOrDefaultAsync(ct);
 
     /// <inheritdoc />
-    public async Task<AcceptedSubmission?> CommitAsync(PendingAdmission pending, Action publishOriginal, CancellationToken ct)
+    public async Task<AcceptedSubmission?> CommitAsync(PendingAdmission pending, Func<CancellationToken, Task> publishOriginal, CancellationToken ct)
     {
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         db.Documents.Add(new DocumentJob
@@ -44,7 +44,7 @@ public sealed class PostgresDocumentAdmissions(DocumentsDb db, bool enqueueMirro
         if (enqueueMirror)
             await db.Database.ExecuteSqlRawAsync(
                 "INSERT INTO original_mirror_jobs (document_id) VALUES ({0})", [pending.Id], ct);
-        publishOriginal();
+        await publishOriginal(ct);
         await tx.CommitAsync(ct);
         return null;
     }

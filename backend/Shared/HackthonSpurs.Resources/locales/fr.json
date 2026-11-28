@@ -2,6 +2,12 @@
   "unknown": "Une erreur est survenue. Réessayez dans un instant.",
   "messages": {
     "invalid_request": "Un seul fichier non vide et une clé Idempotency-Key valide sont requis.",
+    "invalid_review_request": "Vérifiez l’assertion, les champs de révision et la taille de la page, puis réessayez.",
+    "review_assertion_not_found": "Cette assertion est introuvable dans le document demandé.",
+    "review_source_unresolved": "Une source manquante ou contradictoire ne peut être acceptée ni corrigée comme une valeur connue.",
+    "review_version_conflict": "Cette assertion a changé. Rechargez la dernière révision avant d’enregistrer.",
+    "review_operation_conflict": "Cet identifiant d’opération de révision a été utilisé pour une autre requête.",
+    "review_body_too_large": "La requête de révision dépasse la taille autorisée.",
     "invalid_document_id": "L’identifiant du document n’est pas valide.",
     "document_not_found": "Le document est introuvable.",
     "idempotency_conflict": "Cette clé de téléversement a été utilisée pour un fichier dont le contenu est différent.",
@@ -56,7 +62,18 @@
     "unsupported_fixture": "Le lecteur synthétique nécessite le fichier CSV de test autorisé.",
     "ocr_page_over_budget": "Cette page n’a pas pu être préparée dans la limite de taille des images OCR. Aucune requête n’a été envoyée pour cette page.",
     "ocr_json_over_budget": "La requête OCR sérialisée dépasse la limite de taille JSON configurée. Cette page n’a pas été envoyée.",
-    "unreadable_region": "Une zone est illisible. Vérifiez la page originale."
+    "unreadable_region": "Une zone est illisible. Vérifiez la page originale.",
+    "candidate_projection_over_budget": "La lecture dépasse les limites d’extraction des champs. Consultez la lecture originale.",
+    "ocr_record_boundaries_unverified": "L’OCR n’a pas vérifié les limites entre les enregistrements de cette page. Consultez l’original avant d’attribuer des lignes ou champs au même enregistrement.",
+    "workbook_unreadable": "Le classeur est endommagé, utilise des fonctions non prises en charge ou contient un composant actif interdit.",
+    "workbook_over_budget": "La lecture native du classeur dépasse les limites de taille, de cellules ou de texte.",
+    "workbook_no_values": "Cette feuille visible ne contient aucune valeur non vide enregistrée. Les formules sans résultat en cache n’ont pas été calculées.",
+    "workbook_sheet_skipped": "Cette feuille masquée n’a pas été lue.",
+    "hs_chat_not_configured": "Les suggestions de codes SH ne sont pas activées.",
+    "hs_suggestion_error": "Le fournisseur de classification n’a pas pu fournir de suggestions utilisables.",
+    "invalid_object_name": "Nom d’objet non valide.",
+    "storage_not_configured": "Le compartiment administratif n’est pas configuré.",
+    "object_not_found": "Objet de stockage introuvable."
   },
   "uiMessages": {
     "invalid_request": "Sélectionnez un document non vide, puis réessayez.",
@@ -68,6 +85,8 @@
     "unsupported_media_type": "Ce fichier n’a pas pu être lu dans le format indiqué. Exportez-le en PDF, puis réessayez.",
     "ocr_disabled": "L’OCR est désactivé. Démarrez les services SPUR locaux ou utilisez le téléversement local.",
     "document_not_renderable": "L’impression du document a échoué. Exportez-le au format PDF sans protection, puis réessayez.",
-    "too_many_pages": "Ce document dépasse 20 pages imprimées. Divisez-le en fichiers PDF plus courts et envoyez-les séparément."
+    "too_many_pages": "Ce document dépasse 20 pages imprimées. Divisez-le en fichiers PDF plus courts et envoyez-les séparément.",
+    "workbook_unreadable": "Impossible de lire ce XLSX localement. Vérifiez l’original ou exportez une copie sans composants actifs.",
+    "workbook_over_budget": "Le classeur est trop volumineux pour une lecture locale. Divisez-le ou consultez l’original."
   }
 }

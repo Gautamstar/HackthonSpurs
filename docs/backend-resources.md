@@ -10,6 +10,7 @@ The [technical catalog](../backend/Shared/HackthonSpurs.Resources/backend-resour
 | Error returned by the private OCR reader | Mark `reader: true` and specify the **reader's** status, not the provider's raw status. The Worker accepts only the matching code/status pair. |
 | Environment key, default, hard limit or timeout | `SettingNames`, `ServiceDefaults` or `Policy`. Existing runtime configuration still overrides configurable defaults; fixed safety limits are not new operator switches. |
 | Service protocol, file format, conversion or log text | `Wire`, `WireFields`, `Media`, `FileFormat`, `RenderSettings` or `ResourceText`. Log templates must not contain document text, credentials or raw provider diagnostics. |
+| Candidate field identifiers and proof vocabulary | `CandidateFields` and `CandidateLexicon`. Add source-label aliases only when their meaning and extraction scope are verified; this is not presentation copy or an approval policy. |
 | Actual credential, connection string or deployment-specific override | Private environment/secret store or existing host configuration. **Never** add the value to the catalog. |
 
 SQL and EF schema definitions, historical migrations, byte signatures, standard format specifiers, collection offsets and independent test expectations are not operator settings. Keep these structural literals with their owner. If a policy change affects a database constraint or public API, review the migration and contract separately; editing the catalog does not migrate a database.

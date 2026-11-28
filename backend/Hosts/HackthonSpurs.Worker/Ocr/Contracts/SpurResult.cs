@@ -44,11 +44,14 @@ internal static class SpurResult
         { return Invalid(); }
     }
 
-    /// <summary>Join validated bands for page of id without deduplicating repeated rows or publishing partial evidence.</summary>
-    internal static ReadOutcome MergeBands(List<string> readings, Guid id, int page)
+    /// <summary>Build a raw page transcript with no record attribution; refuse partially readable bands.</summary>
+    /// <param name="readings">Validated responses for complete page coverage, in top-to-bottom order.</param>
+    /// <param name="id">Document identifier common to the responses.</param>
+    /// <param name="page">One-based source page; transport bands do not change this locator.</param>
+    internal static ReadOutcome CompletePage(List<string> readings, Guid id, int page)
     {
-        if (readings.Count == 1) return new(Json: readings[0]);
-        var combined = Combine(readings, id);
+        if (readings.Count == 0) return Invalid();
+        var combined = readings.Count == 1 ? new ReadOutcome(Json: readings[0]) : Combine(readings, id);
         if (combined.Json is null) return combined;
         using var doc = JsonDocument.Parse(combined.Json);
         var root = doc.RootElement;
@@ -58,10 +61,13 @@ internal static class SpurResult
             return new(Error: Errors.NoReadableText.Code);
         var text = string.Join('\n', fragments.EnumerateArray().Select(f => f.GetProperty(WireFields.Text).GetString()));
         if (text.Length > Policy.MaxTranscriptLength) return Invalid();
-        var fragment = new { method = Wire.Ocr, locator = new { kind = Wire.Page, page }, text };
+        var locator = new { kind = Wire.Page, page };
+        var fragment = new { method = Wire.Ocr, locator, text };
+        var review = Errors.OcrRecordBoundariesUnverified;
+        var warning = new { code = review.Code, locator, message = review.Message };
         return new(Json: JsonSerializer.Serialize(new { documentId = id, version = Wire.Version,
             readerVersion = root.GetProperty(WireFields.ReaderVersion).GetString(),
-            fragments = new[] { fragment }, warnings = Array.Empty<object>() }));
+            fragments = new[] { fragment }, warnings = new[] { warning } }));
     }
 
     /// <summary>Publish a complete ordered reading; refuse mixed reader versions.</summary>

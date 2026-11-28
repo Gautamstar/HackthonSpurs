@@ -16,8 +16,8 @@ interface State {
   resolutions: Record<string, Resolution>;
 }
 
-// Only receipt ids, filenames and review decisions are kept. Document text stays on the server.
-const KEY = "origin-vault:intake";
+// Mock/fixture data only. Do not import pre-T7 records that may include real HTTP uploads or browser-local decisions.
+const KEY = "origin-vault:fixture-intake";
 
 function load(): State {
   try {

@@ -12,6 +12,8 @@ public sealed class DocumentsDb(DbContextOptions<DocumentsDb> options) : DbConte
     public DbSet<DocumentChunk> Chunks => Set<DocumentChunk>();
     public DbSet<WorkspaceUser> WorkspaceUsers => Set<WorkspaceUser>();
     public DbSet<WorkspaceSession> WorkspaceSessions => Set<WorkspaceSession>();
+    internal DbSet<CandidateReviewSnapshot> ReviewSources => Set<CandidateReviewSnapshot>();
+    internal DbSet<CandidateReviewEvent> ReviewDecisions => Set<CandidateReviewEvent>();
 
     /// <summary>Configure job mappings, uniqueness and state constraints.</summary>
     /// <param name="model">EF Core model builder.</param>
@@ -20,5 +22,6 @@ public sealed class DocumentsDb(DbContextOptions<DocumentsDb> options) : DbConte
         DocumentMappings.Configure(model);
         IndexMappings.Configure(model);
         WorkspaceMappings.Configure(model);
+        CandidateReviewMappings.Configure(model);
     }
 }

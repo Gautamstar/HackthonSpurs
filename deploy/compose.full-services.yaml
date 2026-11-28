@@ -5,6 +5,8 @@ services:
   api:
     restart: unless-stopped
     ports: !reset []
+  workbook-worker:
+    restart: unless-stopped
   spur-reader:
     restart: unless-stopped
     healthcheck:

@@ -19,6 +19,7 @@ export interface DocumentStatus {
 
 export type Locator =
   | { kind: "page"; page: number }
+  | { kind: "sheet"; sheet: string }
   | { kind: "cells"; sheet: string; range: string }
   | { kind: "csvCell"; row: number; column: number };
 
@@ -26,6 +27,13 @@ export interface Fragment {
   method: "native" | "ocr";
   locator: Locator;
   text: string;
+  cell?: { kind: "text" | "number" | "boolean" | "error" | "date"; source: "literal" | "formulaCache" };
+}
+
+export interface WorkbookSheet {
+  name: string;
+  visibility: "visible" | "hidden" | "veryHidden";
+  nonValueCells: { address: string; state: "blank" | "formulaUnavailable" | "formulaCachedEmptyText" }[];
 }
 
 export interface ReadWarning {
@@ -40,6 +48,7 @@ export interface ReadResult {
   readerVersion: string;
   fragments: Fragment[];
   warnings: ReadWarning[];
+  workbook?: { sheets: WorkbookSheet[] };
 }
 
 export interface Problem {
@@ -71,6 +80,8 @@ export interface SearchStats {
   model: string;
   totalDocuments: number;
   indexedDocuments: number;
+  visionOcrConfigured?: boolean;
+  visionModel?: string | null;
   totalChunks: number;
 }
 
@@ -108,4 +119,30 @@ export interface DocumentDetailView {
   state: string;
   createdAt: string;
   chunks: DocumentChunkView[];
+}
+
+export interface HsCodeSourceRef {
+  documentId: Uuid;
+  chunkId: Uuid;
+  sourceName: string;
+  locator: string;
+  matchScore: number;
+}
+
+export interface HsCodeSuggestion {
+  code: string;
+  description: string;
+  relation: "exact" | "broader" | "narrower" | "partial";
+  confidence: number;
+  provenance: "ai_suggested";
+  reasoning: string;
+  sources: HsCodeSourceRef[];
+}
+
+export interface HsCodeSuggestionResponse {
+  productId: string;
+  model: string;
+  retrievedChunks: number;
+  conflicts: string[];
+  suggestions: HsCodeSuggestion[];
 }

@@ -58,12 +58,17 @@ foreach ($match in [regex]::Matches($raw, '"\$ref"\s*:\s*"([^"]+)"')) {
 $upload = $spec.paths['/api/documents'].post
 $status = $spec.paths['/api/documents/{id}'].get
 $result = $spec.paths['/api/documents/{id}/result'].get
+$candidates = $spec.paths['/api/documents/{id}/candidates'].get
+$reviews = $spec.paths['/api/documents/{id}/reviews'].get
+$reviewDetail = $spec.paths['/api/documents/{id}/reviews/{assertionId}'].get
+$reviewSave = $spec.paths['/api/documents/{id}/reviews/{assertionId}/decisions'].post
 $index = $spec.paths['/api/documents/{id}/index-status'].get
 $search = $spec.paths['/api/search'].post
 $stats = $spec.paths['/api/search/stats'].get
 $chunks = $spec.paths['/api/documents/{id}/chunks'].get
 $reindex = $spec.paths['/api/documents/{id}/reindex'].post
-Require ($spec.paths.Count -eq 13 -and $chunks -and $reindex -and $upload -and $status -and $result -and $index -and $search -and $stats) 'Unexpected public routes.'
+Require ($spec.paths['/api/hs-codes/suggest'].post -and $spec.paths['/api/documents/{id}/original'].get -and $spec.paths['/api/storage/objects/{name}'].delete) 'Missing workspace tools.'
+Require ($spec.paths.Count -eq 23 -and $reviews -and $reviewDetail -and $reviewSave -and $chunks -and $reindex -and $upload -and $status -and $result -and $candidates -and $index -and $search -and $stats) 'Unexpected public routes.'
 Require ($upload.parameters[0].name -ceq 'Idempotency-Key' -and $upload.parameters[0].required) 'Missing upload key.'
 $ocr = $upload.parameters | Where-Object name -CEQ 'X-OCR-Provider'
 Require ($ocr -and !$ocr.required -and $ocr.schema.enum -ccontains 'spur') 'SPUR must be an explicit optional header.'
@@ -94,7 +99,7 @@ $unsafe = $account.Clone()
 $unsafe.password = 'not-a-returned-field'
 Require (-not (Matches-Schema $spec.components.schemas.WorkspaceUser $unsafe)) 'Credential material allowed in user projection.'
 $count = 0
-foreach ($op in @($upload, $status, $result, $index, $search, $stats, $chunks, $reindex)) {
+foreach ($op in @($upload, $status, $result, $candidates, $reviews, $reviewDetail, $reviewSave, $index, $search, $stats, $chunks, $reindex)) {
     foreach ($entry in $op.responses.GetEnumerator()) {
         $response = $entry.Value
         if ($response.'$ref') { $response = Resolve-LocalRef $response.'$ref' }
@@ -111,12 +116,38 @@ foreach ($op in @($upload, $status, $result, $index, $search, $stats, $chunks, $
     }
 }
 
+$reviewBody = $reviewSave.requestBody.content['application/json']
+foreach ($example in $reviewBody.examples.Values) {
+    Require (Matches-Schema $reviewBody.schema $example.value) 'Invalid decision request example.'
+}
+$unsafeReview = $reviewBody.examples.accept.value.Clone()
+$unsafeReview.actorId = $account.id
+Require (-not (Matches-Schema $reviewBody.schema $unsafeReview)) 'Review mutation trusts a client-supplied actor.'
+$unsafeReview = $reviewBody.examples.correct.value.Clone()
+$unsafeReview.Remove('reason')
+Require (-not (Matches-Schema $reviewBody.schema $unsafeReview)) 'Correction without a reason was allowed.'
+$unsafeReview = $reviewBody.examples.reject.value.Clone()
+$unsafeReview.correctedValue = '12.75'
+Require (-not (Matches-Schema $reviewBody.schema $unsafeReview)) 'Rejected assertion leaked a corrected value.'
+$invalidDetail = $reviewDetail.responses['200'].content['application/json'].examples.unreviewed.value.Clone()
+$invalidDetail.latestDecision = $reviewDetail.responses['200'].content['application/json'].examples.corrected.value.latestDecision
+Require (-not (Matches-Schema $spec.components.schemas.ReviewDetail $invalidDetail)) 'Unreviewed assertion cannot already have a decision.'
 $statusExamples = $status.responses['200'].content['application/json'].examples
 $resultExamples = $result.responses['200'].content['application/json'].examples
+$candidateExamples = $candidates.responses['200'].content['application/json'].examples
+$unsafeCandidate = $candidateExamples.native.value.assertions[0].Clone()
+$unsafeCandidate.unit = $null
+Require (-not (Matches-Schema $spec.components.schemas.CandidateAssertion $unsafeCandidate)) 'Measured candidate accepted without its unit.'
+$unsafeCandidate = $candidateExamples.printed.value.assertions[1].Clone()
+$unsafeCandidate.normalizedValue = 'CA'
+Require (-not (Matches-Schema $spec.components.schemas.CandidateAssertion $unsafeCandidate)) 'Unresolved origin accepted with a normalized value.'
+$unsafeEvidence = $candidateExamples.native.value.assertions[0].evidence[0].Clone()
+$unsafeEvidence.Remove('cellSource')
+Require (-not (Matches-Schema $spec.components.schemas.CandidateEvidence $unsafeEvidence)) 'Native evidence accepted without its storage provenance.'
 foreach ($state in 'Queued','Processing','Completed','Failed') {
     Require ($statusExamples.Values.value.state -ccontains $state) "Missing state: $state"
 }
-foreach ($case in 'materialsRow','unconfirmedLink','originNotDemonstrated','unreadableSection','csvCell') {
+foreach ($case in 'materialsRow','nativeWorkbook','unconfirmedLink','originNotDemonstrated','unreadableSection','csvCell') {
     Require ($resultExamples.Contains($case)) "Missing mock case: $case"
 }
 Require ($resultExamples.unreadableSection.value.warnings[0].locator.page -eq 1) 'Missing original page warning.'
@@ -133,6 +164,12 @@ $empty.fragments = @()
 Require (Matches-Schema $spec.components.schemas.ReadResult $empty) 'A partial reading may contain only a warning.'
 $empty.warnings = @()
 Require (-not (Matches-Schema $spec.components.schemas.ReadResult $empty)) 'An empty reading must explain why.'
+$badWorkbook = $resultExamples.nativeWorkbook.value.Clone()
+$badWorkbook.Remove('workbook')
+Require (-not (Matches-Schema $spec.components.schemas.ReadResult $badWorkbook)) 'A native workbook needs sheet metadata.'
+$badWorkbook = $resultExamples.nativeWorkbook.value.Clone()
+$badWorkbook.fragments = @(@{ method='native'; text='0'; cell=@{ kind='number'; source='literal' }; locator=@{ kind='page'; page=1 } })
+Require (-not (Matches-Schema $spec.components.schemas.ReadResult $badWorkbook)) 'A native workbook cannot attribute its cell value to a printed page.'
 $searchBody = $search.requestBody.content['application/json']
 Require (Matches-Schema $searchBody.schema $searchBody.examples.scoped.value) 'Invalid search request example.'
 Require (-not (Matches-Schema $searchBody.schema @{query='demo';topK=51})) 'Unbounded result limit accepted.'
@@ -142,4 +179,4 @@ Require (-not (Matches-Schema $spec.components.schemas.DocumentIndexStatus $inde
 $hit = $search.responses['200'].content['application/json'].examples.hit.value.results[0].Clone()
 $hit.pageLocator = @{kind='page';page=21}
 Require (-not (Matches-Schema $spec.components.schemas.SemanticSearchHit $hit)) 'Out-of-bounds search page accepted.'
-Write-Output "PASS: $count response examples, eight document/search operations and workspace access contract, demo fixtures and schema guardrails."
+Write-Output "PASS: $count response examples, twelve document/search/review operations and workspace access contract, demo fixtures and schema guardrails."

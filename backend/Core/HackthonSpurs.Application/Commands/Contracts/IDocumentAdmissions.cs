@@ -11,5 +11,5 @@ public interface IDocumentAdmissions
     /// <param name="pending">Validated original metadata for a new job.</param>
     /// <param name="publishOriginal">Operation to invoke only after successfully reserving the key and before committing.</param>
     /// <param name="ct">Request cancellation.</param>
-    Task<AcceptedSubmission?> CommitAsync(PendingAdmission pending, Action publishOriginal, CancellationToken ct);
+    Task<AcceptedSubmission?> CommitAsync(PendingAdmission pending, Func<CancellationToken, Task> publishOriginal, CancellationToken ct);
 }

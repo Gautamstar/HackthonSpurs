@@ -1,26 +1,17 @@
 import { useNotice } from "../i18n/useNotice";
 import { t as msg } from "../i18n/messages";
 import { useEffect, useState } from "react";
-import { api, ApiError, apiMode, describeProblem } from "../api/client";
+import { api, ApiError, apiMode, describeProblem, type PublishedReading } from "../api/client";
 import { getKnownBackendMessage } from "../api/backendMessages.generated";
 import { getLanguage } from "../i18n/locale";
+import { locationText, readingHref, type ReceiptLocator } from "../data/receiptRoutes";
+import { WorkbookReading } from "./WorkbookReading";
 import { DocumentInspector } from "./DocumentInspector";
 import { DocumentIndex } from "./DocumentIndex";
-import type { DocumentStatus, Locator, ReadResult, ReadWarning } from "../api/types";
+import type { DocumentStatus, ReadWarning } from "../api/types";
 
 const STATE_KEYS = { Queued: "receipt.stateQueued", Processing: "receipt.stateProcessing",
   Failed: "receipt.stateFailed", Completed: "receipt.stateCompleted" } as const;
-
-/** Format page, worksheet-range or CSV coordinates for the receipt.
- * @param loc - Source coordinates in the original.
- */
-function locationText(loc: Locator) {
-  switch (loc.kind) {
-    case "page": return msg("documentReading.page") + loc.page;
-    case "cells": return loc.sheet + " · " + loc.range;
-    case "csvCell": return msg("documentReading.row") + loc.row + msg("documentReading.column") + loc.column;
-  }
-}
 
 /** Translate documented states; an unrecognized wire value must not break the receipt view. */
 function stateLabel(state: unknown): string {
@@ -44,11 +35,14 @@ function ReadingWarning({ warning }: { warning: ReadWarning }) {
  * @param props - Component inputs.
  * @param props.id - Document receipt identifier.
  * @param props.canReindex - Whether the account can request new embeddings.
- * @param props.page - Optional original page linked from search.
+ * @param props.locator - Optional original page or exact native cell linked from evidence.
  */
-export function DocumentReading({ id, page, canReindex }: { id: string; page?: number; canReindex: boolean }) {
+export function DocumentReading({ id, locator, canReindex, onVerified }: {
+  id: string; locator?: ReceiptLocator; canReindex: boolean; onVerified?: (id: string) => void;
+}) {
   const [status, setStatus] = useState<DocumentStatus>();
-  const [result, setResult] = useState<ReadResult>();
+  const [published, setPublished] = useState<PublishedReading>();
+  const [showOriginal, setShowOriginal] = useState(false);
   const [inspect, setInspect] = useState(false);
   const [revision, setRevision] = useState(0);
   const [notice, setNotice] = useNotice();
@@ -62,12 +56,13 @@ export function DocumentReading({ id, page, canReindex }: { id: string; page?: n
       try {
         const current = await api.status(id, signal);
         if (signal.aborted) return;
+        onVerified?.(id);
         setStatus(current);
         setNotice(null);
         if (current.state === "Failed") return;
         if (current.state === "Completed") {
           const reading = await api.result(id, signal);
-          if (!signal.aborted) setResult(reading);
+          if (!signal.aborted) setPublished(reading);
           return;
         }
         delay = 2000;
@@ -87,16 +82,25 @@ export function DocumentReading({ id, page, canReindex }: { id: string; page?: n
     }
     void check();
     return () => { controller.abort(); clearTimeout(timer); };
-  }, [id, setNotice]);
+  }, [id, onVerified, setNotice]);
 
+  const result = published?.reading;
+  const sourceJson = published?.sourceJson;
+  const page = locator?.kind === "page" ? locator.page : undefined;
+  const missingLocator = result && locator && !result.fragments.some(({ locator: actual }) =>
+    locator.kind === "page" ? actual.kind === "page" && actual.page === locator.page
+      : actual.kind === "cells" && actual.sheet === locator.sheet && actual.range === locator.range);
   useEffect(() => {
-    if (page && result) document.getElementById("ocr-transcript-page-" + page)?.focus();
+    if (!page || !result) return;
+    const target = document.getElementById("ocr-transcript-page-" + page) ??
+      document.getElementById("reading-page-" + page);
+    target?.focus();
   }, [page, result]);
 
   return (
     <section className="panel">
       <h2>{msg("documentReading.documentReceipt")}</h2>
-      <p>{msg("documentReading.keepThisLinkToCheckTheSame")} <a href={"#/documents/" + id}>{id}</a></p>
+      <p>{msg("documentReading.keepThisLinkToCheckTheSame")} <a href={readingHref(id)}>{id}</a></p>
       <div role="status">
         {status && <p>{stateLabel(status.state)} {msg("documentReading.attempt")} {status.attempt}</p>}
         {status?.state === "Failed" && <p>{describeProblem(status.failureCode ?? "processing_failed")} ({status.failureCode})</p>}
@@ -109,16 +113,31 @@ export function DocumentReading({ id, page, canReindex }: { id: string; page?: n
       </>}
       {result && <>
         <h3>{msg("documentReading.reading")} {result.readerVersion}</h3>
+        {sourceJson !== undefined && <>
+          <button type="button" className="btn" aria-expanded={showOriginal} aria-controls="document-original-json"
+            onClick={() => setShowOriginal((open) => !open)}>
+            {msg(showOriginal ? "documentReading.hideOriginalJson" : "documentReading.viewOriginalJson")}
+          </button>
+          <pre id="document-original-json" className="docs__original-json" role="region" tabIndex={0}
+            aria-label={msg("documentReading.originalJson")} hidden={!showOriginal}>
+            {showOriginal && <code>{sourceJson}</code>}
+          </pre>
+        </>}
+        {result.warnings.length > 0 && <><h3>{msg("documentReading.readingWarnings")}</h3><ul>{result.warnings.map((w, i) =>
+          <ReadingWarning key={i} warning={w} />)}</ul></>}
         {!result.fragments.length && <p>{msg("documentReading.noReadableFragmentsWereReturned")}</p>}
-        {result.fragments.map((f, i) => result.readerVersion.startsWith("spur/1:") && f.method === "ocr"
+        {missingLocator && <p role="alert">{msg("receiptReview.locatorMissing", locationText(locator))}</p>}
+        {result.workbook ? <WorkbookReading sheets={result.workbook.sheets} fragments={result.fragments}
+          target={locator?.kind === "cells" ? locator : undefined} /> : result.fragments.map((f, i) => result.readerVersion.startsWith("spur/1:") && f.method === "ocr"
           ? <div key={i}>
             <label htmlFor={"ocr-transcript-page-" + (f.locator.kind === "page" ? f.locator.page : i)}><strong>{msg("documentReading.oCRTranscript")}</strong> · {locationText(f.locator)}</label>
             <textarea id={"ocr-transcript-page-" + (f.locator.kind === "page" ? f.locator.page : i)} readOnly rows={8} value={f.text}
               style={{ width: "100%", boxSizing: "border-box" }} />
           </div>
-          : <p key={i}><strong>{locationText(f.locator)}</strong> ({f.method}): {f.text}</p>)}
-        {result.warnings.length > 0 && <><h3>{msg("documentReading.readingWarnings")}</h3><ul>{result.warnings.map((w, i) =>
-          <ReadingWarning key={i} warning={w} />)}</ul></>}
+          : <p key={i} id={f.locator.kind === "page" ? "reading-page-" + f.locator.page : undefined}
+            tabIndex={f.locator.kind === "page" ? -1 : undefined}>
+            <strong>{locationText(f.locator)}</strong> ({f.method}): {f.text}
+          </p>)}
       </>}
     </section>
   );

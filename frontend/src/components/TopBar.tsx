@@ -1,6 +1,7 @@
 import { t as msg } from "../i18n/messages";
 import { useEffect, useRef } from "react";
 import { BellIcon, LockIcon, LogoIcon, MenuIcon, SearchIcon } from "./icons";
+import { LangToggle } from "./LangToggle";
 import { ThemeToggle } from "./ThemeToggle";
 
 interface TopBarProps {
@@ -55,6 +56,7 @@ export function TopBar({ onToggleSidebar, sidebarOpen }: TopBarProps) {
           <LockIcon size={14} />
           <span className="vault-status__text">{msg("topBar.localVault")}</span>
         </span>
+        <LangToggle />
         <ThemeToggle />
         <button type="button" className="icon-btn" aria-label={msg("topBar.notifications")}>
           <BellIcon />

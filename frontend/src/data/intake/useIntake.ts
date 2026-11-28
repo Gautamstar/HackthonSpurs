@@ -8,23 +8,28 @@ import { decisionKey } from "./accept";
 import { applyToBom, applyToPassport } from "./apply";
 import { certificateDates } from "./certificates";
 import { extract } from "./extract";
-import { hsItems, hsTargets } from "./hsCodes";
+import { hsItems, hsTargets, type Resolution } from "./hsCodes";
 import { hsIssues } from "./hsIssues";
 import { findIssues } from "./issues";
 import { originConflicts } from "./originConflicts";
 import { applyOriginChoices, originConflictIssues } from "./originDecisions";
 import { useReadings } from "./readings";
-import { useIntakeState } from "./store";
+import { useIntakeState, type UploadRecord } from "./store";
+
+const noUploads: UploadRecord[] = [];
+const noResolutions: Record<string, Resolution> = {};
 
 /** Drop a trailing "town, province" so findings name the company alone. */
 const shortName = (name: string) => name.replace(/, [^,]+, [A-Z]{2}$/, "");
 
 /**
- * Join uploads to the demo records: extracted values go to review, approved values update the
- * product and passport, and problems in the documents become findings.
+ * Join synthetic mock uploads to demo records when includeUploads is enabled.
+ * Never send or apply mock decisions to the persisted review path.
  */
-export function useIntake(demo: DemoData) {
-  const { documents, decisions, resolutions } = useIntakeState();
+export function useIntake(demo: DemoData, includeUploads: boolean) {
+  const { documents: mockDocuments, decisions, resolutions: saved } = useIntakeState();
+  const documents = includeUploads ? mockDocuments : noUploads;
+  const resolutions = includeUploads ? saved : noResolutions;
   const { secondReviewer } = useSettings();
   const readings = useReadings(documents);
   const now = useToday();

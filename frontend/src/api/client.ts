@@ -7,6 +7,12 @@ import { workspaceFetch } from "./workspaceFetch";
 
 export { ApiError };
 
+export interface PublishedReading {
+  reading: ReadResult;
+  /** Exact response text for real receipts; synthetic mock readings have no original JSON. */
+  sourceJson?: string;
+}
+
 export interface DocumentApi {
   /** Submit one file under a stable operation key and return its receipt.
    * @param file - File selected for this submission.
@@ -19,11 +25,11 @@ export interface DocumentApi {
    * @param signal - Optional cancellation signal.
    */
   status(id: string, signal?: AbortSignal): Promise<DocumentStatus>;
-  /** Fetch the published reading for a completed document.
+  /** Fetch the published reading for a completed document, preserving the source JSON when available.
    * @param id - Document receipt identifier.
    * @param signal - Optional cancellation signal.
    */
-  result(id: string, signal?: AbortSignal): Promise<ReadResult>;
+  result(id: string, signal?: AbortSignal): Promise<PublishedReading>;
 }
 
 /** Decode a safe problem code or fall back when the response is not a problem document.
@@ -46,9 +52,18 @@ export async function toProblem(res: Response): Promise<Problem> {
  * @param signal - Optional cancellation signal.
  */
 export async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
+  const res = await getJsonResponse(url, signal);
+  return (await res.json()) as T;
+}
+
+/** Fetch a successful JSON response without consuming the body.
+ * @param url - Same-origin API path.
+ * @param signal - Optional cancellation signal.
+ */
+async function getJsonResponse(url: string, signal?: AbortSignal): Promise<Response> {
   const res = await workspaceFetch(url, { signal, headers: { Accept: "application/json" } });
   if (!res.ok) throw new ApiError(await toProblem(res));
-  return (await res.json()) as T;
+  return res;
 }
 
 const httpApi: DocumentApi = {
@@ -81,11 +96,15 @@ const httpApi: DocumentApi = {
    * @param signal - Optional cancellation signal.
    */
   status: (id, signal) => getJson<DocumentStatus>(`/api/documents/${encodeURIComponent(id)}`, signal),
-  /** Fetch the published reading for a completed document.
+  /** Fetch the reading and retain its JSON text without reserializing parsed numbers or fields.
    * @param id - Document receipt identifier.
    * @param signal - Optional cancellation signal.
    */
-  result: (id, signal) => getJson<ReadResult>(`/api/documents/${encodeURIComponent(id)}/result`, signal),
+  async result(id, signal) {
+    const res = await getJsonResponse(`/api/documents/${encodeURIComponent(id)}/result`, signal);
+    const sourceJson = await res.text();
+    return { reading: JSON.parse(sourceJson) as ReadResult, sourceJson };
+  },
 };
 
 const mode = import.meta.env.VITE_API_MODE ?? (import.meta.env.MODE === "development" ? "mock" : "http");

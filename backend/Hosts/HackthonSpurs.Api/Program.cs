@@ -1,6 +1,7 @@
 using HackthonSpurs.Api.Composition;
 using HackthonSpurs.Api.Endpoints.Documents;
 using HackthonSpurs.Api.Endpoints.Search;
+using HackthonSpurs.Api.Endpoints.Storage;
 using HackthonSpurs.Api.Endpoints.Workspace;
 using HackthonSpurs.Api.Http;
 
@@ -13,4 +14,6 @@ ApiPipeline.Configure(app);
 WorkspaceEndpoints.Map(app);
 DocumentEndpoints.Map(app);
 SearchEndpoints.Map(app);
+HsSuggestionEndpoint.Map(app);
+StorageEndpoints.Map(app);
 await app.RunAsync();

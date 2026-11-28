@@ -1,5 +1,5 @@
 import en from "./en.json";
-import es from "./es.json";
+import { ES_MESSAGES as es } from "./es";
 import fr from "./fr.json";
 import { getLanguage, type Language } from "./locale";
 
