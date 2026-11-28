@@ -21,7 +21,7 @@ internal sealed class ReaderClient(HttpClient http, Uri endpoint, VerifiedOrigin
     /// <param name="stopping">Host shutdown token.</param>
     public async Task<ReadOutcome> ReadAsync(ReadingClaim job, CancellationToken stopping)
     {
-        bool spur = endpoint.Host == ServiceDefaults.SpurHost;
+        bool spur = endpoint == new Uri(ServiceDefaults.SpurReader) || endpoint == new Uri(ServiceDefaults.RailwaySpurReader);
         var (bytes, failure) = await original.LoadAsync(job, spur ? OcrFormats.MaxDocumentBytes : Policy.MaxFixtureBytes,
             spur ? job.Hash : FixtureLane.Hash, stopping);
         if (bytes is null) return failure!;

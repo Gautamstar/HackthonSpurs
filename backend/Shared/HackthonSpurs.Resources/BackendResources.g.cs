@@ -133,6 +133,12 @@ public static class SettingNames
     public const string MirrorAccessKey = "OriginalMirror:AccessKey";
     public const string MirrorSecretKey = "OriginalMirror:SecretKey";
     public const string MirrorSessionToken = "OriginalMirror:SessionToken";
+    public const string ObjectBucket = "OriginalObjects:Bucket";
+    public const string ObjectSecret = "OriginalObjects:SecretKey";
+    public const string ObjectRegion = "OriginalObjects:Region";
+    public const string ObjectEndpoint = "OriginalObjects:Endpoint";
+    public const string ObjectKey = "OriginalObjects:AccessKey";
+    public const string ObjectStoreEnabled = "OriginalObjects:Enabled";
 }
 
 public static class ServiceDefaults
@@ -152,6 +158,7 @@ public static class ServiceDefaults
     public const string SpurHost = "spur-reader";
     public const string ModelPunctuation = "-./_:";
     public const string MirrorTestEndpoint = "http://s3-test:5000/";
+    public const string RailwaySpurReader = "http://spur-reader.railway.internal:8080/internal/read";
 }
 
 public static class Policy
