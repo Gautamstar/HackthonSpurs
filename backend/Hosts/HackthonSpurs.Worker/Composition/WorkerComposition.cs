@@ -1,3 +1,7 @@
+using Amazon.Runtime;
+using Amazon.S3;
+using Amazon.Runtime;
+using Amazon.S3;
 using HackthonSpurs.Application.Embeddings;
 using HackthonSpurs.Application.Processing;
 using HackthonSpurs.Documents.Embeddings;
@@ -25,15 +29,20 @@ internal static class WorkerComposition
     internal static bool Register(HostApplicationBuilder builder)
     {
         var config = builder.Configuration;
-        var connection = config.GetConnectionString(SettingNames.DocumentConnection)
-            ?? throw new InvalidOperationException(ResourceText.ConnectionRequired);
-        builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(connection));
-
-        if (config.GetValue<bool>(SettingNames.MirrorWorker))
+        var rawConnection = config.GetConnectionString(SettingNames.DocumentConnection);
+        if (string.IsNullOrWhiteSpace(rawConnection))
+            rawConnection = config["DATABASE_URL_POOLED"];
+        if (string.IsNullOrWhiteSpace(rawConnection))
+            rawConnection = config["DATABASE_URL"];
+        if (string.IsNullOrWhiteSpace(rawConnection))
+            throw new InvalidOperationException(ResourceText.ConnectionRequired);
+        var connection = NormalizeConnectionString(rawConnection);
+        builder.Services.AddSingleton(_ =>
         {
-            MirrorComposition.Register(builder);
-            return false;
-        }
+            var dataSourceBuilder = new NpgsqlDataSourceBuilder(connection);
+            dataSourceBuilder.UseVector();
+            return dataSourceBuilder.Build();
+        });
 
         if (config.GetValue<bool>(SettingNames.IndexWorker))
         {
@@ -94,7 +103,89 @@ internal static class WorkerComposition
         var bands = new BandPlanner(target, OcrBudgets.JsonLimit(config[SettingNames.OcrJsonLimit]),
             config[SettingNames.VisionModelEnv] ?? (spur ? throw new InvalidOperationException(ResourceText.InvalidVisionModel) : string.Empty),
             config.GetValue(SettingNames.OcrAdaptiveMonochrome, true));
-        services.AddSingleton<IDocumentReader>(sp =>
-            new ReaderClient(sp.GetRequiredService<HttpClient>(), endpoint, sp.GetRequiredService<VerifiedOriginal>(), bands));
+        var s3Endpoint = config["AWS_ENDPOINT_URL_S3"]?.Trim().Trim('"', '\'');
+        var s3Key = config["AWS_ACCESS_KEY_ID"]?.Trim().Trim('"', '\'');
+        var s3Secret = config["AWS_SECRET_ACCESS_KEY"]?.Trim().Trim('"', '\'');
+        var s3Region = config["AWS_REGION"]?.Trim().Trim('"', '\'');
+        var s3Bucket = config["S3_BUCKET"]?.Trim().Trim('"', '\'');
+        IAmazonS3? s3Client = null;
+        if (!string.IsNullOrWhiteSpace(s3Endpoint) && !string.IsNullOrWhiteSpace(s3Key) &&
+            !string.IsNullOrWhiteSpace(s3Secret) && !string.IsNullOrWhiteSpace(s3Bucket))
+        {
+            s3Client = new AmazonS3Client(new BasicAWSCredentials(s3Key, s3Secret), new AmazonS3Config
+            {
+                ServiceURL = s3Endpoint,
+                AuthenticationRegion = string.IsNullOrWhiteSpace(s3Region) ? "us-east-2" : s3Region,
+                ForcePathStyle = true
+            });
+            services.AddSingleton(s3Client);
+        }
+
+        services.AddSingleton<IDocumentReader>(sp => new ReaderClient(sp.GetRequiredService<HttpClient>(), endpoint, root, bands, s3Client, s3Bucket));
+        services.AddSingleton<ProcessReadingJob>();
+        services.AddHostedService<DocumentWorker>();
+    }
+
+    private static string NormalizeConnectionString(string raw)
+    {
+        var trimmed = raw.Trim().Trim('"', '\'');
+        string rest;
+        if (trimmed.StartsWith("postgresql://", StringComparison.OrdinalIgnoreCase))
+            rest = trimmed["postgresql://".Length..];
+        else if (trimmed.StartsWith("postgres://", StringComparison.OrdinalIgnoreCase))
+            rest = trimmed["postgres://".Length..];
+        else
+            return trimmed;
+
+        var at = rest.LastIndexOf('@');
+        if (at < 0)
+            throw new InvalidOperationException("DATABASE_URL is missing '@' separating credentials from host.");
+
+        var userInfo = rest[..at];
+        var hostAndPath = rest[(at + 1)..];
+        var colon = userInfo.IndexOf(':');
+        var username = colon >= 0 ? userInfo[..colon] : userInfo;
+        var password = colon >= 0 ? userInfo[(colon + 1)..] : "";
+
+        var queryIdx = hostAndPath.IndexOf('?');
+        var withoutQuery = queryIdx >= 0 ? hostAndPath[..queryIdx] : hostAndPath;
+        var slash = withoutQuery.IndexOf('/');
+        var hostPort = slash >= 0 ? withoutQuery[..slash] : withoutQuery;
+        var database = slash >= 0 ? withoutQuery[(slash + 1)..] : "postgres";
+
+        var port = 5432;
+        var host = hostPort;
+        var portColon = hostPort.LastIndexOf(':');
+        if (portColon > 0 && int.TryParse(hostPort[(portColon + 1)..], out var parsedPort))
+        {
+            host = hostPort[..portColon];
+            port = parsedPort;
+        }
+
+        var csb = new NpgsqlConnectionStringBuilder
+        {
+            Host = host,
+            Port = port,
+            Database = string.IsNullOrWhiteSpace(database) ? "postgres" : database,
+            Username = SafeUnescape(username),
+            Password = SafeUnescape(password),
+            SslMode = SslMode.Require,
+            Timeout = 15,
+            CommandTimeout = 30
+        };
+
+        if (csb.Port == 6543 || csb.Host.Contains("-pooler.", StringComparison.OrdinalIgnoreCase))
+        {
+            csb.MaxAutoPrepare = 0;
+            csb.NoResetOnClose = true;
+        }
+
+        return csb.ConnectionString;
+    }
+
+    private static string SafeUnescape(string value)
+    {
+        try { return Uri.UnescapeDataString(value); }
+        catch (UriFormatException) { return value; }
     }
 }

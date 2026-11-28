@@ -12,7 +12,6 @@ import { setActor } from "./data/settings";
 import { useReceiptLinks } from "./data/useReceiptLinks";
 import { BuyerAccess } from "./pages/BuyerAccess";
 import { Documents } from "./pages/Documents";
-import { DocumentsSearch } from "./pages/DocumentsSearch";
 import { Passports } from "./pages/Passports";
 import { Problems } from "./pages/Problems";
 import { ProductEvidence } from "./pages/ProductEvidence";
@@ -63,14 +62,8 @@ export function Workspace({ route, user, accountChanged, onSignOut, signingOut, 
             : msg(id === "problems" ? "intake.unreviewedListed" : "intake.addedOnceApproved")}
         </p>
       ) : null}
-      {id === "problems" ? (
-        <Problems product={intake.product} certificates={intake.certificates} unread={intake.unread.length}
-          canUpload={canManage} receiptPanel={receiptPanel} />
-      ) : id === "documents" ? (
-        <Documents documentId={route.documentId} locator={route.documentLocator} canUpload={canManage}
-          rememberReceipt={links.remember} />
-      ) : id === "search" ? (
-        <DocumentsSearch key={route.documentId} documentId={route.documentId} />
+      {id === "documents" ? (
+        <Documents documentId={route.documentId} page={route.documentPage} canUpload={canManage} />
       ) : id === "products" ? (
         <ProductEvidence product={intake.product} manufacturer={demo.passport.manufacturer} canEdit={canManage}
           receiptPanel={receiptPanel} />

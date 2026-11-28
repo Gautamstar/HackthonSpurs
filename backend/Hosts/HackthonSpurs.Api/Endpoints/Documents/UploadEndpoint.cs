@@ -1,4 +1,5 @@
 using HackthonSpurs.Api.Http;
+using HackthonSpurs.Api.Storage;
 using HackthonSpurs.Resources;
 using HackthonSpurs.Application.Commands;
 using Microsoft.AspNetCore.WebUtilities;
@@ -14,7 +15,7 @@ internal static class UploadEndpoint
     /// <param name="handler">Handler for this document operation.</param>
     /// <param name="config">Local reader enablement settings.</param>
     /// <param name="ct">Cancellation for the current operation.</param>
-    public static async Task<IResult> Handle(HttpRequest request, IOriginalStaging store, AcceptDocumentHandler handler, IConfiguration config, CancellationToken ct)
+    public static async Task<IResult> Handle(HttpRequest request, IOriginalStaging store, AcceptDocumentHandler handler, S3ObjectStorage s3Storage, IConfiguration config, CancellationToken ct)
     {
         if (!Guid.TryParseExact(request.Headers[Wire.OperationKey], "D", out var key)) return ApiProblems.Invalid();
         if (!MediaTypeHeaderValue.TryParse(request.ContentType, out var type) ||
@@ -42,6 +43,8 @@ internal static class UploadEndpoint
             if (file.Length == 0 || await ReadPartAsync(reader, ct) is not null) return ApiProblems.Invalid();
             if (spur && file.Length > Policy.MaxDocumentBytes) return ApiProblems.TooLarge();
             var receipt = await handler.HandleAsync(new AcceptDocument(key, file, declared, spur), ct);
+            if (receipt.Outcome == Admission.Accepted)
+                await s3Storage.TryUploadOriginalAsync(receipt.Id, declared, ct);
             return receipt.Outcome switch
             {
                 Admission.Accepted => Results.Accepted($"{Wire.Documents}/{receipt.Id:D}", new { id = receipt.Id }),
