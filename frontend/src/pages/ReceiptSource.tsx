@@ -1,0 +1,31 @@
+import type { CandidateEvidence, ReviewSource } from "../api/reviews";
+import { locationText, readingHref } from "../data/receiptRoutes";
+import { t } from "../i18n/messages";
+
+/** Link one verbatim source coordinate to the private technical reading of the same receipt. */
+export function CitationLink({ receipt, evidence }: { receipt: string; evidence: CandidateEvidence }) {
+  const label = locationText(evidence.locator);
+  return <a href={readingHref(receipt, evidence.locator)} aria-label={t("receiptReview.openSourceAt", label)}>{label}</a>;
+}
+
+/** Show the system's original assertion and every unchanged citation as plain text. */
+export function ReceiptSource({ receipt, source }: { receipt: string; source: ReviewSource }) {
+  return <section className="rq__preview" aria-labelledby="receipt-review-source">
+    <div className="rq__preview-head"><h2 className="rq__colhead" id="receipt-review-source">{t("receiptReview.source")}</h2></div>
+    <div className="receipt-review__body">
+      <dl>
+        <dt>{t("receiptReview.rawValue")}</dt><dd className="receipt-review__literal">{source.rawValue}</dd>
+        <dt>{t("receiptReview.sourceValue")}</dt>
+        <dd className="receipt-review__literal">{source.normalizedValue ?? t("receiptReview.noValue")} {source.unit}</dd>
+        <dt>{t("receiptReview.candidateState")}</dt><dd>{t(`receiptReview.source.${source.status}`)}</dd>
+      </dl>
+      <ol className="receipt-review__citations">
+        {source.evidence.map((evidence, index) => <li key={index}>
+          <CitationLink receipt={receipt} evidence={evidence} />
+          {evidence.cellSource === "formulaCache" && <span> · {t("workbook.cache")}</span>}
+          <blockquote className="receipt-review__literal">{evidence.excerpt}</blockquote>
+        </li>)}
+      </ol>
+    </div>
+  </section>;
+}

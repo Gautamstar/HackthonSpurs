@@ -1,0 +1,73 @@
+.receipt-review__picker,
+.receipt-review__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: end;
+}
+
+.receipt-review__picker label,
+.receipt-review__decision label {
+  display: grid;
+  gap: 4px;
+}
+
+.receipt-review__picker input,
+.receipt-review__decision input {
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 36px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  padding: 4px 10px;
+  font: inherit;
+}
+
+.receipt-review__picker label {
+  flex: 0 1 36ch;
+  min-width: 0;
+}
+
+.receipt-review__picker p {
+  width: 100%;
+}
+
+.receipt-review__receipt,
+.receipt-review__literal,
+.receipt-review__history,
+.receipt-review__tracker {
+  overflow-wrap: anywhere;
+}
+
+.receipt-review__literal {
+  white-space: pre-wrap;
+  unicode-bidi: plaintext;
+}
+
+.receipt-review__body { padding: 12px 16px; }
+.receipt-review__receipt { margin: 8px 16px; }
+.receipt-review__body dl { margin: 0 0 12px; }
+.receipt-review__body dt { font-weight: 600; }
+.receipt-review__body dd { margin: 0 0 12px; }
+.receipt-review__citations { margin: 0; padding-inline-start: 20px; }
+.receipt-review__citations blockquote { margin: 4px 0 12px; }
+.receipt-review__decision fieldset { display: grid; gap: 8px; border: 0; padding: 0; margin: 0; min-width: 0; }
+.receipt-review__decision p { margin: 8px 0; }
+.receipt-review__history { margin-top: 16px; }
+.receipt-review__tracker { margin-block: 12px; }
+.receipt-review__tracker h2 { margin-block-start: 0; }
+.receipt-review__tracker .receipt-review__receipt { margin-inline: 0; }
+.receipt-review__groups { display: grid; gap: 16px; margin-block-start: 16px; }
+.receipt-review__line { border-top: 1px solid var(--line); }
+.receipt-review__line h3 { margin: 12px 0; }
+.receipt-review__table { overflow-x: auto; }
+.receipt-review__table table { width: 100%; border-collapse: collapse; }
+.receipt-review__table :is(th, td) { border-bottom: 1px solid var(--line); padding: 6px 12px; text-align: start; }
+.receipt-review__table th:first-child { padding-inline-start: 0; }
+[data-reading-cell]:focus { background: var(--highlight-bg); outline: 2px solid var(--accent); }
+@media (max-width: 1180px) {
+  .rq__list:has(.receipt-review__receipt) .doc-btn { height: 100%; }
+}

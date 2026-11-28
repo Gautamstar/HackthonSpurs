@@ -4,16 +4,19 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api, ApiError, apiMode, describeProblem } from "../api/client";
 import { ACCEPT_ATTRIBUTE } from "../api/types";
 import { registerDocument } from "../data/intake/store";
+import { isReceiptId, readingHref, receiptHref, type ReceiptLocator } from "../data/receiptRoutes";
 import { SemanticSearchPanel } from "./SemanticSearchPanel";
 import { DocumentReading } from "./DocumentReading";
 
 /** Submit a selected file for OCR or local intake, then show its receipt.
  * @param props - Component inputs.
  * @param props.documentId - Receipt from the route, empty before upload.
- * @param props.page - Optional original page linked from an indexed excerpt.
+ * @param props.locator - Optional original page or native cell linked from evidence.
  * @param props.canUpload - Whether the current account may submit files.
  */
-export function Documents({ documentId, page, canUpload }: { documentId: string; page?: number; canUpload: boolean }) {
+export function Documents({ documentId, locator, canUpload, rememberReceipt }: {
+  documentId: string; locator?: ReceiptLocator; canUpload: boolean; rememberReceipt: (receipt: string) => void;
+}) {
   const [submission, setSubmission] = useState<{ file: File; localKey: string; ocrKey: string }>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useNotice();
@@ -43,9 +46,10 @@ export function Documents({ documentId, page, canUpload }: { documentId: string;
     setError(null);
     try {
       const { id } = await api.upload(submission.file, ocr ? submission.ocrKey : submission.localKey, ocr);
-      registerDocument(id, submission.file.name);
+      if (apiMode === "mock") registerDocument(id, submission.file.name);
       if (!mounted.current) return;
-      window.location.hash = "/documents/" + encodeURIComponent(id);
+      if (apiMode === "http") rememberReceipt(id);
+      window.location.hash = readingHref(id);
       setSubmission(undefined);
       form.current?.reset();
     } catch (err) {
@@ -98,10 +102,11 @@ export function Documents({ documentId, page, canUpload }: { documentId: string;
           </button>}
         {error && <p role="alert">{error}</p>}
       </form>}
-      {documentId && (/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(documentId)
+      {documentId && (isReceiptId(documentId)
         ? <>
-          <p><a href={"#/review/" + documentId}>{msg("intake.reviewYourUploads")}</a></p>
-          <DocumentReading key={documentId} id={documentId} page={page} canReindex={canUpload} />
+          <p><a href={receiptHref("review", documentId)}>{msg(apiMode === "http" ? "receiptReview.openReview" : "intake.reviewYourUploads")}</a></p>
+          <DocumentReading key={documentId} id={documentId} locator={locator} canReindex={canUpload}
+            onVerified={apiMode === "http" ? rememberReceipt : undefined} />
         </>
         : <p role="alert">{msg("documents.invalidDocumentLink")}</p>)}
     </section>

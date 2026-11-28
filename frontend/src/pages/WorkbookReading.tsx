@@ -1,4 +1,5 @@
 import { t, type MessageKey } from "../i18n/messages";
+import { useEffect, useRef } from "react";
 import type { Fragment, WorkbookSheet } from "../api/types";
 
 const absenceLabels = {
@@ -10,7 +11,18 @@ const absenceLabels = {
 /** Present native worksheet values and explicit absence separately from printed OCR.
  * @param props - Workbook tab metadata and fragments returned by this receipt.
  */
-export function WorkbookReading({ sheets, fragments }: { sheets: WorkbookSheet[]; fragments: Fragment[] }) {
+export function WorkbookReading({ sheets, fragments, target }: { sheets: WorkbookSheet[]; fragments: Fragment[];
+  target?: { sheet: string; range: string } }) {
+  const targetCell = useRef<HTMLTableCellElement>(null);
+  const targetSheet = target?.sheet;
+  const targetRange = target?.range;
+  useEffect(() => {
+    const cell = targetCell.current;
+    if (!cell || !targetSheet || !targetRange) return;
+    const details = cell.closest("details");
+    if (details) details.open = true;
+    cell.focus();
+  }, [targetSheet, targetRange, fragments]);
   const values = new Map<string, { address: string; text: string; cell: NonNullable<Fragment["cell"]> }[]>();
   for (const fragment of fragments) {
     const { locator, cell, text } = fragment;
@@ -32,7 +44,8 @@ export function WorkbookReading({ sheets, fragments }: { sheets: WorkbookSheet[]
           <caption>{t("workbook.caption", sheet.name)}</caption>
           <thead><tr><th scope="col">{t("workbook.cell")}</th><th scope="col">{t("workbook.value")}</th><th scope="col">{t("workbook.storedAs")}</th></tr></thead>
           <tbody>{cells.map(({ address, text, cell }) => <tr key={address}>
-            <th scope="row">{address}</th>
+            <th scope="row" ref={sheet.name === targetSheet && address === targetRange ? targetCell : undefined}
+              tabIndex={-1} data-reading-cell={address}>{address}</th>
             <td style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{text}</td>
             <td>{t(`workbook.${cell.kind}`)}{cell.source === "formulaCache" && " · " + t("workbook.cache")}</td>
           </tr>)}</tbody>

@@ -1,5 +1,5 @@
 import { t as msg } from "../i18n/messages";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { ProductEvidence as Product } from "../data/types";
 import { cad, numberSources, summarize } from "../data/evidence";
 import { BomTable, SourcesList } from "./BomTable";
@@ -23,7 +23,9 @@ function focusLater(id: string, block: ScrollLogicalPosition) {
 }
 
 /** Render the given product's evidence, findings, cost and supplier workspaces. */
-export function ProductEvidence({ product, manufacturer, canEdit }: { product: Product; manufacturer: string; canEdit: boolean }) {
+export function ProductEvidence({ product, manufacturer, canEdit, receiptPanel }: {
+  product: Product; manufacturer: string; canEdit: boolean; receiptPanel?: ReactNode;
+}) {
   const { total, byBucket } = summarize(product.bom);
   const highCount = product.findings.filter((f) => f.severity === "high").length;
   const bom = [...product.bom].sort((a, b) => b.costCad - a.costCad);
@@ -78,6 +80,8 @@ export function ProductEvidence({ product, manufacturer, canEdit }: { product: P
           </div>
         </div>
       </header>
+
+      {receiptPanel}
 
       <section className="panel recform" aria-label={msg("productEvidence.productDetails")}>
         <dl className="recform__grid">
