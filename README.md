@@ -9,6 +9,7 @@ Local, authenticated shared-workspace API for the Track 2 demo. It accepts PDF, 
 - [Diagnose an existing receipt with a workspace login, without resubmitting](docs/receipt-diagnostics.md)
 - [Architecture and first demo walkthrough](docs/ARCHITECTURE.md)
 - [Run the React UI against the local API](frontend/README.md)
+- [Download or reproduce Android and iOS simulator builds](docs/mobile-builds.md)
 - [Frontend integration guide and synthetic examples](docs/api/README.md)
 - [Live API tests against PostgreSQL](tests/integration/test_document_api.py)
 - [DeValpo engineering skill](.agents/skills/devalpo-engineering/SKILL.md) — from this repository, ask Codex: `Use $devalpo-engineering to review this change and explain which checks it needs.`
