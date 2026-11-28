@@ -1,3 +1,4 @@
+import { t as msg } from "../i18n/messages";
 import { useEffect, useRef } from "react";
 import { BellIcon, LockIcon, LogoIcon, MenuIcon, SearchIcon } from "./icons";
 import { ThemeToggle } from "./ThemeToggle";
@@ -31,7 +32,7 @@ export function TopBar({ onToggleSidebar, sidebarOpen }: TopBarProps) {
         type="button"
         className="icon-btn topbar__menu"
         onClick={onToggleSidebar}
-        aria-label={sidebarOpen ? "Close navigation" : "Open navigation"}
+        aria-label={sidebarOpen ? msg("topBar.closeNavigation") : msg("topBar.openNavigation")}
         aria-expanded={sidebarOpen}
         aria-controls="sidebar"
       >
@@ -45,17 +46,17 @@ export function TopBar({ onToggleSidebar, sidebarOpen }: TopBarProps) {
 
       <a href="#/search" className="search" ref={searchRef} aria-keyshortcuts="/">
         <SearchIcon size={15} className="search__icon" />
-        <span>Search OCR documents</span>
+        <span>{msg("topBar.searchOCRDocuments")}</span>
         <kbd className="search__key" aria-hidden="true">/</kbd>
       </a>
 
       <div className="topbar__right">
-        <span className="vault-status" title="Files stay in storage the company controls">
+        <span className="vault-status" title={msg("topBar.filesStayInStorageTheCompanyControls")}>
           <LockIcon size={14} />
-          <span className="vault-status__text">Local vault</span>
+          <span className="vault-status__text">{msg("topBar.localVault")}</span>
         </span>
         <ThemeToggle />
-        <button type="button" className="icon-btn" aria-label="Notifications">
+        <button type="button" className="icon-btn" aria-label={msg("topBar.notifications")}>
           <BellIcon />
         </button>
       </div>

@@ -1,3 +1,5 @@
+import { decimal } from "../i18n/number";
+import { t as msg } from "../i18n/messages";
 import { useState } from "react";
 import type { BomLine } from "../data/types";
 import { bucketOf, cad, neededDocument, pct } from "../data/evidence";
@@ -35,8 +37,8 @@ export function GapPlanner({ bom, total, proven }: GapPlannerProps) {
     <section className="plan" aria-labelledby="plan-title">
       <div className="plan__head">
         <div>
-          <h2 id="plan-title" className="visually-hidden">Origin substantiation plan</h2>
-          <p className="plan__intro">Assumes each document confirms CA, US or MX origin.</p>
+          <h2 id="plan-title" className="visually-hidden">{msg("gapPlanner.originSubstantiationPlan")}</h2>
+          <p className="plan__intro">{msg("gapPlanner.assumesEachDocumentConfirmsCAUSOr")}</p>
         </div>
         <button
           type="button"
@@ -44,7 +46,7 @@ export function GapPlanner({ bom, total, proven }: GapPlannerProps) {
           onClick={() => setPicked(allPicked ? new Set() : new Set(gaps.map((g) => g.line.componentId)))}
           disabled={gaps.length === 0}
         >
-          {allPicked ? "Clear all" : "Tick all"}
+          {allPicked ? msg("gapPlanner.clearAll") : msg("gapPlanner.tickAll")}
         </button>
       </div>
 
@@ -54,13 +56,13 @@ export function GapPlanner({ bom, total, proven }: GapPlannerProps) {
           <div className="plan__bar-add" style={{ width: `${(added / total) * 100}%` }} />
         </div>
         <p className="plan__readout" aria-live="polite">
-          Proven share <strong>{pct(nowShare)}</strong>
+          {msg("gapPlanner.provenShare")} <strong>{pct(nowShare)}</strong>
           {picked.size > 0 ? (
             <>
               {" "}
               <span aria-hidden="true">→</span>
-              <span className="visually-hidden">would become</span> <strong className="plan__to">{pct(planShare)}</strong>{" "}
-              with {picked.size} {picked.size === 1 ? "document" : "documents"} ({cad(added)})
+              <span className="visually-hidden">{msg("gapPlanner.wouldBecome")}</span> <strong className="plan__to">{pct(planShare)}</strong>{" "}
+              {msg("gapPlanner.with")} {picked.size} {picked.size === 1 ? "document" : "documents"} ({cad(added)})
             </>
           ) : (
             null
@@ -69,23 +71,23 @@ export function GapPlanner({ bom, total, proven }: GapPlannerProps) {
       </div>
 
       {gaps.length === 0 ? (
-        <p className="plan__empty">No unproven lines.</p>
+        <p className="plan__empty">{msg("gapPlanner.noUnprovenLines")}</p>
       ) : (
         <div className="table-scroll">
           <table className="plan__table">
             <thead>
               <tr>
                 <th scope="col" className="plan__check">
-                  <span className="visually-hidden">Plan to get</span>
+                  <span className="visually-hidden">{msg("gapPlanner.planToGet")}</span>
                 </th>
-                <th scope="col">Line</th>
-                <th scope="col" className="hide-sm">Supplier</th>
-                <th scope="col" className="hide-sm">Document needed</th>
+                <th scope="col">{msg("gapPlanner.line")}</th>
+                <th scope="col" className="hide-sm">{msg("bomTable.supplier")}</th>
+                <th scope="col" className="hide-sm">{msg("gapPlanner.documentNeeded")}</th>
                 <th scope="col" className="num">
-                  CAD / unit
+                  {msg("bomTable.cADUnit")}
                 </th>
                 <th scope="col" className="num">
-                  Adds
+                  {msg("gapPlanner.adds")}
                 </th>
               </tr>
             </thead>
@@ -115,8 +117,8 @@ export function GapPlanner({ bom, total, proven }: GapPlannerProps) {
                     </td>
                     <td className="hide-sm">{line.supplier}</td>
                     <td className="hide-sm">{document}</td>
-                    <td className="num">{line.costCad.toFixed(2)}</td>
-                    <td className="num plan__adds">+{((line.costCad / total) * 100).toFixed(1)} pts</td>
+                    <td className="num">{decimal(line.costCad, 2)}</td>
+                    <td className="num plan__adds">+{decimal((line.costCad / total) * 100, 1)} {msg("gapPlanner.pts")}</td>
                   </tr>
                 );
               })}
@@ -127,7 +129,7 @@ export function GapPlanner({ bom, total, proven }: GapPlannerProps) {
 
       {outside > 0 ? (
         <p className="plan__foot">
-          Excludes lines stated outside CUSMA ({cad(outside)}).
+          {msg("gapPlanner.excludesLinesStatedOutsideCUSMA")}{cad(outside)}).
         </p>
       ) : null}
     </section>

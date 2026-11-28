@@ -17,9 +17,24 @@ Open the printed loopback URL and sign in with a [provisioned workspace account]
 
 **Mock document transport:** `npm --prefix frontend run dev` can use in-memory document receipts, but workspace authentication still requires the API. Without a backend, only the public synthetic passport is available. Reloading clears mock receipts. Products, Review queue and Passports are separate demo screens; they do not read these uploads. The public passport preview/QR is a synthetic demonstration, not a privacy, access-control or publication feature. They default to the committed synthetic sample. For additional **synthetic data only**, explicitly opt into a local override with `VITE_LOCAL_DEMO=true` in default development mode; local demo modules are not part of production builds. Vite can serve source files directly: signing in protects API data, not static assets. Do not put protected information in any frontend module, even a Git-ignored one. Never put secrets in `VITE_*` variables.
 
+## Workspace language
+
+Use **Language** in the signed-in sidebar account panel to switch between English, Español and Français. The choice applies immediately without remounting the page, clearing a form or resending a request. It is saved under the verified user ID in this browser only. Login and accounts without a saved choice use the first supported browser language (English fallback). Private browsing without available storage still works for the current session. The browser's own native file picker and form-validation chrome follow browser/OS settings.
+
+| Area | What is localized |
+|---|---|
+| Shell, account and settings | Navigation, document titles, accessibility text, help, account management, dates and appearance controls. |
+| Documents and search | Upload actions, safe errors, receipt states, warning summaries, search controls, index and excerpt actions. Every API request from the workspace carries the active language in `Accept-Language`. |
+| Product and review | Product evidence controls, materials and cost table headers, review actions, supplier requests and certification form labels. |
+| Passports and buyer access | Sharing controls, buyer preview and public UI, access management and activity controls. Synthetic buyer links contain only the language code in addition to the original sharing parameters; never the workspace identity or its storage key. |
+
+Author application text with stable keys in [English](src/i18n/en.json), [Spanish](src/i18n/es.json) and [French](src/i18n/fr.json). Keep placeholders such as `{0}` in every language; their order may differ. Use the generated backend dictionary for safe messages by code, rather than copying its text into these catalogs. Preserve uploaded text, filenames, account names, product evidence, raw locators, historical audit entries, and the original content of reader warnings. They are data, not UI copy. Machine identifiers and values stored in drafts, API payloads and URLs stay stable across languages.
+
 ## Checks
 
 ```sh
+node --test frontend/tests/locale-catalogs.test.mjs
+node tests/quality/test_ui_copy.mjs
 npm --prefix frontend run lint
 npm --prefix frontend run build
 python -B tests/integration/test_document_ui.py

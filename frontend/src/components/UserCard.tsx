@@ -1,3 +1,5 @@
+import { t as msg } from "../i18n/messages";
+import { getLanguage, isLanguage, setLanguage } from "../i18n/locale";
 import { roleLabel, type WorkspaceUser } from "../api/auth";
 
 /** Derive the letters displayed in the user avatar.
@@ -28,10 +30,18 @@ export function UserCard({ user, onSignOut, signingOut }: {
       </span>
       <span className="user-card__text">
         <span className="user-card__name" title={user.username}>{user.displayName}</span>
-        <span className="user-card__role">{roleLabel[user.role]}</span>
+        <span className="user-card__role">{msg(roleLabel[user.role])}</span>
       </span>
+      <label className="user-card__language">
+        {msg("userCard.language")}
+        <select value={getLanguage()} onChange={({ target }) => { if (isLanguage(target.value)) setLanguage(target.value); }}>
+          <option value="en" lang="en">{msg("language.en")}</option>
+          <option value="es" lang="es">{msg("language.es")}</option>
+          <option value="fr" lang="fr">{msg("language.fr")}</option>
+        </select>
+      </label>
       <button type="button" className="user-card__signout" disabled={signingOut} onClick={() => void onSignOut()}>
-        {signingOut ? "Signing out…" : "Sign out"}
+        {signingOut ? msg("userCard.signingOut") : msg("userCard.signOut")}
       </button>
     </div>
   );

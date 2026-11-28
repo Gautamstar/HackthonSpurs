@@ -6,7 +6,7 @@ import type { UploadRecord } from "./store";
 export type Reading =
   | { state: "waiting" }
   | { state: "ready"; result: ReadResult }
-  | { state: "failed"; message: string };
+  | { state: "failed"; reason: "failed" | "unavailable" };
 
 // Held in memory only, so a reload fetches readings from the server again.
 let cache: ReadonlyMap<string, Reading> = new Map();
@@ -29,12 +29,12 @@ async function fetchReading(id: string) {
   try {
     const { state } = await api.status(id);
     if (state === "Completed") putReading(id, { state: "ready", result: await api.result(id) });
-    else if (state === "Failed") putReading(id, { state: "failed", message: "Reading failed. Open the receipt for the reason." });
+    else if (state === "Failed") putReading(id, { state: "failed", reason: "failed" });
     else if (!cache.has(id)) putReading(id, { state: "waiting" });
   } catch (err) {
     const status = err instanceof ApiError ? err.problem.status : 0;
     if (status >= 400 && status < 500 && status !== 409) {
-      putReading(id, { state: "failed", message: "This account cannot open the document, or it no longer exists." });
+      putReading(id, { state: "failed", reason: "unavailable" });
     }
     // Other errors are temporary and are retried on the next round.
   } finally {

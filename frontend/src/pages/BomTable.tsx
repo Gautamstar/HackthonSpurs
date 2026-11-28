@@ -1,3 +1,5 @@
+import { decimal } from "../i18n/number";
+import { t as msg } from "../i18n/messages";
 import type { BomLine, SourceRef } from "../data/types";
 import { Cite, Stamp } from "./Cite";
 import { sourceHref } from "../data/sourceHref";
@@ -13,20 +15,20 @@ interface BomTableProps {
 export function BomTable({ bom, total, numberOf, onOpenSource }: BomTableProps) {
   return (
     <section className="pe__bom" aria-labelledby="bom-title">
-      <h2 id="bom-title" className="visually-hidden">Bill of materials</h2>
+      <h2 id="bom-title" className="visually-hidden">{msg("bomTable.billOfMaterials")}</h2>
       <div className="table-scroll">
         <table className="bom">
           <thead>
             <tr>
-              <th scope="col">Component</th>
-              <th scope="col">Supplier</th>
-              <th scope="col">BOM says</th>
-              <th scope="col">Evidence on file</th>
+              <th scope="col">{msg("bomTable.component")}</th>
+              <th scope="col">{msg("bomTable.supplier")}</th>
+              <th scope="col">{msg("bomTable.bOMSays")}</th>
+              <th scope="col">{msg("bomTable.evidenceOnFile")}</th>
               <th scope="col" className="num">
-                CAD / unit
+                {msg("bomTable.cADUnit")}
               </th>
               <th scope="col" className="num">
-                Source
+                {msg("bomTable.source")}
               </th>
             </tr>
           </thead>
@@ -38,13 +40,13 @@ export function BomTable({ bom, total, numberOf, onOpenSource }: BomTableProps) 
                   <div className="bom__codes">
                     <span className="mono">{l.componentId}</span>
                     <span>
-                      HS <span className="mono">{l.suggestedHs}</span> <em>suggested</em>
+                      {msg("bomTable.hS")} <span className="mono">{l.suggestedHs}</span> <em>{msg("bomTable.suggested")}</em>
                     </span>
                   </div>
                 </td>
-                <td data-label="Supplier">{l.supplier}</td>
+                <td data-label={msg("bomTable.supplier")}>{l.supplier}</td>
                 <td
-                  data-label="BOM says"
+                  data-label={msg("bomTable.bOMSays")}
                   className={l.originPerBom.toLowerCase() === "unknown" ? "bom__unknown" : undefined}
                 >
                   {l.originPerBom}
@@ -53,7 +55,7 @@ export function BomTable({ bom, total, numberOf, onOpenSource }: BomTableProps) 
                   <Stamp type={l.evidence} country={l.evidencedCountry} />
                   <div className="note">{l.note}</div>
                 </td>
-                <td className="num">{l.costCad.toFixed(2)}</td>
+                <td className="num">{decimal(l.costCad, 2)}</td>
                 <td className="num">
                   <Cite n={numberOf(l.source)} source={l.source} onOpen={onOpenSource} />
                 </td>
@@ -63,9 +65,9 @@ export function BomTable({ bom, total, numberOf, onOpenSource }: BomTableProps) 
           <tfoot>
             <tr>
               <th scope="row" colSpan={4}>
-                Total standard material cost
+                {msg("bomTable.totalStandardMaterialCost")}
               </th>
-              <td className="num">{total.toFixed(2)}</td>
+              <td className="num">{decimal(total, 2)}</td>
               <td />
             </tr>
           </tfoot>
@@ -79,7 +81,7 @@ export function BomTable({ bom, total, numberOf, onOpenSource }: BomTableProps) 
 export function SourcesList({ sources }: { sources: SourceRef[] }) {
   return (
     <section className="sources" aria-labelledby="src-title">
-      <h2 id="src-title" className="visually-hidden">Sources</h2>
+      <h2 id="src-title" className="visually-hidden">{msg("bomTable.sources")}</h2>
       <ol className="sources__list">
         {sources.map((s, i) => (
           <li key={i} id={`src-${i + 1}`} tabIndex={-1}>

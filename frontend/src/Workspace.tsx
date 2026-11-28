@@ -1,3 +1,4 @@
+import { t as msg } from "./i18n/messages";
 import { useEffect } from "react";
 import type { WorkspaceUser } from "./api/auth";
 import { AppShell } from "./components/AppShell";
@@ -31,22 +32,22 @@ interface WorkspaceProps {
 export function Workspace({ route, user, accountChanged, onSignOut, signingOut, signOutProblem }: WorkspaceProps) {
   const demo = useDemoData();
   const { id } = route;
-  const label = allNav.find((n) => n.id === id)?.label ?? "";
+  const item = allNav.find((n) => n.id === id);
+  const label = item ? msg(item.label) : "";
   const intake = useIntake(demo);
   const canManage = user.role === "admin";
 
   useEffect(() => setActor(user.displayName), [user.displayName]);
-  useEffect(() => { document.title = `${label} · Origin Vault`; }, [label]);
+  useEffect(() => { document.title = msg("workspace.originVault", label); }, [label]);
 
   return (
     <AppShell active={id} badges={{ review: intake.pending }} user={user} onSignOut={onSignOut} signingOut={signingOut}>
       {signOutProblem && <p className="notice" role="alert">{signOutProblem}</p>}
       {id === "problems" || id === "products" || id === "review" ? (
         <p className="notice">
-          Demo records: {demo.label}. {intake.approved
-            ? `${intake.approved} approved ${intake.approved === 1 ? "value" : "values"} from your uploads included.`
-            : id === "problems" ? "Unreviewed values from your uploads are listed and marked."
-              : "Values from your uploads are added once approved."}
+          {msg("intake.demoRecords", demo.label)} {intake.approved
+            ? msg(intake.approved === 1 ? "intake.oneApprovedIncluded" : "intake.approvedIncluded", intake.approved)
+            : msg(id === "problems" ? "intake.unreviewedListed" : "intake.addedOnceApproved")}
         </p>
       ) : null}
       {id === "problems" ? (
@@ -63,23 +64,23 @@ export function Workspace({ route, user, accountChanged, onSignOut, signingOut, 
           openId={route.documentId} canReview={canManage} />
       ) : id === "passports" ? (
         <>
-          <p className="notice">Passport preview. Values approved from uploads stay in this browser and are not in the buyer link.</p>
+          <p className="notice">{msg("intake.passportNotice")}</p>
           {canManage
             ? <Passports passport={intake.passport} linkFields={demo.passport === sampleData.passport ? sampleData.passport.fields.length : 0} />
             : <PassportView passport={intake.passport} />}
         </>
       ) : id === "access" ? (
         canManage ? <BuyerAccess passport={sampleData.passport} />
-          : <p role="alert">Only administrators can manage buyer access.</p>
+          : <p role="alert">{msg("workspace.onlyAdministratorsCanManageBuyerAccess")}</p>
       ) : id === "settings" ? (
         <Settings passport={sampleData.passport} canManage={canManage} />
       ) : id === "users" ? (
         canManage ? <Users currentUser={user} onAccountChanged={accountChanged} />
-          : <p role="alert">Only administrators can manage users.</p>
+          : <p role="alert">{msg("workspace.onlyAdministratorsCanManageUsers")}</p>
       ) : (
         <>
           <h1 style={{ margin: "0 0 8px", fontSize: 26 }}>{label}</h1>
-          <p style={{ margin: 0, color: "var(--muted)" }}>This screen is not built yet.</p>
+          <p style={{ margin: 0, color: "var(--muted)" }}>{msg("workspace.thisScreenIsNotBuiltYet")}</p>
         </>
       )}
     </AppShell>

@@ -1,6 +1,7 @@
 import { bucketOf, cad, neededDocument } from "../data/evidence";
 import { SOON_DAYS, type CertificateDate } from "../data/intake/certificates";
 import { sourceHref } from "../data/sourceHref";
+import { t as msg } from "../i18n/messages";
 import type { ProductEvidence } from "../data/types";
 import { ProblemsDates } from "./ProblemsDates";
 import "./Problems.css";
@@ -25,27 +26,27 @@ export function Problems({ product, certificates, unread, canUpload }: Props) {
   /** Note under a date count when some of its dates have not been approved. */
   const unreviewed = (list: CertificateDate[]) => {
     const n = list.filter((c) => !c.approved).length;
-    return n ? `${n} not reviewed` : "";
+    return n ? msg("intake.notReviewedCount", n) : "";
   };
   const counts = [
-    { label: "Past end dates", value: expired.length, tone: "high", note: unreviewed(expired) },
-    { label: `Ending within ${SOON_DAYS} days`, value: soon.length, tone: "medium", note: unreviewed(soon) },
-    { label: "Other problems", value: findings.length, tone: findings[0]?.severity ?? "medium" },
-    { label: "Parts without origin proof", value: unproven.length, tone: "high" },
+    { label: msg("intake.pastEndDates"), value: expired.length, tone: "high", note: unreviewed(expired) },
+    { label: msg("intake.endingWithin", SOON_DAYS), value: soon.length, tone: "medium", note: unreviewed(soon) },
+    { label: msg("intake.otherProblems"), value: findings.length, tone: findings[0]?.severity ?? "medium" },
+    { label: msg("intake.partsWithoutProof"), value: unproven.length, tone: "high" },
   ];
 
   return (
     <div className="pr">
       <header>
-        <h1>Open problems</h1>
+        <h1>{msg("intake.openProblems")}</h1>
         <p className="muted">
-          {product.productId} {product.description}. End dates come from your uploads.
+          {product.productId} {product.description}. {msg("intake.datesFromUploads")}
         </p>
       </header>
 
       {unread ? (
         <p className="notice" role="status">
-          {unread} {unread === 1 ? "upload is" : "uploads are"} not checked yet. <a href="#/review">See the review queue</a>
+          {msg(unread === 1 ? "intake.oneUnchecked" : "intake.uncheckedUploads", unread)} <a href="#/review">{msg("intake.seeReviewQueue")}</a>
         </p>
       ) : null}
 
@@ -64,15 +65,15 @@ export function Problems({ product, certificates, unread, canUpload }: Props) {
       <ProblemsDates certificates={certificates} canUpload={canUpload} />
 
       <section className="panel pr__panel" aria-labelledby="pr-other">
-        <h2 id="pr-other">Other problems</h2>
-        {!findings.length ? <p className="muted">None found in the current records.</p> : (
+        <h2 id="pr-other">{msg("intake.otherProblems")}</h2>
+        {!findings.length ? <p className="muted">{msg("intake.noneFound")}</p> : (
           <ul className="pr__list">
             {findings.map((f) => (
               <li key={f.code}>
-                <span className={`stamp pr__tone--${f.severity}`}>{f.severity === "high" ? "High" : "Medium"}</span>
+                <span className={`stamp pr__tone--${f.severity}`}>{msg(f.severity === "high" ? "intake.high" : "intake.medium")}</span>
                 <h3>{f.title}</h3>
                 <p>{f.body}</p>
-                <p><strong>Next step:</strong> {f.nextStep}</p>
+                <p><strong>{msg("intake.nextStep")}</strong> {f.nextStep}</p>
                 <p className="pr__sources small">
                   {[...new Map(f.sources.map((s) => [`${s.documentId ?? s.file}|${s.where}`, s])).entries()].map(([key, s]) => (
                     <a key={key} href={sourceHref(s)} className="pr__file">{s.file}, {s.where}</a>
@@ -85,15 +86,15 @@ export function Problems({ product, certificates, unread, canUpload }: Props) {
       </section>
 
       <section className="panel pr__panel" aria-labelledby="pr-parts">
-        <h2 id="pr-parts">Parts without proof of CUSMA origin</h2>
-        {!unproven.length ? <p className="muted">Every part has proof or a stated outside origin.</p> : (
+        <h2 id="pr-parts">{msg("intake.partsWithoutCusma")}</h2>
+        {!unproven.length ? <p className="muted">{msg("intake.everyPartCovered")}</p> : (
           <table className="pr__table">
             <thead>
               <tr>
-                <th scope="col">Part</th>
-                <th scope="col">Supplier</th>
-                <th scope="col">Document needed</th>
-                <th scope="col" className="num">Cost per unit</th>
+                <th scope="col">{msg("intake.part")}</th>
+                <th scope="col">{msg("bomTable.supplier")}</th>
+                <th scope="col">{msg("intake.documentNeeded")}</th>
+                <th scope="col" className="num">{msg("intake.costPerUnit")}</th>
               </tr>
             </thead>
             <tbody>
@@ -103,9 +104,9 @@ export function Problems({ product, certificates, unread, canUpload }: Props) {
                     <span className="mono">{l.componentId}</span>
                     <span className="pr__sub">{l.description}</span>
                   </th>
-                  <td data-label="Supplier">{l.supplier}</td>
-                  <td data-label="Document needed">{neededDocument(l)}</td>
-                  <td data-label="Cost per unit" className="num">{cad(l.costCad)}</td>
+                  <td data-label={msg("bomTable.supplier")}>{l.supplier}</td>
+                  <td data-label={msg("intake.documentNeeded")}>{neededDocument(l)}</td>
+                  <td data-label={msg("intake.costPerUnit")} className="num">{cad(l.costCad)}</td>
                 </tr>
               ))}
             </tbody>

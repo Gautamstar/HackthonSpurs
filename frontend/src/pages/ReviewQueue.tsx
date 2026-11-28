@@ -1,7 +1,9 @@
+import { t as msg, type MessageKey } from "../i18n/messages";
 import { useState } from "react";
 import { decisionKey } from "../data/intake/accept";
 import type { Issue } from "../data/intake/issues";
 import { removeDocument, saveDecisions, useIntakeState } from "../data/intake/store";
+import { word } from "../data/intake/words";
 import { logActivity, useSettings } from "../data/settings";
 import type { ReviewDecision as Decision, ReviewItem } from "../data/types";
 import { FileName, ReviewDocList, type Unread } from "./ReviewDocList";
@@ -9,11 +11,11 @@ import { FieldRow } from "./ReviewField";
 import { ReviewIssues } from "./ReviewIssues";
 import "./ReviewQueue.css";
 
-const ACTION: Record<Decision["status"], string> = {
-  pending: "Undid decision",
-  approved: "Approved value",
-  corrected: "Corrected value",
-  rejected: "Rejected value",
+const ACTION: Record<Decision["status"], MessageKey> = {
+  pending: "reviewQueue.undidDecision",
+  approved: "reviewQueue.approvedValue",
+  corrected: "reviewQueue.correctedValue",
+  rejected: "reviewQueue.rejectedValue",
 };
 
 interface Props {
@@ -50,16 +52,17 @@ export function ReviewQueue({ items, issues, unread, openId, canReview }: Props)
   if (!item) {
     return unread.length ? (
       <div className="rq">
-        <h1>Review queue</h1>
+        <h1>{msg("reviewQueue.reviewQueue")}</h1>
         <ReviewDocList items={items} unread={unread} pendingIn={pendingIn} onSelect={setSelectedId} canRemove={canReview} />
       </div>
-    ) : <p className="muted">Nothing is waiting for review.</p>;
+    ) : <p className="muted">{msg("reviewQueue.nothingIsWaitingForReview")}</p>;
   }
 
   /** Apply the supplied decision to the selected item's indicated field, and log it. */
   const decide = (fieldId: string, d: Decision) => {
     const f = item.fields.find((x) => x.id === fieldId);
-    logActivity(ACTION[d.status], `${f?.label ?? fieldId} in ${item.file}${d.value ? `, now "${d.value}"` : ""}`);
+    const name = f ? (f.basis === "rule" ? word(f.label) : f.label) : fieldId;
+    logActivity(msg(ACTION[d.status]), msg("reviewQueue.in12", name, item.file, d.value ? `, ${msg("intake.now", d.value)}` : ""));
     saveDecisions({ [decisionKey(item.id, fieldId)]: d });
   };
 
@@ -70,7 +73,7 @@ export function ReviewQueue({ items, issues, unread, openId, canReview }: Props)
 
   /** Approve high-confidence pending fields for the currently selected item. */
   const approveConfident = () => {
-    logActivity("Bulk approved", `${confident.length} values at ${pct}% or higher in ${item.file}`);
+    logActivity(msg("reviewQueue.bulkApproved"), msg("reviewQueue.valuesAt1OrHigherIn2", confident.length, pct, item.file));
     saveDecisions(Object.fromEntries(confident.map((f) => [decisionKey(item.id, f.id), { status: "approved" } as Decision])));
   };
 
@@ -78,15 +81,15 @@ export function ReviewQueue({ items, issues, unread, openId, canReview }: Props)
     <div className="rq">
       <div className="rq__head">
         <div>
-          <h1>Review queue</h1>
+          <h1>{msg("reviewQueue.reviewQueue")}</h1>
           <p className="muted">
-            {totals.done} of {totals.all} values reviewed
+            {totals.done} {msg("certificationDraft.of")} {totals.all} {msg("reviewQueue.valuesReviewed")}
           </p>
         </div>
         <div
           className="progress"
           role="progressbar"
-          aria-label="Values reviewed"
+          aria-label={msg("reviewQueue.valuesReviewedLabel")}
           aria-valuemin={0}
           aria-valuemax={totals.all}
           aria-valuenow={totals.done}
@@ -108,15 +111,15 @@ export function ReviewQueue({ items, issues, unread, openId, canReview }: Props)
               <FileName name={item.file} />
             </h2>
             <span className="muted small">
-              {item.documentId ? "Reading" : "Page 1"}, {item.method === "ocr" ? "scanned (OCR)" : "text layer"}
+              {item.documentId ? msg("intake.reading") : msg("reviewQueue.page1")} {item.method === "ocr" ? msg("reviewQueue.scannedOCR") : msg("reviewQueue.textLayer")}
             </span>
           </div>
           {item.documentId ? (
             <p className="rq__origin small">
-              <a href={`#/documents/${item.documentId}`}>Open the receipt</a>
+              <a href={`#/documents/${item.documentId}`}>{msg("intake.openReceipt")}</a>
               {canReview ? (
                 <button type="button" className="btn btn--sm btn--ghost" onClick={() => removeDocument(item.documentId!)}>
-                  Remove from queue
+                  {msg("intake.removeFromQueue")}
                 </button>
               ) : null}
             </p>
@@ -134,15 +137,15 @@ export function ReviewQueue({ items, issues, unread, openId, canReview }: Props)
         <section className="rq__fields" aria-labelledby="fields-title">
           <div className="rq__fields-head">
             <h2 id="fields-title" className="rq__colhead">
-              Extracted values
+              {msg("reviewQueue.extractedValues")}
             </h2>
             {canReview && autoApproveAt > 0 && item.fields.some((f) => !f.basis) ? (
               <button type="button" className="btn btn--sm" disabled={!confident.length} onClick={approveConfident}>
-                Approve {confident.length} at {pct}%+
+                {msg("reviewField.approve")} {confident.length} {msg("reviewQueue.at")} {pct}%+
               </button>
             ) : null}
           </div>
-          {!item.fields.length ? <p className="muted small">The text rules found no values. Check the reading by hand.</p> : null}
+          {!item.fields.length ? <p className="muted small">{msg("intake.noValuesFound")}</p> : null}
           <ul className="fields">
             {item.fields.map((f) => (
               <FieldRow

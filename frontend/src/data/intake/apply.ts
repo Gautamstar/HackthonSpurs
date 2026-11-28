@@ -1,8 +1,10 @@
+import { t as msg } from "../../i18n/messages";
 import { EVIDENCE } from "../evidence";
 import type { BomLine, EvidenceType, Passport, PassportField, PassportLot, ReviewItem, SourceRef } from "../types";
 import { endDate, inForce, sourceOf, valuesOf, type Decisions } from "./accept";
 import { sameCompany } from "./company";
 import { findCountry } from "./text";
+import { word } from "./words";
 
 interface ApplyContext {
   items: ReviewItem[];
@@ -59,23 +61,23 @@ function updateLine(line: BomLine, found: Statement[]): BomLine {
   const stated = found.filter((s) => s.country).sort((a, b) => b.rank - a.rank);
   const best = stated[0];
   if (!best) {
-    if (STRONG.has(line.evidence)) return { ...line, note: `${line.note} An uploaded document gives the origin as unknown.` };
+    if (STRONG.has(line.evidence)) return { ...line, note: `${line.note} ${msg("intake.uploadSaysUnknown")}` };
     return { ...line, evidence: "unknown_origin", evidencedCountry: undefined, source: found[0].source,
-      note: "Approved upload: the supplier gives the origin as unknown." };
+      note: msg("intake.supplierSaysUnknown") };
   }
   const countries = new Set(stated.map((s) => s.country!));
   if (line.evidencedCountry) countries.add(line.evidencedCountry);
-  if (found.some((s) => !s.country)) countries.add("unknown");
+  if (found.some((s) => !s.country)) countries.add(msg("intake.unknownLower"));
   if (countries.size > 1) {
     return { ...line, evidence: "unknown_origin", evidencedCountry: undefined, source: best.source,
-      note: `Documents disagree on origin (${[...countries].join(", ")}). Resolve before relying on any of them.` };
+      note: msg("intake.originDisagreement", [...countries].join(", ")) };
   }
   if (line.evidence === "lot_dependent" && best.type === "lot_specific_mill_test_report") {
-    return { ...line, source: best.source, note: `Approved certificate states ${best.country} for one lot. Other lots still need their own.` };
+    return { ...line, source: best.source, note: msg("intake.oneLotOnly", best.country!) };
   }
   if (STRONG.has(line.evidence) && !STRONG.has(best.type)) return line;
   return { ...line, evidence: best.type, evidencedCountry: best.country, source: best.source,
-    note: `Approved upload: ${EVIDENCE[best.type].label.toLowerCase()}.` };
+    note: msg("intake.approvedAs", msg(EVIDENCE[best.type].label).toLowerCase()) };
 }
 
 export function applyToBom(bom: BomLine[], c: ApplyContext): BomLine[] {
@@ -107,12 +109,13 @@ export function applyToPassport(passport: Passport, c: PassportContext): Passpor
       const expired = !!end && end.value < c.today;
       // An ISO certificate has a number to check. A CUSMA certification may have none.
       const numbered = !!number || (item.docType === "CUSMA certification" && !item.fields.some((f) => f.key === "certificate"));
-      const label = `${item.docType}, ${item.supplier}`;
+      const label = `${word(item.docType)}, ${item.supplier}`;
       fields.push({
         label: fields.some((f) => f.label === label) ? `${label} (${item.file})` : label,
-        value: [number && `No. ${number.value}`, approvedEnd && `valid to ${approvedEnd.value}`].filter(Boolean).join(", "),
+        value: [number && msg("intake.numberIs", number.value), approvedEnd && msg("intake.validToDate", approvedEnd.value)]
+          .filter(Boolean).join(", "),
         status: expired ? "flagged" : numbered && approvedEnd ? "verified" : "pending",
-        note: expired ? "The document's end date has passed." : undefined,
+        note: expired ? msg("intake.endDatePassed") : undefined,
         source: sourceOf(item, lead.field),
       });
     }
@@ -123,7 +126,7 @@ export function applyToPassport(passport: Passport, c: PassportContext): Passpor
       const cast = valuesOf(item, "origin", c.decisions, c.secondReviewer).find((v) => v.accepted && /melt|cast/i.test(v.field.label));
       const before = lots.get(lot.value);
       lots.set(lot.value, {
-        ...before, lot: lot.value, form: before?.form ?? first("grade")?.value ?? "from upload",
+        ...before, lot: lot.value, form: before?.form ?? first("grade")?.value ?? msg("intake.fromUpload"),
         recycledPct: Number.isFinite(recycled) ? recycled : before?.recycledPct,
         castingCountry: (cast && findCountry(cast.value)?.code) ?? before?.castingCountry,
         source: sourceOf(item, lot.field),

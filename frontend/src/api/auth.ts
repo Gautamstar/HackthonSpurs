@@ -1,3 +1,4 @@
+import { type MessageKey } from "../i18n/messages";
 import { toProblem } from "./client";
 import { ApiError } from "./errors";
 import { workspaceFetch } from "./workspaceFetch";
@@ -22,7 +23,7 @@ export interface CreateUser {
 export type UpdateUser = Partial<Omit<CreateUser, "username"> & { active: boolean }>;
 
 export const accountLimits = { username: 64, displayName: 120, minPassword: 12, password: 128 };
-export const roleLabel: Record<WorkspaceRole, string> = { admin: "Administrator", reader: "Reader" };
+export const roleLabel: Record<WorkspaceRole, MessageKey> = { admin: "userEditor.administrator", reader: "userEditor.reader" };
 
 /** Parse a workspace response without exposing raw server errors.
  * @param response - Fetch result from a workspace operation.

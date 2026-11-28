@@ -1,4 +1,6 @@
 import { useMemo } from "react";
+import { useLanguage } from "../../i18n/locale";
+import { t as msg } from "../../i18n/messages";
 import { useToday } from "./useToday";
 import { useSettings } from "../settings";
 import type { DemoData, ReviewItem } from "../types";
@@ -22,6 +24,8 @@ export function useIntake(demo: DemoData) {
   const { secondReviewer } = useSettings();
   const readings = useReadings(documents);
   const now = useToday();
+  // Findings and notes are worded here, so a language change has to rebuild them.
+  const language = useLanguage();
 
   const uploads = useMemo(() => {
     const manufacturer = shortName(demo.passport.manufacturer);
@@ -42,6 +46,8 @@ export function useIntake(demo: DemoData) {
     const findings = issues.map((i, n) => ({ ...i, code: `U${String(n + 1).padStart(2, "0")}` }));
     const review = [...uploads, ...demo.review];
     return {
+      /** The language the findings and notes above were worded in. */
+      language,
       review,
       issues,
       certificates: certificateDates(context),
@@ -53,12 +59,15 @@ export function useIntake(demo: DemoData) {
       /** Uploads that have no values to review yet. */
       unread: documents.flatMap((d) => {
         const r = readings.get(d.id);
-        return r?.state === "ready" ? [] : [{ ...d, message: r?.state === "failed" ? r.message : "Being read" }];
+        if (r?.state === "ready") return [];
+        const key = r?.state !== "failed" ? "intake.beingRead"
+          : r.reason === "failed" ? "intake.readingFailed" : "intake.cannotOpen";
+        return [{ ...d, message: msg(key) }];
       }),
       approved: uploads.reduce((n, item) => n + item.fields.filter((f) =>
         ["approved", ...(secondReviewer ? [] : ["corrected"])].includes(decisions[decisionKey(item.id, f.id)]?.status ?? "")).length, 0),
       pending: review.reduce((n, item) => n + item.fields.filter((f) =>
         (decisions[decisionKey(item.id, f.id)]?.status ?? "pending") === "pending").length, 0),
     };
-  }, [demo, uploads, documents, readings, decisions, secondReviewer, now]);
+  }, [demo, uploads, documents, readings, decisions, secondReviewer, now, language]);
 }

@@ -6,8 +6,7 @@ internal static class ApiProblems
 {
     /// <summary>Build a public problem response without exposing an internal exception.</summary>
     /// <param name="error">Catalog entry for this response.</param>
-    public static IResult Error(BackendError error) =>
-        Results.Problem(statusCode: error.HttpStatus, title: error.Message, extensions: new Dictionary<string, object?> { [Wire.Code] = error.Code });
+    public static IResult Error(BackendError error) => new PublicProblem(error);
 
     /// <summary>Reject malformed upload input.</summary>
     public static IResult Invalid() => Error(Errors.InvalidRequest);

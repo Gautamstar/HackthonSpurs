@@ -1,14 +1,16 @@
+import { t as msg } from "../../i18n/messages";
 import type { ReviewItem, SourceRef } from "../types";
 import { endDate, sourceOf, type Decisions } from "./accept";
+import { word } from "./words";
 
 /** Days before its end date at which a document counts as expiring soon. */
 export const SOON_DAYS = 30;
 
 /** What the end date belongs to. A notice or a generic certificate is not itself the thing expiring. */
-export const SUBJECT: Record<string, string> = {
-  "Supplier notice": "Certificate named in a supplier notice",
-  Certificate: "Certificate or calibration record",
-};
+export function subjectOf(docType: string) {
+  if (docType === "Supplier notice") return msg("intake.subjectNotice");
+  return docType === "Certificate" ? msg("intake.subjectCertificate") : word(docType);
+}
 
 export interface CertificateDate {
   id: string;
@@ -29,7 +31,7 @@ export function certificateDates(c: { items: ReviewItem[]; decisions: Decisions;
   return c.items.flatMap((item): CertificateDate[] => {
     const end = endDate(item, c.decisions, c.secondReviewer);
     return end ? [{
-      id: item.id, subject: SUBJECT[item.docType] ?? item.docType, company: item.supplier, end: end.value,
+      id: item.id, subject: subjectOf(item.docType), company: word(item.supplier), end: end.value,
       days: dayNumber(end.value) - dayNumber(c.today), approved: end.accepted, source: sourceOf(item, end.field),
     }] : [];
   }).sort((a, b) => a.end.localeCompare(b.end));

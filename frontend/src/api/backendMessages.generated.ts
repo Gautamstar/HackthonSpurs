@@ -1,59 +1,84 @@
-// Generated from the backend resource catalog; do not edit.
-export const backendMessages: ReadonlyMap<string, string> = new Map([
-  ["invalid_request", "Select a non-empty document and try again."],
-  ["invalid_document_id", "Invalid document ID."],
-  ["document_not_found", "This document ID is unknown."],
-  ["idempotency_conflict", "This upload key was already used for a different file. Upload it again as a new submission."],
-  ["index_not_ready", "No completed or failed OCR index is available to rebuild."],
-  ["result_not_ready", "The reading is not finished yet."],
-  ["processing_failed", "Reading this document failed. Open the original to review it by hand."],
-  ["file_too_large", "This file is larger than the configured upload limit."],
-  ["unsupported_media_type", "This file could not be read in its declared format. Export it to PDF and try again."],
-  ["ocr_disabled", "OCR is disabled. Start the local SPUR stack or use a local upload."],
-  ["service_unavailable", "Service temporarily unavailable."],
-  ["authentication_required", "Sign in to access the workspace."],
-  ["invalid_credentials", "Invalid username or password."],
-  ["forbidden", "Your role does not allow this action."],
-  ["workspace_request_required", "The workspace request header is required."],
-  ["login_rate_limited", "Too many sign-in attempts. Wait a minute and try again."],
-  ["invalid_auth_request", "Check the account fields and try again."],
-  ["user_not_found", "User not found."],
-  ["username_taken", "That username is already in use."],
-  ["last_active_admin", "The workspace must keep at least one active administrator."],
-  ["self_lockout", "You cannot deactivate your own account or remove your own admin role."],
-  ["invalid_search", "Provide a query of 1 to 1000 characters and a result limit of 1 to 50."],
-  ["embeddings_not_configured", "Semantic search is not enabled."],
-  ["embedding_provider_timeout", "The semantic search provider timed out."],
-  ["embedding_provider_unavailable", "The semantic search provider is temporarily unavailable."],
-  ["embedding_provider_rejected", "The semantic search provider could not process the request."],
-  ["embedding_response_invalid", "The semantic search provider could not process the request."],
-  ["invalid_reader_request", "The reader request has invalid headers."],
-  ["unsupported_image_type", "The reader requires a supported page image."],
-  ["length_required", "A page content length is required."],
-  ["image_too_large", "The page image exceeds the reader limit."],
-  ["empty_image", "The page image is empty."],
-  ["incomplete_image", "The page image was not received completely."],
-  ["invalid_reader_result", "The reader returned an invalid or incomplete result."],
-  ["reader_credentials_rejected", "The OCR provider rejected the server credentials."],
-  ["reader_request_rejected", "The OCR provider rejected the page request."],
-  ["reader_timeout", "The reader timed out."],
-  ["reader_unavailable", "The reader is temporarily unavailable."],
-  ["reader_rejected", "The reader rejected the request without a recognized cause."],
-  ["original_mismatch", "The stored original does not match its receipt."],
-  ["original_unavailable", "The stored original is unavailable."],
-  ["document_timeout", "The document processing deadline was reached."],
-  ["unsupported_document", "The document cannot be converted to a supported format."],
-  ["document_not_renderable", "This document could not be printed. Export an unlocked PDF and try again."],
-  ["too_many_pages", "This document exceeds 20 printed pages. Split it into smaller PDFs and send them separately."],
-  ["renderer_unavailable", "The document converter is unavailable."],
-  ["lease_expired", "The final document lease expired."],
-  ["index_lease_expired", "The final index lease expired."],
-  ["index_source_invalid", "The stored reading cannot be indexed."],
-  ["no_readable_text", "No text was returned for this page. Review the original."],
-  ["fixture_mismatch", "The supplied bytes do not match the synthetic fixture."],
-  ["invalid_fixture_request", "The synthetic reader request headers are invalid."],
-  ["unsupported_fixture", "The synthetic reader requires its allowlisted CSV fixture."],
-  ["ocr_page_over_budget", "This page could not be prepared within the OCR image budget. No request was sent for this page."],
-  ["ocr_json_over_budget", "The serialized OCR request exceeds the configured JSON budget. This page was not sent."],
+// Generated from the public backend message catalogs; do not edit.
+type Row = readonly [string, string, string];
+const messages: ReadonlyMap<string, Row> = new Map<string, Row>([
+  ["invalid_request", ["Select a non-empty document and try again.", "Selecciona un documento que no esté vacío y vuelve a intentarlo.", "Sélectionnez un document non vide, puis réessayez."]],
+  ["invalid_document_id", ["Invalid document ID.", "El identificador del documento no es válido.", "L’identifiant du document n’est pas valide."]],
+  ["document_not_found", ["This document ID is unknown.", "No se reconoce este identificador de documento.", "Cet identifiant de document est inconnu."]],
+  ["idempotency_conflict", ["This upload key was already used for a different file. Upload it again as a new submission.", "Esta clave de carga ya se usó para otro archivo. Inicia una nueva carga.", "Cette clé de téléversement a déjà été utilisée pour un autre fichier. Lancez un nouveau téléversement."]],
+  ["index_not_ready", ["No completed or failed OCR index is available to rebuild.", "No hay ningún índice OCR completado o fallido que se pueda regenerar.", "Aucun index OCR terminé ou en échec ne peut être reconstruit."]],
+  ["result_not_ready", ["The reading is not finished yet.", "La lectura aún no ha terminado.", "La lecture n’est pas encore terminée."]],
+  ["processing_failed", ["Reading this document failed. Open the original to review it by hand.", "No se pudo leer este documento. Abre el original para revisarlo manualmente.", "La lecture de ce document a échoué. Ouvrez l’original pour le vérifier manuellement."]],
+  ["file_too_large", ["This file is larger than the configured upload limit.", "El archivo supera el límite de carga configurado.", "Le fichier dépasse la limite de téléversement configurée."]],
+  ["unsupported_media_type", ["This file could not be read in its declared format. Export it to PDF and try again.", "No se pudo leer este archivo en el formato indicado. Expórtalo a PDF y vuelve a intentarlo.", "Ce fichier n’a pas pu être lu dans le format indiqué. Exportez-le en PDF, puis réessayez."]],
+  ["ocr_disabled", ["OCR is disabled. Start the local SPUR stack or use a local upload.", "El OCR está deshabilitado. Inicia los servicios locales de SPUR o usa una carga local.", "L’OCR est désactivé. Démarrez les services SPUR locaux ou utilisez le téléversement local."]],
+  ["service_unavailable", ["Service temporarily unavailable.", "El servicio no está disponible temporalmente.", "Le service est temporairement indisponible."]],
+  ["authentication_required", ["Sign in to access the workspace.", "Inicia sesión para acceder al espacio de trabajo.", "Connectez-vous pour accéder à l’espace de travail."]],
+  ["invalid_credentials", ["Invalid username or password.", "El nombre de usuario o la contraseña no son correctos.", "Le nom d’utilisateur ou le mot de passe est incorrect."]],
+  ["forbidden", ["Your role does not allow this action.", "Tu rol no permite esta acción.", "Votre rôle ne permet pas cette action."]],
+  ["workspace_request_required", ["The workspace request header is required.", "Falta la cabecera de solicitud del espacio de trabajo.", "L’en-tête de requête de l’espace de travail est requis."]],
+  ["login_rate_limited", ["Too many sign-in attempts. Wait a minute and try again.", "Demasiados intentos de inicio de sesión. Espera un minuto y vuelve a intentarlo.", "Trop de tentatives de connexion. Attendez une minute, puis réessayez."]],
+  ["invalid_auth_request", ["Check the account fields and try again.", "Revisa los datos de la cuenta y vuelve a intentarlo.", "Vérifiez les renseignements du compte, puis réessayez."]],
+  ["user_not_found", ["User not found.", "No se encontró el usuario.", "L’utilisateur est introuvable."]],
+  ["username_taken", ["That username is already in use.", "Ese nombre de usuario ya está en uso.", "Ce nom d’utilisateur est déjà pris."]],
+  ["last_active_admin", ["The workspace must keep at least one active administrator.", "El espacio de trabajo debe conservar al menos un administrador activo.", "L’espace de travail doit conserver au moins un administrateur actif."]],
+  ["self_lockout", ["You cannot deactivate your own account or remove your own admin role.", "No puedes desactivar tu propia cuenta ni quitarte el rol de administrador.", "Vous ne pouvez pas désactiver votre propre compte ni retirer votre propre rôle d’administrateur."]],
+  ["invalid_search", ["Provide a query of 1 to 1000 characters and a result limit of 1 to 50.", "Escribe una consulta de entre 1 y 1000 caracteres y elige entre 1 y 50 resultados.", "Saisissez une recherche de 1 à 1000 caractères et choisissez entre 1 et 50 résultats."]],
+  ["embeddings_not_configured", ["Semantic search is not enabled.", "La búsqueda semántica no está habilitada.", "La recherche sémantique n’est pas activée."]],
+  ["embedding_provider_timeout", ["The semantic search provider timed out.", "Se agotó el tiempo de espera del proveedor de búsqueda semántica.", "Le fournisseur de recherche sémantique n’a pas répondu à temps."]],
+  ["embedding_provider_unavailable", ["The semantic search provider is temporarily unavailable.", "El proveedor de búsqueda semántica no está disponible temporalmente.", "Le fournisseur de recherche sémantique est temporairement indisponible."]],
+  ["embedding_provider_rejected", ["The semantic search provider could not process the request.", "El proveedor de búsqueda semántica no pudo procesar la solicitud.", "Le fournisseur de recherche sémantique n’a pas pu traiter la requête."]],
+  ["embedding_response_invalid", ["The semantic search provider could not process the request.", "El proveedor de búsqueda semántica no pudo procesar la solicitud.", "Le fournisseur de recherche sémantique n’a pas pu traiter la requête."]],
+  ["invalid_reader_request", ["The reader request has invalid headers.", "La solicitud enviada al lector contiene cabeceras no válidas.", "La requête envoyée au lecteur contient des en-têtes non valides."]],
+  ["unsupported_image_type", ["The reader requires a supported page image.", "El lector requiere una imagen de página en un formato compatible.", "Le lecteur nécessite une image de page dans un format pris en charge."]],
+  ["length_required", ["A page content length is required.", "Se requiere la longitud del contenido de la página.", "La longueur du contenu de la page est requise."]],
+  ["image_too_large", ["The page image exceeds the reader limit.", "La imagen de la página supera el límite del lector.", "L’image de la page dépasse la limite du lecteur."]],
+  ["empty_image", ["The page image is empty.", "La imagen de la página está vacía.", "L’image de la page est vide."]],
+  ["incomplete_image", ["The page image was not received completely.", "La imagen de la página no se recibió por completo.", "L’image de la page n’a pas été reçue en entier."]],
+  ["invalid_reader_result", ["The reader returned an invalid or incomplete result.", "El lector devolvió un resultado no válido o incompleto.", "Le lecteur a renvoyé un résultat incomplet ou non valide."]],
+  ["reader_credentials_rejected", ["The OCR provider rejected the server credentials.", "El proveedor de OCR rechazó las credenciales del servidor.", "Le fournisseur OCR a refusé les identifiants du serveur."]],
+  ["reader_request_rejected", ["The OCR provider rejected the page request.", "El proveedor de OCR rechazó la solicitud de lectura de la página.", "Le fournisseur OCR a refusé la demande de lecture de la page."]],
+  ["reader_timeout", ["The reader timed out.", "Se agotó el tiempo de espera del lector.", "Le lecteur n’a pas répondu à temps."]],
+  ["reader_unavailable", ["The reader is temporarily unavailable.", "El lector no está disponible temporalmente.", "Le lecteur est temporairement indisponible."]],
+  ["reader_rejected", ["The reader rejected the request without a recognized cause.", "El lector rechazó la solicitud sin indicar una causa reconocida.", "Le lecteur a refusé la requête sans indiquer de cause reconnue."]],
+  ["original_mismatch", ["The stored original does not match its receipt.", "El original almacenado no coincide con su comprobante.", "L’original conservé ne correspond pas à son reçu."]],
+  ["original_unavailable", ["The stored original is unavailable.", "El original almacenado no está disponible.", "L’original conservé n’est pas disponible."]],
+  ["document_timeout", ["The document processing deadline was reached.", "Se agotó el plazo para procesar el documento.", "Le délai de traitement du document a expiré."]],
+  ["unsupported_document", ["The document cannot be converted to a supported format.", "No se puede convertir el documento a un formato compatible.", "Le document ne peut pas être converti dans un format pris en charge."]],
+  ["document_not_renderable", ["This document could not be printed. Export an unlocked PDF and try again.", "No se pudo imprimir el documento. Expórtalo como PDF sin protección y vuelve a intentarlo.", "L’impression du document a échoué. Exportez-le au format PDF sans protection, puis réessayez."]],
+  ["too_many_pages", ["This document exceeds 20 printed pages. Split it into smaller PDFs and send them separately.", "Este documento supera las 20 páginas impresas. Divídelo en archivos PDF más pequeños y envíalos por separado.", "Ce document dépasse 20 pages imprimées. Divisez-le en fichiers PDF plus courts et envoyez-les séparément."]],
+  ["renderer_unavailable", ["The document converter is unavailable.", "El conversor de documentos no está disponible.", "Le convertisseur de documents n’est pas disponible."]],
+  ["lease_expired", ["The final document lease expired.", "Venció el plazo del último intento de procesamiento del documento.", "Le délai du dernier traitement du document a expiré."]],
+  ["index_lease_expired", ["The final index lease expired.", "Venció el plazo del último intento de indexación.", "Le délai de la dernière indexation a expiré."]],
+  ["index_source_invalid", ["The stored reading cannot be indexed.", "No se puede indexar la lectura almacenada.", "La lecture conservée ne peut pas être indexée."]],
+  ["no_readable_text", ["No text was returned for this page. Review the original.", "No se obtuvo texto de esta página. Revisa el original.", "Aucun texte n’a été obtenu pour cette page. Vérifiez l’original."]],
+  ["fixture_mismatch", ["The supplied bytes do not match the synthetic fixture.", "Los datos recibidos no coinciden con el archivo sintético de prueba.", "Les données reçues ne correspondent pas au fichier synthétique de test."]],
+  ["invalid_fixture_request", ["The synthetic reader request headers are invalid.", "Las cabeceras de la solicitud enviada al lector de prueba no son válidas.", "Les en-têtes de la requête envoyée au lecteur de test ne sont pas valides."]],
+  ["unsupported_fixture", ["The synthetic reader requires its allowlisted CSV fixture.", "El lector sintético requiere el archivo CSV de prueba autorizado.", "Le lecteur synthétique nécessite le fichier CSV de test autorisé."]],
+  ["ocr_page_over_budget", ["This page could not be prepared within the OCR image budget. No request was sent for this page.", "No se pudo preparar esta página dentro del límite de tamaño de imagen del OCR. No se envió ninguna solicitud para esta página.", "Cette page n’a pas pu être préparée dans la limite de taille des images OCR. Aucune requête n’a été envoyée pour cette page."]],
+  ["ocr_json_over_budget", ["The serialized OCR request exceeds the configured JSON budget. This page was not sent.", "La solicitud OCR serializada supera el límite de tamaño JSON configurado. Esta página no se envió.", "La requête OCR sérialisée dépasse la limite de taille JSON configurée. Cette page n’a pas été envoyée."]],
+  ["unreadable_region", ["An area could not be read. Inspect the original page.", "No se pudo leer una zona. Revisa la página original.", "Une zone est illisible. Vérifiez la page originale."]],
 ]);
-export const unknownProblem = "Something went wrong. Try again in a moment.";
+const unknown: Row = ["Something went wrong. Try again in a moment.", "Se produjo un error. Vuelve a intentarlo en un momento.", "Une erreur est survenue. Réessayez dans un instant."];
+
+/** Return the column for the supplied language tag; unsupported tags use English. */
+function column(language: string): number {
+  switch (language.toLowerCase().split("-")[0]) {
+    case "es": return 1;
+    case "fr": return 2;
+    default: return 0;
+  }
+}
+
+/** Read the known public message for code in language, or leave an unknown warning unclassified. */
+export function getKnownBackendMessage(code: string, language: string): string | undefined {
+  return messages.get(code)?.[column(language)];
+}
+
+/** Read the safe display message for code in language; unrecognized codes have a generic fallback. */
+export function getBackendMessage(code: string, language: string): string {
+  return getKnownBackendMessage(code, language) ?? unknown[column(language)];
+}
+
+// Existing clients without language negotiation keep their English defaults.
+export const backendMessages: ReadonlyMap<string, string> = new Map(Array.from(messages, ([code, row]) => [code, row[0]]));
+export const unknownProblem = unknown[0];

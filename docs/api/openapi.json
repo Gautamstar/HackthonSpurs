@@ -9,6 +9,7 @@
   "paths": {
     "/api/documents/{id}/chunks": {
       "parameters": [
+        {"$ref":"#/components/parameters/AcceptLanguage"},
         {
           "$ref": "#/components/parameters/DocumentId"
         }
@@ -126,6 +127,7 @@
     },
     "/api/documents/{id}/reindex": {
       "parameters": [
+        {"$ref":"#/components/parameters/AcceptLanguage"},
         {
           "$ref": "#/components/parameters/DocumentId"
         }
@@ -150,6 +152,7 @@
           },
           "503": {
             "description": "Semantic search is not enabled.",
+            "headers": {"Content-Language":{"$ref":"#/components/headers/ContentLanguage"},"Vary":{"$ref":"#/components/headers/VaryLanguage"}},
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -175,6 +178,7 @@
           },
           "409": {
             "description": "No completed or failed OCR index is available to rebuild.",
+            "headers": {"Content-Language":{"$ref":"#/components/headers/ContentLanguage"},"Vary":{"$ref":"#/components/headers/VaryLanguage"}},
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -196,6 +200,7 @@
       }
     },
     "/api/auth/login": {
+      "parameters": [{"$ref":"#/components/parameters/AcceptLanguage"}],
       "post": {
         "operationId": "signIn",
         "summary": "Start a workspace session",
@@ -261,6 +266,7 @@
       }
     },
     "/api/auth/me": {
+      "parameters": [{"$ref":"#/components/parameters/AcceptLanguage"}],
       "get": {
         "operationId": "currentUser",
         "summary": "Read the current signed-in user",
@@ -293,6 +299,7 @@
       }
     },
     "/api/auth/logout": {
+      "parameters": [{"$ref":"#/components/parameters/AcceptLanguage"}],
       "post": {
         "operationId": "signOut",
         "summary": "Revoke the current session",
@@ -315,6 +322,7 @@
       }
     },
     "/api/users": {
+      "parameters": [{"$ref":"#/components/parameters/AcceptLanguage"}],
       "get": {
         "operationId": "listWorkspaceUsers",
         "summary": "List accounts (administrator only)",
@@ -410,6 +418,7 @@
     },
     "/api/users/{id}": {
       "parameters": [
+        {"$ref":"#/components/parameters/AcceptLanguage"},
         {
           "in": "path",
           "name": "id",
@@ -479,6 +488,7 @@
       }
     },
     "/api/documents": {
+      "parameters": [{"$ref":"#/components/parameters/AcceptLanguage"}],
       "post": {
         "operationId": "uploadDocument",
         "summary": "Accept one file for asynchronous reading",
@@ -539,6 +549,7 @@
           "400": {"$ref":"#/components/responses/InvalidRequest"},
           "409": {
             "description": "The key was already accepted for different file bytes.",
+            "headers": {"Content-Language":{"$ref":"#/components/headers/ContentLanguage"},"Vary":{"$ref":"#/components/headers/VaryLanguage"}},
             "content": {
               "application/problem+json": {
                 "schema": {"$ref":"#/components/schemas/Problem"},
@@ -556,6 +567,7 @@
           },
           "413": {
             "description": "Configured upload size limit exceeded.",
+            "headers": {"Content-Language":{"$ref":"#/components/headers/ContentLanguage"},"Vary":{"$ref":"#/components/headers/VaryLanguage"}},
             "content": {
               "application/problem+json": {
                 "schema": {"$ref":"#/components/schemas/Problem"},
@@ -569,6 +581,7 @@
           },
           "415": {
             "description": "Unsupported request media type or file format (including a mismatched signature).",
+            "headers": {"Content-Language":{"$ref":"#/components/headers/ContentLanguage"},"Vary":{"$ref":"#/components/headers/VaryLanguage"}},
             "content": {
               "application/problem+json": {
                 "schema": {"$ref":"#/components/schemas/Problem"},
@@ -586,6 +599,7 @@
           },
           "503": {
             "description": "Service unavailable, or document OCR is not enabled.",
+            "headers": {"Content-Language":{"$ref":"#/components/headers/ContentLanguage"},"Vary":{"$ref":"#/components/headers/VaryLanguage"}},
             "content": {"application/problem+json":{
               "schema":{"$ref":"#/components/schemas/Problem"},
               "examples":{
@@ -598,7 +612,7 @@
       }
     },
     "/api/documents/{id}": {
-      "parameters": [{"$ref":"#/components/parameters/DocumentId"}],
+      "parameters": [{"$ref":"#/components/parameters/AcceptLanguage"},{"$ref":"#/components/parameters/DocumentId"}],
       "get": {
         "operationId": "getDocumentStatus",
         "summary": "Read an existing document's processing state",
@@ -638,7 +652,7 @@
       }
     },
     "/api/documents/{id}/result": {
-      "parameters": [{"$ref":"#/components/parameters/DocumentId"}],
+      "parameters": [{"$ref":"#/components/parameters/AcceptLanguage"},{"$ref":"#/components/parameters/DocumentId"}],
       "get": {
         "operationId": "getDocumentResult",
         "summary": "Read persisted evidence without scheduling work",
@@ -735,6 +749,7 @@
           "404": {"$ref":"#/components/responses/NotFound"},
           "409": {
             "description": "Document exists but has no result. Pending is temporary; Failed is terminal.",
+            "headers": {"Content-Language":{"$ref":"#/components/headers/ContentLanguage"},"Vary":{"$ref":"#/components/headers/VaryLanguage"}},
             "content": {
               "application/problem+json": {
                 "schema": {"$ref":"#/components/schemas/Problem"},
@@ -758,7 +773,7 @@
       }
     },
     "/api/documents/{id}/index-status": {
-      "parameters": [{"$ref":"#/components/parameters/DocumentId"}],
+      "parameters": [{"$ref":"#/components/parameters/AcceptLanguage"},{"$ref":"#/components/parameters/DocumentId"}],
       "get": {
         "operationId": "getDocumentIndexStatus",
         "summary": "Look up the independent semantic indexing stage",
@@ -837,6 +852,7 @@
       }
     },
     "/api/search": {
+      "parameters": [{"$ref":"#/components/parameters/AcceptLanguage"}],
       "post": {
         "operationId": "searchDocumentText",
         "summary": "Search completed OCR indexes for page excerpts",
@@ -878,6 +894,7 @@
           },
           "400": {
             "description": "Malformed JSON or invalid query, result limit or receipt scope.",
+            "headers": {"Content-Language":{"$ref":"#/components/headers/ContentLanguage"},"Vary":{"$ref":"#/components/headers/VaryLanguage"}},
             "content": {
               "application/problem+json": {
                 "schema": {"$ref":"#/components/schemas/Problem"},
@@ -895,6 +912,7 @@
           },
           "413": {
             "description": "Search JSON exceeds 16 KiB.",
+            "headers": {"Content-Language":{"$ref":"#/components/headers/ContentLanguage"},"Vary":{"$ref":"#/components/headers/VaryLanguage"}},
             "content": {
               "application/problem+json": {
                 "schema": {"$ref":"#/components/schemas/Problem"},
@@ -908,6 +926,7 @@
           },
           "415": {
             "description": "Request content type is not JSON.",
+            "headers": {"Content-Language":{"$ref":"#/components/headers/ContentLanguage"},"Vary":{"$ref":"#/components/headers/VaryLanguage"}},
             "content": {
               "application/problem+json": {
                 "schema": {"$ref":"#/components/schemas/Problem"},
@@ -925,6 +944,7 @@
           },
           "502": {
             "description": "SPUR rejected the request or returned an invalid vector response.",
+            "headers": {"Content-Language":{"$ref":"#/components/headers/ContentLanguage"},"Vary":{"$ref":"#/components/headers/VaryLanguage"}},
             "content": {
               "application/problem+json": {
                 "schema": {"$ref":"#/components/schemas/Problem"},
@@ -949,6 +969,7 @@
           },
           "503": {
             "description": "The provider or persistence is unavailable, or embeddings are not enabled.",
+            "headers": {"Content-Language":{"$ref":"#/components/headers/ContentLanguage"},"Vary":{"$ref":"#/components/headers/VaryLanguage"}},
             "content": {
               "application/problem+json": {
                 "schema": {"$ref":"#/components/schemas/Problem"},
@@ -976,6 +997,7 @@
           },
           "504": {
             "description": "The embedding provider timed out.",
+            "headers": {"Content-Language":{"$ref":"#/components/headers/ContentLanguage"},"Vary":{"$ref":"#/components/headers/VaryLanguage"}},
             "content": {
               "application/problem+json": {
                 "schema": {"$ref":"#/components/schemas/Problem"},
@@ -995,6 +1017,7 @@
       }
     },
     "/api/search/stats": {
+      "parameters": [{"$ref":"#/components/parameters/AcceptLanguage"}],
       "get": {
         "operationId": "getSearchStats",
         "summary": "Read compatible index counts without contacting SPUR",
@@ -1041,7 +1064,12 @@
         "name": "origin_vault_session"
       }
     },
+    "headers": {
+      "ContentLanguage": {"description":"Language of this public problem title.","schema":{"type":"string","enum":["en","es","fr"]}},
+      "VaryLanguage": {"description":"The problem representation varies by Accept-Language.","schema":{"type":"string","example":"Accept-Language"}}
+    },
     "parameters": {
+      "AcceptLanguage": {"name":"Accept-Language","in":"header","required":false,"description":"Preferred languages for public problem titles, with optional quality weights. English is the default; regional tags use a supported base language.","schema":{"type":"string","example":"fr-CA, en;q=0.5"}},
       "DocumentId": {"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}},
       "WorkspaceRequest": {
         "in": "header",
@@ -1348,12 +1376,13 @@
           "code": {"type":"string","minLength":1},
           "title": {"type":"string","minLength":1}
         },
-        "description": "Safe Problem Details payload. Branch on HTTP status and code, never on title. Unknown codes must fall back to a generic message."
+        "description": "Safe Problem Details payload. The title is localized by Accept-Language; the code and status are language-independent. Branch on HTTP status and code, never on title. Unknown codes must fall back to a generic message."
       }
     },
     "responses": {
       "AuthenticationRequired": {
-        "description": "A current workspace session is required.",
+        "description": "Sign in to access the workspace.",
+        "headers": {"Content-Language":{"$ref":"#/components/headers/ContentLanguage"},"Vary":{"$ref":"#/components/headers/VaryLanguage"}},
         "content": {
           "application/problem+json": {
             "schema": {
@@ -1364,7 +1393,7 @@
                 "value": {
                   "status": 401,
                   "code": "authentication_required",
-                  "title": "A current workspace session is required."
+                  "title": "Sign in to access the workspace."
                 }
               }
             }
@@ -1373,6 +1402,7 @@
       },
       "InvalidCredentials": {
         "description": "Invalid username or password.",
+        "headers": {"Content-Language":{"$ref":"#/components/headers/ContentLanguage"},"Vary":{"$ref":"#/components/headers/VaryLanguage"}},
         "content": {
           "application/problem+json": {
             "schema": {
@@ -1392,6 +1422,7 @@
       },
       "AccessDenied": {
         "description": "The account lacks permission or a required workspace request header was missing.",
+        "headers": {"Content-Language":{"$ref":"#/components/headers/ContentLanguage"},"Vary":{"$ref":"#/components/headers/VaryLanguage"}},
         "content": {
           "application/problem+json": {
             "schema": {
@@ -1411,6 +1442,7 @@
       },
       "AccountInput": {
         "description": "Invalid account request.",
+        "headers": {"Content-Language":{"$ref":"#/components/headers/ContentLanguage"},"Vary":{"$ref":"#/components/headers/VaryLanguage"}},
         "content": {
           "application/problem+json": {
             "schema": {
@@ -1430,6 +1462,7 @@
       },
       "AccountConflict": {
         "description": "The request conflicts with an account or administrator safeguard.",
+        "headers": {"Content-Language":{"$ref":"#/components/headers/ContentLanguage"},"Vary":{"$ref":"#/components/headers/VaryLanguage"}},
         "content": {
           "application/problem+json": {
             "schema": {
@@ -1449,6 +1482,7 @@
       },
       "AccountMissing": {
         "description": "The user does not exist.",
+        "headers": {"Content-Language":{"$ref":"#/components/headers/ContentLanguage"},"Vary":{"$ref":"#/components/headers/VaryLanguage"}},
         "content": {
           "application/problem+json": {
             "schema": {
@@ -1468,6 +1502,7 @@
       },
       "LoginLimited": {
         "description": "Too many sign-in attempts.",
+        "headers": {"Content-Language":{"$ref":"#/components/headers/ContentLanguage"},"Vary":{"$ref":"#/components/headers/VaryLanguage"}},
         "content": {
           "application/problem+json": {
             "schema": {
@@ -1487,6 +1522,7 @@
       },
       "InvalidRequest": {
         "description": "Malformed request, missing/invalid key, or missing, empty or multiple files.",
+        "headers": {"Content-Language":{"$ref":"#/components/headers/ContentLanguage"},"Vary":{"$ref":"#/components/headers/VaryLanguage"}},
         "content": {
           "application/problem+json": {
             "schema": {"$ref":"#/components/schemas/Problem"},
@@ -1504,6 +1540,7 @@
       },
       "NotFound": {
         "description": "Document does not exist.",
+        "headers": {"Content-Language":{"$ref":"#/components/headers/ContentLanguage"},"Vary":{"$ref":"#/components/headers/VaryLanguage"}},
         "content": {
           "application/problem+json": {
             "schema": {"$ref":"#/components/schemas/Problem"},
@@ -1515,6 +1552,7 @@
       },
       "Unavailable": {
         "description": "Temporary service or persistence outage. Back off; when retrying an upload keep the same key and bytes.",
+        "headers": {"Content-Language":{"$ref":"#/components/headers/ContentLanguage"},"Vary":{"$ref":"#/components/headers/VaryLanguage"}},
         "content": {
           "application/problem+json": {
             "schema": {"$ref":"#/components/schemas/Problem"},
@@ -1532,6 +1570,7 @@
       },
       "InvalidId": {
         "description": "The document ID is not a UUID.",
+        "headers": {"Content-Language":{"$ref":"#/components/headers/ContentLanguage"},"Vary":{"$ref":"#/components/headers/VaryLanguage"}},
         "content": {
           "application/problem+json": {
             "schema": {"$ref":"#/components/schemas/Problem"},

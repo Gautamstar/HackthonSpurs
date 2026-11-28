@@ -1,3 +1,5 @@
+import { decimal } from "../i18n/number";
+import { t as msg } from "../i18n/messages";
 import { useState } from "react";
 import { contextFor, draftText, ITEMS, loadDraft, saveDraft, statusOf, type Entry, type ItemKey } from "../data/certification";
 import { logActivity } from "../data/settings";
@@ -19,14 +21,15 @@ export function CertificationDraft({ product, manufacturer, canEdit, onOpenSuppl
   const ready = ITEMS.filter((i) => statusOf(i.key, draft[i.key], ctx) === "ready").length;
   const unproven = ctx.unproven.pct;
   const source: Partial<Record<ItemKey, string>> = {
-    producer: "passport manufacturer",
-    importer: "customer on the product record. Check they are the importer of record",
-    goods: "product record",
+    producer: msg("certificationDraft.passportManufacturer"),
+    importer: msg("certificationDraft.customerOnTheProductRecordCheckThey"),
+    goods: msg("certificationDraft.productRecord"),
   };
 
   const change = (key: ItemKey, entry: Entry) => {
-    const label = ITEMS.find((i) => i.key === key)?.label ?? key;
-    if (entry.confirmed && !draft[key].confirmed) logActivity("Confirmed certification item", `${label} for ${product.productId}`);
+    const item = ITEMS.find((i) => i.key === key);
+    const label = item ? msg(item.label) : key;
+    if (entry.confirmed && !draft[key].confirmed) logActivity(msg("certificationDraft.confirmedCertificationItem"), msg("certificationDraft.for1", label, product.productId));
     const next = { ...draft, [key]: entry };
     setDraft(next);
     saveDraft(product.productId, next);
@@ -38,31 +41,30 @@ export function CertificationDraft({ product, manufacturer, canEdit, onOpenSuppl
     a.download = `${product.productId}-certification-draft.txt`;
     a.click();
     URL.revokeObjectURL(a.href);
-    logActivity("Exported certification draft", product.productId);
+    logActivity(msg("certificationDraft.exportedCertificationDraft"), product.productId);
   };
 
   return (
     <div className="cert">
       <div className="cert__bar">
-        <p className="cert__count" role="status"><strong>{ready} of {ITEMS.length}</strong> items filled</p>
+        <p className="cert__count" role="status"><strong>{ready} {msg("certificationDraft.of")} {ITEMS.length}</strong> {msg("certificationDraft.itemsFilled")}</p>
         {canEdit ? (
           <button type="button" className="btn btn--primary" disabled={ready < ITEMS.length} onClick={download}>
-            Export draft
+            {msg("certificationDraft.exportDraft")}
           </button>
-        ) : <span className="muted small">Only administrators can edit or export.</span>}
+        ) : <span className="muted small">{msg("certificationDraft.onlyAdministratorsCanEditOrExport")}</span>}
       </div>
-      <progress className="cert__progress" max={ITEMS.length} value={ready} aria-label="Items filled" />
+      <progress className="cert__progress" max={ITEMS.length} value={ready} aria-label={msg("certificationDraft.itemsFilledLabel")} />
 
       {unproven > 0.05 || product.findings.length ? (
         <div className="notice cert__warning">
           <p>
-            A filled form does not mean the product qualifies. {unproven.toFixed(1)}% of material cost has no proof of
-            CUSMA origin, and {product.findings.length} {product.findings.length === 1 ? "finding is" : "findings are"} open.
+            {msg("certificationDraft.aFilledFormDoesNotMeanThe")} {decimal(unproven, 1)}{msg("certificationDraft.ofMaterialCostHasNoProofOf")} {product.findings.length} {product.findings.length === 1 ? msg("certificationDraft.findingIs") : msg("certificationDraft.findingsAre")} {msg("certificationDraft.open")}
           </p>
-          <button type="button" className="btn btn--sm" onClick={onOpenSuppliers}>See supplier declarations</button>
+          <button type="button" className="btn btn--sm" onClick={onOpenSuppliers}>{msg("certificationDraft.seeSupplierDeclarations")}</button>
         </div>
       ) : (
-        <p className="notice">A filled form does not mean the product qualifies.</p>
+        <p className="notice">{msg("certificationDraft.aFilledFormDoesNotMeanThe")}</p>
       )}
 
       <ol className="cert__list">
@@ -73,8 +75,7 @@ export function CertificationDraft({ product, manufacturer, canEdit, onOpenSuppl
         ))}
       </ol>
       <p className="muted small">
-        The certifying statement, signature and date are added to the exported draft by the person certifying. Keep
-        records for at least five years.
+        {msg("certificationDraft.theCertifyingStatementSignatureAndDateAre")}
       </p>
     </div>
   );

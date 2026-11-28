@@ -1,3 +1,4 @@
+import { isLanguage, useLanguage, type Language } from "./i18n/locale";
 import { useEffect, useState } from "react";
 import { allNav, type RouteId } from "./components/nav";
 import { sampleData } from "./data/sample";
@@ -6,7 +7,7 @@ import { PublicPassport } from "./pages/PublicPassport";
 import { WorkspaceGate, type WorkspaceRoute } from "./WorkspaceGate";
 
 type Route = WorkspaceRoute
-  | { kind: "public-passport"; productId: string; share: number[]; lots: boolean };
+  | { kind: "public-passport"; productId: string; share: number[]; lots: boolean; language?: Language };
 
 /** Resolve workspace, receipt, page, or demo passport from the browser hash.
  * @param hash - Current browser hash including optional query parameters.
@@ -26,7 +27,8 @@ function parseHash(hash: string, startPage: RouteId): Route {
       .map(Number)
       .filter(Number.isInteger);
     try {
-      return { kind: "public-passport", productId: decodeURIComponent(parts[1]), share, lots: q.get("lots") !== "0" };
+      const language = q.get("lang");
+      return { kind: "public-passport", language: isLanguage(language) ? language : undefined, productId: decodeURIComponent(parts[1]), share, lots: q.get("lots") !== "0" };
     } catch {
       return { kind: "app", id: startPage, documentId: "" };
     }
@@ -56,12 +58,13 @@ function useRoute(startPage: RouteId) {
 
 /** Render the active workspace or isolated public demo passport. */
 export default function App() {
+  useLanguage();
   const { startPage } = useSettings();
   const route = useRoute(startPage);
   useApplyAppearance();
 
   if (route.kind === "public-passport") {
-    return <PublicPassport passport={sampleData.passport} productId={route.productId} share={route.share} lots={route.lots} />;
+    return <PublicPassport language={route.language} passport={sampleData.passport} productId={route.productId} share={route.share} lots={route.lots} />;
   }
   return <WorkspaceGate route={route} />;
 }

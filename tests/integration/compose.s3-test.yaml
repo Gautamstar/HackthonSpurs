@@ -1,0 +1,10 @@
+services:
+  original-mirror:
+    environment:
+      DOTNET_ENVIRONMENT: Testing
+    restart: "no"
+  s3-test:
+    image: motoserver/moto:5.1.11
+    environment:
+      MOTO_S3_ALLOW_CROSSACCOUNT_ACCESS: "false"
+    # Test emulator is not published on the host and never contacts AWS.

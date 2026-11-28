@@ -1,4 +1,6 @@
 import { removeDocument, type UploadRecord } from "../data/intake/store";
+import { word } from "../data/intake/words";
+import { t as msg } from "../i18n/messages";
 import type { ReviewItem } from "../data/types";
 
 /** Wrap the supplied filename after common separators without changing the name. */
@@ -30,8 +32,8 @@ interface Props {
 /** List the documents in the queue, followed by uploads that have nothing to review yet. */
 export function ReviewDocList({ items, unread, selectedId, pendingIn, onSelect, canRemove }: Props) {
   return (
-    <nav className="rq__list" aria-label="Documents waiting for review">
-      <h2 className="rq__colhead">Documents</h2>
+    <nav className="rq__list" aria-label={msg("reviewQueue.documentsWaitingForReview")}>
+      <h2 className="rq__colhead">{msg("documents.documents")}</h2>
       <ul>
         {items.map((it) => {
           const pending = pendingIn(it);
@@ -43,15 +45,15 @@ export function ReviewDocList({ items, unread, selectedId, pendingIn, onSelect, 
                   <FileName name={it.file} />
                 </span>
                 <span className="doc-btn__meta">
-                  {it.documentId ? "Upload. " : ""}{it.docType}, {it.supplier}
+                  {it.documentId ? `${msg("intake.upload")} ${word(it.docType)}, ${word(it.supplier)}` : `${it.docType}, ${it.supplier}`}
                   {it.language === "fr" ? (
-                    <span className="lang" title="French source">
-                      FR
+                    <span className="lang" title={msg("reviewQueue.frenchSource")}>
+                      {msg("reviewQueue.fR")}
                     </span>
                   ) : null}
                 </span>
                 <span className={`doc-btn__count${pending ? "" : " doc-btn__count--done"}`}>
-                  {pending ? `${pending} to review` : it.fields.length ? "Done" : "No values found"}
+                  {pending ? msg("reviewQueue.toReview", pending) : msg(it.fields.length ? "reviewQueue.done" : "intake.noValues")}
                 </span>
               </button>
             </li>
@@ -59,15 +61,15 @@ export function ReviewDocList({ items, unread, selectedId, pendingIn, onSelect, 
         })}
       </ul>
       {unread.length ? (
-        <ul className="rq__unread" aria-label="Uploads without values yet">
+        <ul className="rq__unread" aria-label={msg("intake.uploadsWithoutValues")}>
           {unread.map((u) => (
             <li key={u.id}>
               <a href={`#/documents/${u.id}`} className="mono"><FileName name={u.name} /></a>
               <span className="muted small">{u.message}</span>
               {canRemove ? (
                 <button type="button" className="btn btn--sm btn--ghost" onClick={() => removeDocument(u.id)}
-                  aria-label={`Remove ${u.name} from the queue`}>
-                  Remove
+                  aria-label={msg("intake.removeNamed", u.name)}>
+                  {msg("intake.remove")}
                 </button>
               ) : null}
             </li>

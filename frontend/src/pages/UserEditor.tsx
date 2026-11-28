@@ -1,3 +1,5 @@
+import { useNotice } from "../i18n/useNotice";
+import { t as msg } from "../i18n/messages";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import {
   accountLimits, createUser, updateUser, type UpdateUser, type WorkspaceRole, type WorkspaceUser,
@@ -15,10 +17,10 @@ interface UserEditorProps {
 /** Create an active account or edit the supplied account without including unchanged fields in an update. */
 export function UserEditor({ account, self, onSaved, onCancel }: UserEditorProps) {
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useNotice();
   const mounted = useRef(false);
   const roleId = useId();
-  const title = account ? "Edit user" : "Create user";
+  const title = account ? msg("userEditor.editUser") : msg("userEditor.createUser");
   useEffect(() => {
     mounted.current = true;
     return () => { mounted.current = false; };
@@ -33,7 +35,7 @@ export function UserEditor({ account, self, onSaved, onCancel }: UserEditorProps
     const displayName = String(fields.get("displayName")).trim();
     const role = (self ? account?.role : fields.get("role")) as WorkspaceRole;
     const password = String(fields.get("password"));
-    setError("");
+    setError(null);
     setBusy(true);
     try {
       let updated: WorkspaceUser;
@@ -46,7 +48,7 @@ export function UserEditor({ account, self, onSaved, onCancel }: UserEditorProps
           ...(password ? { password } : {}),
         };
         if (Object.keys(changes).length === 0) {
-          setError("No changes to save.");
+          setError(() => msg("userEditor.noChangesToSave"));
           return;
         }
         updated = await updateUser(account.id, changes);
@@ -58,8 +60,8 @@ export function UserEditor({ account, self, onSaved, onCancel }: UserEditorProps
         onSaved(updated, !!account && !!password);
       }
     } catch (reason) {
-      if (mounted.current) setError(reason instanceof ApiError
-        ? describeProblem(reason.problem.code) : "Changes could not be confirmed. Check the user list before trying again.");
+      if (mounted.current) setError(() => reason instanceof ApiError
+        ? describeProblem(reason.problem.code) : msg("userEditor.changesCouldNotBeConfirmedCheckThe"));
     } finally {
       const input = form.elements.namedItem("password");
       if (input instanceof HTMLInputElement) input.value = "";
@@ -72,37 +74,37 @@ export function UserEditor({ account, self, onSaved, onCancel }: UserEditorProps
       <h2>{title}{account ? `: ${account.username}` : ""}</h2>
       <form className="account-form" aria-label={title} onSubmit={submit}>
         {!account && <>
-          <label>Username
+          <label>{msg("signIn.username")}
             <input name="username" autoComplete="off" maxLength={accountLimits.username} required disabled={busy}
               pattern="[A-Za-z0-9][A-Za-z0-9._\-]{2,63}" aria-describedby="new-user-username-hint" />
           </label>
-          <p id="new-user-username-hint" className="muted small">3–64 letters, numbers, dots, underscores or hyphens; start with a letter or number.</p>
+          <p id="new-user-username-hint" className="muted small">{msg("userEditor.364LettersNumbersDotsUnderscoresOr")}</p>
         </>}
-        <label>Display name
+        <label>{msg("userEditor.displayName")}
           <input name="displayName" defaultValue={account?.displayName} autoComplete="off"
             maxLength={accountLimits.displayName} required disabled={busy} />
         </label>
         <div className="account-form__field">
-          <label htmlFor={roleId}>Role</label>
+          <label htmlFor={roleId}>{msg("userEditor.role")}</label>
           <select id={roleId} name="role" defaultValue={account?.role ?? "reader"} disabled={self || busy}>
-            <option value="reader">Reader</option>
-            <option value="admin">Administrator</option>
+            <option value="reader">{msg("userEditor.reader")}</option>
+            <option value="admin">{msg("userEditor.administrator")}</option>
           </select>
         </div>
         {account && <label className="account-form__check">
-          <input name="active" type="checkbox" defaultChecked={account.active} disabled={self || busy} /> Active
+          <input name="active" type="checkbox" defaultChecked={account.active} disabled={self || busy} /> {msg("buyerAccess.active")}
         </label>}
-        <label>{account ? "New password" : "Password"}
+        <label>{account ? msg("userEditor.newPassword") : msg("signIn.password")}
           <input name="password" type="password" autoComplete="new-password" minLength={accountLimits.minPassword}
             maxLength={accountLimits.password} required={!account} disabled={busy} aria-describedby="workspace-password-hint" />
         </label>
-        <p id="workspace-password-hint" className="muted small">12–128 characters.{account ? " Leave blank to keep the current password." : ""}</p>
-        {self && <p className="muted small">You cannot deactivate yourself or change your role. Resetting your password signs you out.</p>}
+        <p id="workspace-password-hint" className="muted small">{msg("userEditor.12128Characters")}{account ? msg("userEditor.leaveBlankToKeepTheCurrentPassword") : ""}</p>
+        {self && <p className="muted small">{msg("userEditor.youCannotDeactivateYourselfOrChangeYour")}</p>}
         <div className="account-form__actions">
           <button type="submit" className="btn btn--primary" disabled={busy}>
-            {busy ? "Saving…" : account ? "Save changes" : "Create user"}
+            {busy ? msg("userEditor.saving") : account ? msg("userEditor.saveChanges") : msg("userEditor.createUser")}
           </button>
-          {onCancel && <button type="button" className="btn" disabled={busy} onClick={onCancel}>Cancel</button>}
+          {onCancel && <button type="button" className="btn" disabled={busy} onClick={onCancel}>{msg("reviewField.cancel")}</button>}
         </div>
         {error && <p role="alert">{error}</p>}
       </form>

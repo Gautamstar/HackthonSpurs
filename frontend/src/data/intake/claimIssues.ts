@@ -1,3 +1,4 @@
+import { t as msg } from "../../i18n/messages";
 import { bucketOf } from "../evidence";
 import type { BomLine, ReviewItem } from "../types";
 import { endDate, sourceOf, valuesOf, type Value } from "./accept";
@@ -39,12 +40,12 @@ function isoIssue(c: IssueContext, claims: Claim[]): Issue {
   const sources = [...claims.map((x) => sourceOf(x.item, x.claim.field)), ...expired.map((x) => sourceOf(x.item, x.end.field))];
   return issue(documents, sources, {
     topic: "Claim", severity: "high",
-    title: `ISO 9001 claim by ${company} is not supported`,
+    title: msg("intake.isoUnsupported", company),
     body: (expired.length
-      ? `The certificate uploaded for this company expired ${expired[0].end.value}.`
-      : "No uploaded ISO 9001 certificate for this company has an approved end date that is still current.")
+      ? msg("intake.isoCertificateExpired", expired[0].end.value)
+      : msg("intake.isoNoCurrent"))
       + unchecked(claims.every((x) => x.claim.accepted)),
-    nextStep: "Upload a current certificate, or withdraw the claim.",
+    nextStep: msg("intake.uploadOrWithdraw"),
   });
 }
 
@@ -61,11 +62,11 @@ function regionIssue(c: IssueContext, claims: Claim[], unproven: BomLine[]): Iss
     [...claims.map((x) => sourceOf(x.item, x.claim.field)), ...against.map((a) => sourceOf(a.item, a.v.field)), ...lines.map((l) => l.source)],
     {
       topic: "Claim", severity: contradicted ? "high" : "medium",
-      title: contradicted ? "Regional supply claim conflicts with the documents" : "Regional supply claim is not demonstrated",
+      title: msg(contradicted ? "intake.regionConflicts" : "intake.regionUnproven"),
       body: (contradicted
-        ? `Documents state origin in ${countries.join(", ")}.`
-        : `${unproven.length} BOM lines have no proof of CUSMA origin.`) + unchecked(claims.every((x) => x.claim.accepted)),
-      nextStep: "Correct the claim, or collect evidence for every material.",
+        ? msg("intake.documentsStateOrigin", countries.join(", "))
+        : msg("intake.linesWithoutProof", unproven.length)) + unchecked(claims.every((x) => x.claim.accepted)),
+      nextStep: msg("intake.correctClaim"),
     });
 }
 

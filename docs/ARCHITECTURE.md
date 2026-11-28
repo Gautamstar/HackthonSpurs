@@ -62,6 +62,8 @@ Acceptance is not proof that the file is safe or fully readable. The reader must
 
 PostgreSQL enforces uniqueness across API instances and enables short claim transactions without holding a lock throughout OCR. SQLite would require processes to coordinate a shared database file; an in-memory queue would lose work on restart; a broker would not remove the need to coordinate durable acceptance. Revisit if routing or measured latency warrants it. [PostgreSQL locking clauses and queue-like tables](https://www.postgresql.org/docs/18/sql-select.html#SQL-FOR-UPDATE-SHARE).
 
+**Optional original replica.** The [private S3 mirror](private-s3-mirror.md) adds an independent delivery worker, not a replacement for the originals volume. The API enqueues copies transactionally; OCR does not read S3. Only this worker uses the AWS S3 SDK for signed, checksum-protected writes.
+
 ## 4. Projects and dependencies
 
 The backend solution is [HackthonSpurs.slnx](../backend/HackthonSpurs.slnx). Project and folder names match. Folders group code by responsibility **inside** a project; a separate project is warranted here by a deployment boundary, a shared dependency or native process isolation. The solution groups projects on disk and in Solution Explorer: **Core** (Domain, Application), **Hosts** (API, Worker), **Adapters** (Persistence), **OCR** (the SPUR reader and bilevel helper), **Testing** (the synthetic fixture reader and test harnesses) and **Shared** (Resources). The six directories under `backend/` mirror these solution groups. Test harnesses remain under the repository-level `tests/` and appear under Testing in the solution. `Infrastructure/PostgresVector/` contains Docker assets, not a .NET project. Runtime services and assembly identities are unchanged.

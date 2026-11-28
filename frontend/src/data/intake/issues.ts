@@ -1,9 +1,11 @@
+import { t as msg } from "../../i18n/messages";
 import { bucketOf } from "../evidence";
 import type { Finding, ProductEvidence, ReviewItem, SourceRef } from "../types";
 import { endDate, inForce, NEEDS_END_DATE, sourceOf, valuesOf, type Decisions } from "./accept";
-import { SOON_DAYS, SUBJECT } from "./certificates";
+import { SOON_DAYS, subjectOf } from "./certificates";
 import { claimIssues } from "./claimIssues";
 import { findCountry, normalizeOrigin } from "./text";
+import { word } from "./words";
 
 export interface Issue extends Omit<Finding, "code"> {
   /** Uploads the issue comes from, so the review queue can show it beside them. */
@@ -27,7 +29,7 @@ export const outsideRegion = (country: string) => {
 };
 
 /** Note added while nobody has checked the values an issue rests on. */
-export const unchecked = (accepted: boolean) => (accepted ? "" : " Read by a text rule and not yet reviewed.");
+export const unchecked = (accepted: boolean) => (accepted ? "" : ` ${msg("intake.unchecked")}`);
 
 export function issue(documents: ReviewItem[], sources: SourceRef[], rest: Omit<Finding, "code" | "sources">): Issue {
   return { ...rest, sources, documents: documents.map((d) => d.id) };
@@ -41,13 +43,13 @@ function expiryIssues(c: IssueContext): Issue[] {
     const end = endDate(item, c.decisions, c.secondReviewer);
     if (!end || end.value > limit) return [];
     const expired = end.value < c.today;
-    const what = SUBJECT[item.docType] ?? item.docType;
+    const what = subjectOf(item.docType);
     return [issue([item], [sourceOf(item, end.field)], {
       topic: "Expiry", due: end.value,
       severity: expired ? "high" : "medium",
-      title: `${what} ${expired ? "expired" : "expires"} ${end.value}`,
-      body: `${item.supplier}, ${item.file}.${unchecked(end.accepted)}`,
-      nextStep: expired ? "Request the renewed certificate and stop relying on this one." : "Request the renewal before it lapses.",
+      title: msg(expired ? "intake.titleExpired" : "intake.titleExpires", what, end.value),
+      body: `${word(item.supplier)}, ${item.file}.${unchecked(end.accepted)}`,
+      nextStep: msg(expired ? "intake.replaceCertificate" : "intake.renewBeforeLapse"),
     })];
   });
 }
@@ -70,15 +72,15 @@ function gapIssues(c: IssueContext): Issue[] {
       const source = lead ? sourceOf(item, lead) : { file: item.file, where: "p.1", documentId: item.documentId };
       found.push(issue([item], [source], {
         topic: "Expiry", severity: "medium",
-        title: `${item.docType} has no ${end ? "approved" : "readable"} end date`,
-        body: `${item.supplier}, ${item.file}.${blocks ? " Its origin statement is not applied to the bill of materials." : ""}`,
-        nextStep: end ? "Check the end date against the source and approve it." : "Check the original for a validity period.",
+        title: msg(end ? "intake.noApprovedEnd" : "intake.noReadableEnd", word(item.docType)),
+        body: `${word(item.supplier)}, ${item.file}.${blocks ? ` ${msg("intake.originNotApplied")}` : ""}`,
+        nextStep: msg(end ? "intake.approveEndDate" : "intake.findValidity"),
       }));
     }
     for (const w of item.warnings ?? []) {
       found.push(issue([item], [{ file: item.file, where: w.where, documentId: item.documentId }], {
-        topic: "Reading", severity: "medium", title: `Part of ${item.file} could not be read`,
-        body: w.message, nextStep: "Check the original page by hand.",
+        topic: "Reading", severity: "medium", title: msg("intake.partUnread", item.file),
+        body: w.message, nextStep: msg("intake.checkPage"),
       }));
     }
     return found;
@@ -98,24 +100,24 @@ function originIssues(c: IssueContext): Issue[] {
       const parts = [...new Set(unknown.flatMap((v) => v.field.part ?? []))];
       found.push(issue([item], gaps.map((v) => sourceOf(item, v.field)), {
         topic: "Origin", severity: "high",
-        title: `Origin unknown${parts.length ? ` for ${parts.join(", ")}` : ""}`,
-        body: `${item.supplier} does not establish where the goods come from (${item.file}).${unchecked(gaps.every((v) => v.accepted))}`,
-        nextStep: "Request an origin declaration naming the manufacturer.",
+        title: parts.length ? msg("intake.originUnknownFor", parts.join(", ")) : msg("intake.originUnknown"),
+        body: `${msg("intake.originNotEstablished", word(item.supplier), item.file)}${unchecked(gaps.every((v) => v.accepted))}`,
+        nextStep: msg("intake.requestDeclaration"),
       }));
     }
     for (const v of origins.filter((o) => !normalizeOrigin(o.value))) {
       found.push(issue([item], [sourceOf(item, v.field)], {
-        topic: "Origin", severity: "medium", title: `Origin "${v.value}" is not a recognised country`,
-        body: `It is not applied to the bill of materials (${item.file}).`,
-        nextStep: "Correct it to a country name, or to Unknown.",
+        topic: "Origin", severity: "medium", title: msg("intake.unrecognisedCountry", v.value),
+        body: msg("intake.notApplied", item.file),
+        nextStep: msg("intake.correctCountry"),
       }));
     }
     for (const v of outside) {
       found.push(issue([item], [sourceOf(item, v.field)], {
         topic: "Origin", severity: "medium",
-        title: /melt|cast/i.test(v.field.label) ? `Metal melted or cast in ${v.value}` : `Mill certificate states ${v.value}`,
-        body: `Outside Canada, the United States and Mexico (${item.file}).${unchecked(v.accepted)}`,
-        nextStep: "Check which lots went into the product before relying on a regional origin.",
+        title: msg(/melt|cast/i.test(v.field.label) ? "intake.metalCastIn" : "intake.millStates", v.value),
+        body: `${msg("intake.outsideRegion", item.file)}${unchecked(v.accepted)}`,
+        nextStep: msg("intake.checkLots"),
       }));
     }
     return found;
