@@ -1,0 +1,31 @@
+# Opt-in only. Apply to the same project/volumes as the base or full stack.
+services:
+  api:
+    environment:
+      OriginalMirror__Enqueue: "true"
+  original-mirror:
+    build:
+      context: .
+      dockerfile: backend/Hosts/HackthonSpurs.Worker/Dockerfile
+      target: fixture
+    environment:
+      OriginalMirror__Worker: "true"
+      OriginalMirror__Endpoint: ${S3_MIRROR_ENDPOINT:?Set an authorized HTTPS S3 endpoint}
+      OriginalMirror__Bucket: ${S3_MIRROR_BUCKET:?Set the dedicated private bucket}
+      OriginalMirror__Region: ${S3_MIRROR_REGION:?Set the signing region}
+      OriginalMirror__AccessKey: ${S3_MIRROR_ACCESS_KEY_ID:?Set the write-only access key}
+      OriginalMirror__SecretKey: ${S3_MIRROR_SECRET_ACCESS_KEY:?Set the write-only secret}
+      OriginalMirror__SessionToken: ${S3_MIRROR_SESSION_TOKEN:-}
+      Storage__Root: /data/originals
+      ConnectionStrings__Documents: "Host=postgres;Database=documents;Username=documents;Timeout=5;Command Timeout=10"
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set a local database password}
+    volumes:
+      - originals:/data/originals:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      api:
+        condition: service_started
+    read_only: true
+    tmpfs: [/tmp]
+    restart: unless-stopped

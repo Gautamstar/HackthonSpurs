@@ -1,3 +1,4 @@
+import { t as msg, type MessageKey } from "../i18n/messages";
 import { useState } from "react";
 import { resetSettings, updateSettings, useActivityLog, useSettings } from "../data/settings";
 import type { Passport } from "../data/types";
@@ -7,17 +8,17 @@ import "./Settings.css";
 
 type Tab = "review" | "sharing" | "appearance" | "log";
 
-const THRESHOLDS = [
-  { value: 0, label: "Off" },
-  { value: 0.9, label: "90% or higher" },
-  { value: 0.95, label: "95% or higher" },
-  { value: 0.98, label: "98% or higher" },
+const THRESHOLDS: { value: number; label: MessageKey }[] = [
+  { value: 0, label: "settings.off" },
+  { value: 0.9, label: "settings.90OrHigher" },
+  { value: 0.95, label: "settings.95OrHigher" },
+  { value: 0.98, label: "settings.98OrHigher" },
 ];
 
-const DAYS = [
-  { value: 30, label: "30 days" },
-  { value: 90, label: "90 days" },
-  { value: 365, label: "1 year" },
+const DAYS: { value: number; label: MessageKey }[] = [
+  { value: 30, label: "buyerAccess.30Days" },
+  { value: 90, label: "buyerAccess.90Days" },
+  { value: 365, label: "buyerAccess.1Year" },
 ];
 
 export function Row({ label, help, children }: { label: string; help: string; children: React.ReactNode }) {
@@ -41,25 +42,25 @@ export function Settings({ passport, canManage }: { passport: Passport; canManag
   const sharedNow = s.defaultShared ?? shareable.map((f) => f.label);
   const toggleField = (label: string, on: boolean) => {
     const next = on ? [...sharedNow, label] : sharedNow.filter((l) => l !== label);
-    updateSettings({ defaultShared: next }, `${on ? "Shared" : "Stopped sharing"} "${label}" by default`);
+    updateSettings({ defaultShared: next }, msg("settings.1ByDefault", on ? msg("activity.startSharing") : msg("activity.stopSharing"), label));
   };
 
   const allTabs: { id: Tab; label: string; count?: number }[] = [
-    { id: "review", label: "Review rules" },
-    { id: "sharing", label: "Sharing defaults" },
-    { id: "appearance", label: "Appearance" },
-    { id: "log", label: "Activity log", count: log.length },
+    { id: "review", label: msg("settings.reviewRules") },
+    { id: "sharing", label: msg("settings.sharingDefaults") },
+    { id: "appearance", label: msg("settings.appearance") },
+    { id: "log", label: msg("settings.activityLog"), count: log.length },
   ];
   const tabs = allTabs.filter((t) => canManage || t.id === "appearance" || t.id === "log");
 
   return (
     <div className="st">
       <div className="st__head">
-        <h1>Settings</h1>
-        <p className="muted">Changes save as you make them and are recorded in the activity log.</p>
+        <h1>{msg("settings.settings")}</h1>
+        <p className="muted">{msg("settings.changesSaveAsYouMakeThemAnd")}</p>
       </div>
 
-      <div className="st__tabs" role="tablist" aria-label="Settings sections">
+      <div className="st__tabs" role="tablist" aria-label={msg("settings.settingsSections")}>
         {tabs.map((t) => (
           <button
             key={t.id}
@@ -81,37 +82,37 @@ export function Settings({ passport, canManage }: { passport: Passport; canManag
         {tab === "review" ? (
           <>
             <Row
-              label="One-click approve"
-              help="The review queue offers to approve every waiting value the reader was at least this sure of."
+              label={msg("settings.oneClickApprove")}
+              help={msg("settings.theReviewQueueOffersToApproveEvery")}
             >
               <fieldset className="st__radios">
-                <legend className="visually-hidden">One-click approve threshold</legend>
+                <legend className="visually-hidden">{msg("settings.oneClickApproveThreshold")}</legend>
                 {THRESHOLDS.map((t) => (
                   <label key={t.value}>
                     <input
                       type="radio"
                       name="threshold"
                       checked={s.autoApproveAt === t.value}
-                      onChange={() => updateSettings({ autoApproveAt: t.value }, `One-click approve set to ${t.label.toLowerCase()}`)}
+                      onChange={() => updateSettings({ autoApproveAt: t.value }, msg("settings.oneClickApproveSetTo", msg(t.label).toLowerCase()))}
                     />
-                    {t.label}
+                    {msg(t.label)}
                   </label>
                 ))}
               </fieldset>
             </Row>
             <Row
-              label="Second reviewer for corrections"
-              help="A corrected value stays open until a second person checks it, and does not count as reviewed."
+              label={msg("settings.secondReviewerForCorrections")}
+              help={msg("settings.aCorrectedValueStaysOpenUntilA")}
             >
               <label className="st__check">
                 <input
                   type="checkbox"
                   checked={s.secondReviewer}
                   onChange={(e) =>
-                    updateSettings({ secondReviewer: e.target.checked }, `Second reviewer for corrections turned ${e.target.checked ? "on" : "off"}`)
+                    updateSettings({ secondReviewer: e.target.checked }, msg("settings.secondReviewerForCorrectionsTurned", e.target.checked ? msg("activity.enabled") : msg("activity.disabled")))
                   }
                 />
-                Require a second reviewer
+                {msg("settings.requireASecondReviewer")}
               </label>
             </Row>
           </>
@@ -120,8 +121,8 @@ export function Settings({ passport, canManage }: { passport: Passport; canManag
         ) : tab === "sharing" ? (
           <>
             <Row
-              label="Fields shared by default"
-              help="Switched on when you open a passport. Fields that need correction or are still waiting for review are never shared."
+              label={msg("settings.fieldsSharedByDefault")}
+              help={msg("settings.switchedOnWhenYouOpenAPassport")}
             >
               <div className="st__checks">
                 {shareable.map((f) => (
@@ -132,28 +133,28 @@ export function Settings({ passport, canManage }: { passport: Passport; canManag
                 ))}
               </div>
             </Row>
-            <Row label="Lot allocation" help="Show buyers which heats and lots went into the shipment.">
+            <Row label={msg("settings.lotAllocation")} help={msg("settings.showBuyersWhichHeatsAndLotsWent")}>
               <label className="st__check">
                 <input
                   type="checkbox"
                   checked={s.defaultShowLots}
-                  onChange={(e) => updateSettings({ defaultShowLots: e.target.checked }, `Lot allocation ${e.target.checked ? "shared" : "hidden"} by default`)}
+                  onChange={(e) => updateSettings({ defaultShowLots: e.target.checked }, msg("settings.lotAllocationByDefault", e.target.checked ? msg("activity.shared") : msg("activity.hidden")))}
                 />
-                Share lot allocation
+                {msg("settings.shareLotAllocation")}
               </label>
             </Row>
-            <Row label="Buyer access length" help="How long a new buyer link works before it expires.">
+            <Row label={msg("settings.buyerAccessLength")} help={msg("settings.howLongANewBuyerLinkWorks")}>
               <select
                 className="st__select"
-                aria-label="Buyer access length"
+                aria-label={msg("settings.buyerAccessLength")}
                 value={s.defaultAccessDays}
                 onChange={(e) => {
                   const d = DAYS.find((x) => x.value === Number(e.target.value));
-                  updateSettings({ defaultAccessDays: Number(e.target.value) }, `Buyer access length set to ${d?.label ?? e.target.value}`);
+                  updateSettings({ defaultAccessDays: Number(e.target.value) }, msg("settings.buyerAccessLengthSetTo", d ? msg(d.label) : e.target.value));
                 }}
               >
                 {DAYS.map((d) => (
-                  <option key={d.value} value={d.value}>{d.label}</option>
+                  <option key={d.value} value={d.value}>{msg(d.label)}</option>
                 ))}
               </select>
             </Row>
@@ -165,7 +166,7 @@ export function Settings({ passport, canManage }: { passport: Passport; canManag
 
       {canManage && tab !== "log" ? (
         <div>
-          <button type="button" className="btn btn--ghost" onClick={resetSettings}>Restore defaults</button>
+          <button type="button" className="btn btn--ghost" onClick={resetSettings}>{msg("settings.restoreDefaults")}</button>
         </div>
       ) : null}
     </div>

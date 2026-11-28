@@ -1,3 +1,4 @@
+import { t as msg } from "../i18n/messages";
 import { useEffect, useState } from "react";
 import { ApiError } from "../api/errors";
 import { getIndexStatus } from "../api/search";
@@ -10,14 +11,14 @@ const PENDING = ["AwaitingReading", "Queued", "Processing"];
  */
 function indexMessage(status: DocumentIndexStatus): string {
   switch (status.state) {
-    case "AwaitingReading": return "Waiting for OCR to publish a reading.";
-    case "Queued": return "Queued for semantic indexing.";
-    case "Processing": return "Indexing the OCR transcript.";
-    case "Completed": return `Indexed · ${status.chunkCount} excerpts.`;
-    case "Skipped": return "Skipped: no readable text was returned.";
-    case "NotApplicable": return "Only successful SPUR readings are eligible.";
-    case "NotIndexed": return "This reading was published before automatic indexing.";
-    case "Failed": return "Indexing failed. The OCR reading is still available.";
+    case "AwaitingReading": return msg("documentIndex.waitingForOCRToPublishAReading");
+    case "Queued": return msg("documentIndex.queuedForSemanticIndexing");
+    case "Processing": return msg("documentIndex.indexingTheOCRTranscript");
+    case "Completed": return msg("documentIndex.indexedExcerpts", status.chunkCount);
+    case "Skipped": return msg("documentIndex.skippedNoReadableTextWasReturned");
+    case "NotApplicable": return msg("documentIndex.onlySuccessfulSPURReadingsAreEligible");
+    case "NotIndexed": return msg("documentIndex.thisReadingWasPublishedBeforeAutomaticIndexing");
+    case "Failed": return msg("documentIndex.indexingFailedTheOCRReadingIsStill");
   }
 }
 
@@ -53,9 +54,9 @@ export function DocumentIndex({ id }: { id: string }) {
   if (status?.state === "NotApplicable" || (!status && !unavailable)) return null;
   return (
     <div aria-live="polite">
-      <h3>Semantic index</h3>
-      {unavailable ? <p>Index status is currently unavailable.</p> : status && <p>{indexMessage(status)}</p>}
-      {status?.state === "Completed" && <a href={`#/search/${id}`}>Search this document</a>}
+      <h3>{msg("documentIndex.semanticIndex")}</h3>
+      {unavailable ? <p>{msg("documentIndex.indexStatusIsCurrentlyUnavailable")}</p> : status && <p>{indexMessage(status)}</p>}
+      {status?.state === "Completed" && <a href={`#/search/${id}`}>{msg("documentIndex.searchThisDocument")}</a>}
     </div>
   );
 }

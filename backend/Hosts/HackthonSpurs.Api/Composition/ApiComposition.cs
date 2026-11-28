@@ -31,7 +31,9 @@ internal static class ApiComposition
         builder.Services.AddSingleton(new StorageSettings(root, maxBytes));
         builder.Services.AddSingleton<IOriginalStaging, OriginalStore>();
         builder.Services.AddScoped<AcceptDocumentHandler>();
-        builder.Services.AddScoped<IDocumentAdmissions, PostgresDocumentAdmissions>();
+        var enqueueMirror = builder.Configuration.GetValue<bool>(SettingNames.MirrorEnqueue);
+        builder.Services.AddScoped<IDocumentAdmissions>(sp =>
+            new PostgresDocumentAdmissions(sp.GetRequiredService<DocumentsDb>(), enqueueMirror));
         builder.Services.AddScoped<IDocumentReads, PostgresDocumentReads>();
         builder.Services.AddScoped<ExtractEvidenceCandidates>();
         builder.Services.AddScoped<ITranscriptReindex, PostgresTranscriptReindex>();

@@ -72,6 +72,15 @@ class FullStack(unittest.TestCase):
             expect(native.get_by_role("row", name="B2 12.30 number")).to_be_visible(timeout=30000)
             expect(native.get_by_role("row", name="D2 CAD text")).to_be_visible()
             expect(native.get_by_text("C2 · Empty")).to_be_visible()
+            # Localize the view without translating stored evidence or changing its address.
+            for language, region, kind in (("es", "Evidencia del libro original", "número"),
+                                           ("fr", "Données du classeur original", "nombre")):
+                page.locator(".user-card select").select_option(language)
+                translated = page.get_by_role("region", name=region)
+                expect(translated.get_by_role("row", name=f"B2 12.30 {kind}")).to_be_visible()
+                expect(translated.get_by_role("rowheader", name="D2", exact=True)).to_be_visible()
+                expect(translated.get_by_role("cell", name="CAD", exact=True)).to_be_visible()
+            page.locator(".user-card select").select_option("en")
             self.assertEqual(page.request.get(base + workbook_receipt + "/index-status").json()["state"], "NotApplicable")
             # A loopback TLS edge overwrites X-Forwarded-Proto. Never print the cookie.
             edge = driver.request.new_context()

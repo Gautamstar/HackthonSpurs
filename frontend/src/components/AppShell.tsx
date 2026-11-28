@@ -1,3 +1,4 @@
+import { t as msg } from "../i18n/messages";
 import { useEffect, useState, type ReactNode } from "react";
 import type { WorkspaceUser } from "../api/auth";
 import { Sidebar, type NavBadges } from "./Sidebar";
@@ -30,7 +31,7 @@ export function AppShell({ active, badges, user, onSignOut, signingOut, children
   return (
     <div className="shell">
       <a href="#main" className="skip-link">
-        Skip to content
+        {msg("appShell.skipToContent")}
       </a>
       <TopBar sidebarOpen={open} onToggleSidebar={() => setOpen((o) => !o)} />
       <div className="shell__body">

@@ -1,4 +1,5 @@
-import { backendMessages, unknownProblem } from "./backendMessages.generated";
+import { getLanguage } from "../i18n/locale";
+import { getBackendMessage } from "./backendMessages.generated";
 import type { DocumentStatus, Problem, ReadResult, Receipt } from "./types";
 import { ApiError } from "./errors";
 import { mockApi } from "./mock";
@@ -95,5 +96,5 @@ export const api: DocumentApi = apiMode === "http" ? httpApi : mockApi;
  * @param code - Machine-readable problem code.
  */
 export function describeProblem(code: string): string {
-  return backendMessages.get(code) ?? unknownProblem;
+  return getBackendMessage(code, getLanguage());
 }

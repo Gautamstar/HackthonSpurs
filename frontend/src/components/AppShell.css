@@ -245,6 +245,7 @@
 /* ---------- User card (bottom left) ---------- */
 .user-card {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   padding: 8px;
@@ -358,4 +359,22 @@
 /* The account row keeps its inset; the nav rows run edge to edge. */
 .sidebar__bottom .user-card {
   margin: 0 12px;
+}
+
+.user-card__language {
+  order: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  font-size: .875rem;
+}
+.user-card__language select {
+  min-width: 0;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 3px 6px;
 }

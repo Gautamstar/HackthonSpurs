@@ -1,3 +1,5 @@
+import { useNotice } from "./i18n/useNotice";
+import { t as msg } from "./i18n/messages";
 import { useState } from "react";
 import { logout, type WorkspaceUser } from "./api/auth";
 import type { RouteId } from "./components/nav";
@@ -16,18 +18,18 @@ export interface WorkspaceRoute {
 export function WorkspaceGate({ route }: { route: WorkspaceRoute }) {
   const { session, check, accept, lock } = useWorkspaceSession();
   const [leaving, setLeaving] = useState(false);
-  const [problem, setProblem] = useState("");
+  const [problem, setProblem] = useNotice();
 
   /** Revoke the cookie first, then unmount workspace data, or report a sign-out failure. */
   async function signOut() {
     if (leaving) return;
     setLeaving(true);
-    setProblem("");
+    setProblem(null);
     try {
       await logout();
       lock();
     } catch {
-      setProblem("Sign out could not be confirmed. Try again.");
+      setProblem(() => msg("workspaceGate.signOutCouldNotBeConfirmedTry"));
     } finally {
       setLeaving(false);
     }
@@ -35,7 +37,7 @@ export function WorkspaceGate({ route }: { route: WorkspaceRoute }) {
 
   if (session.kind !== "ready") return (
     <SignIn state={session.kind} expired={session.kind === "guest" && session.expired} onRetry={check} onSignIn={(user) => {
-      setProblem("");
+      setProblem(null);
       accept(user);
     }} />
   );

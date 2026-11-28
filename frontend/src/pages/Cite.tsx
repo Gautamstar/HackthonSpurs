@@ -1,3 +1,4 @@
+import { t as msg } from "../i18n/messages";
 import type { EvidenceType, SourceRef } from "../data/types";
 import { EVIDENCE } from "../data/evidence";
 
@@ -9,7 +10,7 @@ export function Cite({ n, source, onOpen }: { n: number; source: SourceRef; onOp
       className="cite"
       onClick={() => onOpen(n)}
       title={`${source.file} · ${source.where}`}
-      aria-label={`Source ${n}: ${source.file}, ${source.where}`}
+      aria-label={msg("cite.source12", n, source.file, source.where)}
     >
       {n}
     </button>
@@ -21,7 +22,7 @@ export function Stamp({ type, country }: { type: EvidenceType; country?: string 
   const meta = EVIDENCE[type];
   return (
     <span className="stamp" style={{ color: meta.chipFg }}>
-      {meta.label}
+      {msg(meta.label)}
       {country ? ` (${country})` : ""}
     </span>
   );

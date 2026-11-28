@@ -1,3 +1,4 @@
+import { t as msg, type MessageKey } from "../i18n/messages";
 import { useState } from "react";
 import type { ExtractedField, ReviewStatus } from "../data/types";
 
@@ -7,11 +8,11 @@ export interface Decision {
   value?: string;
 }
 
-const STATUS_LABEL: Record<ReviewStatus, string> = {
-  pending: "Waiting",
-  approved: "Approved",
-  corrected: "Corrected",
-  rejected: "Rejected",
+const STATUS_LABEL: Record<ReviewStatus, MessageKey> = {
+  pending: "reviewField.waiting",
+  approved: "reviewField.approved",
+  corrected: "reviewField.corrected",
+  rejected: "reviewField.rejected",
 };
 
 /** Map the supplied technical confidence score to its UI band. */
@@ -51,7 +52,7 @@ export function FieldRow({
     >
       <div className="field__top">
         <span className="field__label">{field.label}</span>
-        <span className={`conf conf--${level}`} title="How sure the reader was">
+        <span className={`conf conf--${level}`} title={msg("reviewField.howSureTheReaderWas")}>
           {Math.round(field.confidence * 100)}%
         </span>
       </div>
@@ -68,14 +69,14 @@ export function FieldRow({
           }}
         >
           <label htmlFor={inputId} className="visually-hidden">
-            Corrected value for {field.label}
+            {msg("reviewField.correctedValueFor")} {field.label}
           </label>
           <input id={inputId} value={draft} onChange={(e) => setDraft(e.target.value)} autoFocus />
           <button type="submit" className="btn btn--primary btn--sm">
-            Save
+            {msg("reviewField.save")}
           </button>
           <button type="button" className="btn btn--sm" onClick={() => setEditing(false)}>
-            Cancel
+            {msg("reviewField.cancel")}
           </button>
         </form>
       ) : (
@@ -88,7 +89,7 @@ export function FieldRow({
       {field.quote ? (
         <div className="field__quote">
           <span className="mono">“{field.quote}”</span>
-          {field.translation ? <span className="field__en muted">English: {field.translation}</span> : null}
+          {field.translation ? <span className="field__en muted">{msg("reviewField.english")} {field.translation}</span> : null}
         </div>
       ) : null}
 
@@ -97,20 +98,20 @@ export function FieldRow({
         {!onDecide ? null : decision.status === "pending" ? (
           <div className="field__actions">
             <button type="button" className="btn btn--sm btn--ok" onClick={() => onDecide({ status: "approved" })}>
-              Approve
+              {msg("reviewField.approve")}
             </button>
             <button type="button" className="btn btn--sm" onClick={() => setEditing(true)}>
-              Edit
+              {msg("reviewField.edit")}
             </button>
             <button type="button" className="btn btn--sm btn--ghost" onClick={() => onDecide({ status: "rejected" })}>
-              Reject
+              {msg("reviewField.reject")}
             </button>
           </div>
         ) : (
           <div className="field__actions">
-            <span className={`stamp status status--${decision.status}`}>{needsSecond && decision.status === "corrected" ? "Corrected, needs second reviewer" : STATUS_LABEL[decision.status]}</span>
+            <span className={`stamp status status--${decision.status}`}>{needsSecond && decision.status === "corrected" ? msg("reviewField.correctedNeedsSecondReviewer") : msg(STATUS_LABEL[decision.status])}</span>
             <button type="button" className="btn btn--sm btn--ghost" onClick={() => onDecide({ status: "pending" })}>
-              Undo
+              {msg("reviewField.undo")}
             </button>
           </div>
         )}
