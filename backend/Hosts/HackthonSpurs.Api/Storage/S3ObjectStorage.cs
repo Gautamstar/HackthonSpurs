@@ -1,4 +1,5 @@
 using Amazon.Runtime;
+using HackthonSpurs.Resources;
 using Amazon.S3;
 using Amazon.S3.Model;
 using HackthonSpurs.Documents.Storage;
@@ -42,10 +43,14 @@ internal sealed class S3ObjectStorage : IDisposable
 
         if (settings.IsConfigured)
         {
+            if (!Uri.TryCreate(settings.EndpointUrl.Trim(), UriKind.Absolute, out var endpoint)
+                || endpoint.Scheme != Uri.UriSchemeHttps || endpoint.UserInfo.Length != 0
+                || endpoint.AbsolutePath != "/" || endpoint.Fragment.Length != 0 || endpoint.Query.Length != 0)
+                throw new InvalidOperationException(ResourceText.MirrorInvalid);
             var config = new AmazonS3Config
             {
-                ServiceURL = settings.EndpointUrl.Trim().Trim('"', '\''),
-                AuthenticationRegion = string.IsNullOrWhiteSpace(settings.Region) ? "us-east-2" : settings.Region.Trim().Trim('"', '\''),
+                ServiceURL = endpoint.AbsoluteUri,
+                AuthenticationRegion = string.IsNullOrWhiteSpace(settings.Region) ? ServiceDefaults.LegacyRegion : settings.Region.Trim().Trim('"', '\''),
                 ForcePathStyle = true
             };
             var creds = new BasicAWSCredentials(
@@ -57,7 +62,7 @@ internal sealed class S3ObjectStorage : IDisposable
 
     public bool IsConfigured => _client is not null;
     public string BucketName => _settings.BucketName;
-    public string LocalOriginalPath(Guid documentId) => Path.Combine(_localSettings.Root, $"{documentId:N}.original");
+    public string LocalOriginalPath(Guid documentId) => Path.Combine(_localSettings.Root, documentId.ToString("N") + Wire.OriginalSuffix);
 
     public async Task TryUploadOriginalAsync(Guid documentId, string? contentType, CancellationToken ct)
     {
@@ -70,29 +75,29 @@ internal sealed class S3ObjectStorage : IDisposable
 
         try
         {
-            var key = $"{documentId:N}.original";
+            var key = documentId.ToString("N") + Wire.OriginalSuffix;
             await using var stream = File.OpenRead(path);
             await _client.PutObjectAsync(new PutObjectRequest
             {
                 BucketName = _settings.BucketName,
                 Key = key,
                 InputStream = stream,
-                ContentType = string.IsNullOrWhiteSpace(contentType) ? "application/octet-stream" : contentType,
+                ContentType = string.IsNullOrWhiteSpace(contentType) ? Media.Binary : contentType,
                 DisablePayloadSigning = true
             }, ct);
 
-            _logger.LogInformation("Mirrored document {DocumentId} to S3 bucket '{Bucket}' as {Key}.", documentId, _settings.BucketName, key);
+            _logger.LogInformation(ResourceText.LegacyMirrorSuccess, documentId, _settings.BucketName, key);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            _logger.LogWarning(ex, "Could not mirror document {DocumentId} to S3 bucket '{Bucket}'.", documentId, _settings.BucketName);
+            _logger.LogWarning( ResourceText.LegacyMirrorFailed, documentId, _settings.BucketName);
         }
     }
 
     public async Task<IReadOnlyList<BucketObjectSummary>> ListAsync(CancellationToken ct)
     {
         if (_client is null)
-            throw new InvalidOperationException("S3 object storage is not configured.");
+            throw new InvalidOperationException(ResourceText.LegacyStorageNotConfigured);
 
         var response = await _client.ListObjectsV2Async(new ListObjectsV2Request
         {
@@ -125,9 +130,11 @@ internal sealed class S3ObjectStorage : IDisposable
                 Key = key
             }, ct);
 
-            await using var ms = new MemoryStream();
-            await response.ResponseStream.CopyToAsync(ms, ct);
-            return (ms.ToArray(), response.Headers.ContentType ?? "application/octet-stream");
+            if (response.ContentLength < 0 || response.ContentLength > Policy.MaxDocumentBytes)
+                throw new IOException(ResourceText.OriginalIncomplete);
+            var bytes = new byte[(int)response.ContentLength];
+            await response.ResponseStream.ReadExactlyAsync(bytes, ct);
+            return (bytes, response.Headers.ContentType ?? Media.Binary);
         }
         catch (AmazonS3Exception ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound)
         {
@@ -138,7 +145,7 @@ internal sealed class S3ObjectStorage : IDisposable
     public Task<string> CreateSignedUrlAsync(string key, int expiresInSeconds)
     {
         if (_client is null)
-            throw new InvalidOperationException("S3 object storage is not configured.");
+            throw new InvalidOperationException(ResourceText.LegacyStorageNotConfigured);
 
         var clamped = Math.Clamp(expiresInSeconds, 30, 86400);
         var url = _client.GetPreSignedURL(new GetPreSignedUrlRequest
@@ -154,7 +161,7 @@ internal sealed class S3ObjectStorage : IDisposable
     public async Task DeleteAsync(string key, CancellationToken ct)
     {
         if (_client is null)
-            throw new InvalidOperationException("S3 object storage is not configured.");
+            throw new InvalidOperationException(ResourceText.LegacyStorageNotConfigured);
 
         await _client.DeleteObjectAsync(new DeleteObjectRequest
         {

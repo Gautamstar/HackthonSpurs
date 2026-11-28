@@ -5,7 +5,6 @@ import type {
   DocumentDetailView,
   DocumentIndexStatus,
   HsCodeSuggestionResponse,
-  Receipt,
   SearchStats,
   SemanticSearchResponse,
 } from "./types";
@@ -53,50 +52,7 @@ export async function reindexDocument(id: string) {
   if (!response.ok) throw new ApiError(await toProblem(response));
 }
 
-const MEDIA_BY_EXT: Record<string, string> = {
-  csv: "text/csv",
-  txt: "text/plain",
-  pdf: "application/pdf",
-  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-  png: "image/png",
-  jpg: "image/jpeg",
-  jpeg: "image/jpeg",
-};
-
-/** Upload a document to POST /api/documents (using SPUR OCR when enabled on the server, falling back to local storage). */
-export async function uploadAndIndexDocument(file: File): Promise<{ receipt: Receipt; ocrRequested: boolean }> {
-  const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
-  const mediaType = MEDIA_BY_EXT[ext] ?? file.type;
-  const normalized = mediaType && mediaType !== file.type ? file.slice(0, file.size, mediaType) : file;
-
-  const submit = async (spur: boolean) => {
-    const form = new FormData();
-    form.append("file", normalized, file.name);
-    return workspaceFetch("/api/documents", {
-      method: "POST",
-      headers: { "Idempotency-Key": crypto.randomUUID(), ...(spur ? { "X-OCR-Provider": "spur" } : {}) },
-      body: form,
-    });
-  };
-
-  let res = await submit(true);
-  let ocrRequested = true;
-  if (res.status === 409 || res.status === 400 || res.status === 503) {
-    const problem = await toProblem(res);
-    if (problem.code === "ocr_disabled") {
-      ocrRequested = false;
-      res = await submit(false);
-    } else {
-      throw new ApiError(problem);
-    }
-  }
-  if (res.status !== 202) throw new ApiError(await toProblem(res));
-  const receipt = (await res.json()) as Receipt;
-  return { receipt, ocrRequested };
-}
-
+/** Request advisory HS suggestions for the product ID and optional description, query and UI language. */
 export async function suggestHsCodes(
   productId: string,
   productName?: string,
@@ -115,5 +71,8 @@ export async function suggestHsCodes(
     }),
   });
   if (!res.ok) throw new ApiError(await toProblem(res));
+  if (!res.headers.get("Content-Type")?.includes("application/json")) {
+    throw new Error("Invalid HS suggestion response");
+  }
   return (await res.json()) as HsCodeSuggestionResponse;
 }

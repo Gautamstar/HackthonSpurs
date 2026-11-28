@@ -14,5 +14,6 @@ ApiPipeline.Configure(app);
 WorkspaceEndpoints.Map(app);
 DocumentEndpoints.Map(app);
 SearchEndpoints.Map(app);
+HsSuggestionEndpoint.Map(app);
 StorageEndpoints.Map(app);
 await app.RunAsync();

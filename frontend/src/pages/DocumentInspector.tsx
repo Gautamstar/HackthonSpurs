@@ -84,18 +84,18 @@ export function DocumentInspector({
           </p>
         </div>
         <div className="docs__inspector-actions">
-          <a
+          {detail && <a
             className="btn btn--sm"
-            href={documentOriginalUrl(id)}
+            href={documentOriginalUrl(id, true)}
             target="_blank"
             rel="noreferrer"
             style={{ display: "inline-flex", alignItems: "center", textDecoration: "none" }}
           >
-            Open original
-          </a>
-          <button type="button" className="btn btn--sm" disabled={reindexing || loading} onClick={() => void handleReindex()}>
-            {reindexing ? "Re-indexing…" : "Re-index"}
-          </button>
+            {msg("documentInspector.openOriginal")}
+          </a>}
+          {canReindex && <button type="button" className="btn btn--sm" disabled={reindexing || loading || !detail} onClick={() => void handleReindex()}>
+            {reindexing ? msg("documentInspector.reIndexing") : msg("documentInspector.reIndex")}
+          </button>}
           <button type="button" className="btn btn--sm btn--ghost" onClick={onClose}>
             {msg("documentInspector.close")}
           </button>

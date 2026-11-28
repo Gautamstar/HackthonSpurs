@@ -77,6 +77,11 @@ public static class PublicLanguages
         (Es, "workbook_over_budget") => "La lectura nativa del libro supera el límite de archivo, celdas o texto.",
         (Es, "workbook_no_values") => "Esta hoja visible no contiene valores almacenados no vacíos. No se calcularon las fórmulas sin resultado almacenado.",
         (Es, "workbook_sheet_skipped") => "Esta hoja oculta no se leyó.",
+        (Es, "hs_chat_not_configured") => "Las sugerencias de códigos SA no están habilitadas.",
+        (Es, "hs_suggestion_error") => "El proveedor de clasificación no pudo devolver sugerencias utilizables.",
+        (Es, "invalid_object_name") => "Nombre de objeto no válido.",
+        (Es, "storage_not_configured") => "El bucket administrativo no está configurado.",
+        (Es, "object_not_found") => "No se encontró el objeto.",
         (Fr, "invalid_request") => "Un seul fichier non vide et une clé Idempotency-Key valide sont requis.",
         (Fr, "invalid_review_request") => "Vérifiez l’assertion, les champs de révision et la taille de la page, puis réessayez.",
         (Fr, "review_assertion_not_found") => "Cette assertion est introuvable dans le document demandé.",
@@ -145,6 +150,11 @@ public static class PublicLanguages
         (Fr, "workbook_over_budget") => "La lecture native du classeur dépasse les limites de taille, de cellules ou de texte.",
         (Fr, "workbook_no_values") => "Cette feuille visible ne contient aucune valeur non vide enregistrée. Les formules sans résultat en cache n’ont pas été calculées.",
         (Fr, "workbook_sheet_skipped") => "Cette feuille masquée n’a pas été lue.",
+        (Fr, "hs_chat_not_configured") => "Les suggestions de codes SH ne sont pas activées.",
+        (Fr, "hs_suggestion_error") => "Le fournisseur de classification n’a pas pu fournir de suggestions utilisables.",
+        (Fr, "invalid_object_name") => "Nom d’objet non valide.",
+        (Fr, "storage_not_configured") => "Le compartiment administratif n’est pas configuré.",
+        (Fr, "object_not_found") => "Objet de stockage introuvable.",
         _ => error.Message,
     };
 }

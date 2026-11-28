@@ -67,7 +67,8 @@ $search = $spec.paths['/api/search'].post
 $stats = $spec.paths['/api/search/stats'].get
 $chunks = $spec.paths['/api/documents/{id}/chunks'].get
 $reindex = $spec.paths['/api/documents/{id}/reindex'].post
-Require ($spec.paths.Count -eq 17 -and $reviews -and $reviewDetail -and $reviewSave -and $chunks -and $reindex -and $upload -and $status -and $result -and $candidates -and $index -and $search -and $stats) 'Unexpected public routes.'
+Require ($spec.paths['/api/hs-codes/suggest'].post -and $spec.paths['/api/documents/{id}/original'].get -and $spec.paths['/api/storage/objects/{name}'].delete) 'Missing workspace tools.'
+Require ($spec.paths.Count -eq 23 -and $reviews -and $reviewDetail -and $reviewSave -and $chunks -and $reindex -and $upload -and $status -and $result -and $candidates -and $index -and $search -and $stats) 'Unexpected public routes.'
 Require ($upload.parameters[0].name -ceq 'Idempotency-Key' -and $upload.parameters[0].required) 'Missing upload key.'
 $ocr = $upload.parameters | Where-Object name -CEQ 'X-OCR-Provider'
 Require ($ocr -and !$ocr.required -and $ocr.schema.enum -ccontains 'spur') 'SPUR must be an explicit optional header.'

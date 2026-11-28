@@ -2,7 +2,6 @@ import { t as msg } from "../i18n/messages";
 import { setPublicLanguage, type Language } from "../i18n/locale";
 import { useEffect, useLayoutEffect } from "react";
 import { PassportView } from "../components/PassportView";
-import { useConfirmedHsCodes } from "../data/hsStore";
 import type { Passport } from "../data/types";
 
 interface PublicPassportProps {
@@ -13,10 +12,9 @@ interface PublicPassportProps {
   language?: Language;
 }
 
-/** The buyer-facing page behind the QR code. Shows only the fields encoded in the link. */
-export function PublicPassport({ passport, productId, share, lots }: PublicPassportProps) {
-  const { items: hsCodes } = useConfirmedHsCodes();
-
+/** Render a synthetic passport when its product matches the URL and limit output to requested eligible fields and lot visibility. */
+export function PublicPassport({ passport, productId, share, lots, language }: PublicPassportProps) {
+  useLayoutEffect(() => { setPublicLanguage(language); return () => setPublicLanguage(); }, [language]);
   useEffect(() => {
     document.title = msg("publicPassport.productPassport", productId);
   }, [productId, language]);
@@ -35,7 +33,7 @@ export function PublicPassport({ passport, productId, share, lots }: PublicPassp
   return (
     <div className="theme-light" style={{ minHeight: "100%", background: "var(--bg)" }}>
       <div style={{ maxWidth: 560, margin: "0 auto", minHeight: "100%" }}>
-        <PassportView passport={passport} shared={shared} showLots={lots} hsCodes={hsCodes} />
+        <PassportView passport={passport} shared={shared} showLots={lots} />
       </div>
     </div>
   );

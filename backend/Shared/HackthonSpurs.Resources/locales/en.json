@@ -68,7 +68,12 @@
     "workbook_unreadable": "The workbook is malformed, uses unsupported workbook features, or contains a disallowed active part.",
     "workbook_over_budget": "The native workbook reading exceeds the configured package, cell or text limits.",
     "workbook_no_values": "No nonempty stored values were found in this visible worksheet. Missing formula caches were not calculated.",
-    "workbook_sheet_skipped": "This hidden worksheet was not read."
+    "workbook_sheet_skipped": "This hidden worksheet was not read.",
+    "hs_chat_not_configured": "HS suggestions are not enabled.",
+    "hs_suggestion_error": "The classification provider could not return usable suggestions.",
+    "invalid_object_name": "Invalid object name.",
+    "storage_not_configured": "The administrative bucket is not configured.",
+    "object_not_found": "Storage object not found."
   },
   "uiMessages": {
     "invalid_request": "Select a non-empty document and try again.",

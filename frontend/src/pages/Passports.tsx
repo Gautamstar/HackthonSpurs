@@ -1,13 +1,14 @@
 import { t as msg, type MessageKey } from "../i18n/messages";
 import { useMemo, useState } from "react";
 import { publicPassportUrl } from "../data/passportUrl";
-import { logActivity, useSettings } from "../data/settings";
-import { QRCodeSVG } from "qrcode.react";
+import { useSettings } from "../data/settings";
+import { apiMode } from "../api/client";
 import { HsCodeSuggester } from "../components/HsCodeSuggester";
 import { PassportView } from "../components/PassportView";
-import { useConfirmedHsCodes } from "../data/hsStore";
+import type { useConfirmedHsCodes } from "../data/hsStore";
 import type { Passport, PassportField } from "../data/types";
 import { useLang } from "../i18n";
+import { PassportLink } from "./PassportLink";
 import "./Passports.css";
 
 /** Check whether a passport field is approved or explicitly unavailable and may be included in a demo preview. */
@@ -25,14 +26,12 @@ const STATUS_TEXT: Record<PassportField["status"], MessageKey> = {
   flagged: "passports.needsCorrection",
 };
 
-/** Builds the public link. Shared fields are encoded by index so the QR changes as you toggle. */
-export function publicPassportUrl(productId: string, sharedIdx: number[], lots: boolean, lang: Lang = "en") {
-  const q = new URLSearchParams({ share: sharedIdx.join(","), lots: lots ? "1" : "0", lang });
-  return `${window.location.origin}${window.location.pathname}#/p/${encodeURIComponent(productId)}?${q}`;
-}
-
-export function Passports({ passport }: { passport: Passport }) {
-  const { lang, t } = useLang();
+/** Render the editable passport and authorized HS panel; only linkFields synthetic fields can be shared publicly. */
+export function Passports({ passport, linkFields, hs }: {
+  passport: Passport; linkFields: number; hs: ReturnType<typeof useConfirmedHsCodes>;
+}) {
+  const { t } = useLang();
+  const { defaultShared, defaultShowLots } = useSettings();
   const [shared, setShared] = useState<Set<string>>(
     () =>
       new Set(
@@ -42,8 +41,6 @@ export function Passports({ passport }: { passport: Passport }) {
       ),
   );
   const [showLots, setShowLots] = useState(defaultShowLots);
-  const [copied, setCopied] = useState(false);
-  const hs = useConfirmedHsCodes();
 
   const counts = useMemo(() => {
     /** Count passport fields with the supplied status. */
@@ -51,8 +48,8 @@ export function Passports({ passport }: { passport: Passport }) {
     return { verified: by("verified"), flagged: by("flagged"), missing: by("missing"), pending: by("pending") };
   }, [passport]);
 
-  const sharedIdx = passport.fields.flatMap((f, i) => (shared.has(f.label) ? [i] : []));
-  const url = publicPassportUrl(passport.productId, sharedIdx, showLots, lang);
+  const sharedIdx = passport.fields.flatMap((f, i) => i < linkFields && shareable(f) && shared.has(f.label) ? [i] : []);
+  const url = publicPassportUrl(passport.productId, sharedIdx, showLots);
 
   /** Toggle whether the field indicated by label is included in the preview. */
   const toggle = (label: string) =>
@@ -62,18 +59,6 @@ export function Passports({ passport }: { passport: Passport }) {
       else next.add(label);
       return next;
     });
-
-  /** Copy the current synthetic passport preview URL and show temporary confirmation. */
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(url);
-      logActivity(msg("passports.copiedPassportLink"), msg("passports.1FieldsShared", passport.productId, sharedIdx.length));
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setCopied(false);
-    }
-  };
 
   return (
     <div className="ps">
@@ -101,6 +86,7 @@ export function Passports({ passport }: { passport: Passport }) {
           <HsCodeSuggester
             defaultProductId={passport.productId}
             defaultProductName={passport.name}
+            enabled={apiMode === "http"}
             confirmedItems={hs.items}
             onConfirm={hs.confirm}
             onRemove={hs.remove}
@@ -168,26 +154,8 @@ export function Passports({ passport }: { passport: Passport }) {
             </ul>
           </section>
 
-          <section className="panel qr-card" aria-labelledby="qr-title">
-            <div className="qr-card__code">
-              <QRCodeSVG value={url} size={148} marginSize={2} title={`QR code for the ${passport.productId} passport`} />
-            </div>
-            <div className="qr-card__text">
-              <h2 id="qr-title">{t("pp.buyerLink")}</h2>
-
-              <div className="qr-card__actions">
-                <button type="button" className="btn btn--sm" onClick={copy}>
-                  {copied ? t("pp.copied") : t("pp.copyLink")}
-                </button>
-                <a className="btn btn--sm btn--primary qr-card__open" href={url} target="_blank" rel="noreferrer">
-                  {t("pp.openBuyer")}
-                </a>
-              </div>
-              <span className="visually-hidden" aria-live="polite">
-                {copied ? t("pp.copied") : ""}
-              </span>
-            </div>
-          </section>
+          {linkFields ? <PassportLink url={url} productId={passport.productId} fieldCount={sharedIdx.length} />
+            : <p className="notice">{t("intake.noBuyerLink")}</p>}
         </div>
 
         <section className="panel panel--flush ps__preview" aria-labelledby="preview-label">
@@ -195,7 +163,7 @@ export function Passports({ passport }: { passport: Passport }) {
             {t("pp.buyerPreview")}
           </h2>
           <div className="ps__preview-body">
-            <PassportView passport={passport} shared={shared} showLots={showLots} hsCodes={hs.items} />
+            <PassportView passport={passport} shared={shared} showLots={showLots} hsCodes={hs.items.filter((item) => item.productId === passport.productId)} />
           </div>
         </section>
       </div>

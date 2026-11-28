@@ -17,10 +17,13 @@ services:
       OriginalMirror__SecretKey: ${S3_MIRROR_SECRET_ACCESS_KEY:?Set the write-only secret}
       OriginalMirror__SessionToken: ${S3_MIRROR_SESSION_TOKEN:-}
       Storage__Root: /data/originals
-      ConnectionStrings__Documents: ${DATABASE_URL_POOLED:-${DATABASE_URL:?Set DATABASE_URL in .env}}
+      ConnectionStrings__Documents: "Host=postgres;Database=documents;Username=documents;Timeout=5;Command Timeout=10"
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set a local database password}
     volumes:
       - originals:/data/originals:ro
     depends_on:
+      postgres:
+        condition: service_healthy
       api:
         condition: service_started
     read_only: true
