@@ -8,7 +8,6 @@ import { sampleData } from "./data/sample";
 import { setActor } from "./data/settings";
 import { BuyerAccess } from "./pages/BuyerAccess";
 import { Documents } from "./pages/Documents";
-import { DocumentsSearch } from "./pages/DocumentsSearch";
 import { Passports } from "./pages/Passports";
 import { ProductEvidence } from "./pages/ProductEvidence";
 import { ReviewQueue } from "./pages/ReviewQueue";
@@ -44,8 +43,6 @@ export function Workspace({ route, user, accountChanged, onSignOut, signingOut, 
       ) : null}
       {id === "documents" ? (
         <Documents documentId={route.documentId} page={route.documentPage} canUpload={canManage} />
-      ) : id === "search" ? (
-        <DocumentsSearch key={route.documentId} documentId={route.documentId} />
       ) : id === "products" ? (
         <ProductEvidence product={demo.product} manufacturer={demo.passport.manufacturer} canEdit={canManage} />
       ) : id === "review" ? (

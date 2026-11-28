@@ -1,3 +1,5 @@
+using Amazon.S3;
+using Amazon.S3.Model;
 using HackthonSpurs.Worker.Ocr.Contracts;
 using HackthonSpurs.Worker.Ocr.Rendering;
 using HackthonSpurs.Application.Processing;
@@ -14,7 +16,13 @@ namespace HackthonSpurs.Worker.Ocr;
 /// <param name="endpoint">Private reader endpoint.</param>
 /// <param name="root">Private originals directory.</param>
 /// <param name="bands">Local image and wire budget planner.</param>
-internal sealed class ReaderClient(HttpClient http, Uri endpoint, string root, BandPlanner bands) : IDocumentReader
+internal sealed class ReaderClient(
+    HttpClient http,
+    Uri endpoint,
+    string root,
+    BandPlanner bands,
+    IAmazonS3? s3Client = null,
+    string? s3Bucket = null) : IDocumentReader
 {
     /// <summary>Verify the original, call the bounded reader and validate its response.</summary>
     /// <param name="job">Claim authorizing this attempt.</param>
@@ -25,15 +33,34 @@ internal sealed class ReaderClient(HttpClient http, Uri endpoint, string root, B
         byte[] bytes;
         try
         {
-            using var input = File.OpenRead(Path.Combine(root, job.Id.ToString("N") + Wire.OriginalSuffix));
-            if (job.ByteCount <= 0 || job.ByteCount > (spur ? OcrFormats.MaxDocumentBytes : Policy.MaxFixtureBytes) || input.Length != job.ByteCount)
-                return new(Error: Errors.OriginalMismatch.Code);
-            bytes = new byte[(int)job.ByteCount];
-            await input.ReadExactlyAsync(bytes, stopping);
+            var objectKey = job.Id.ToString("N") + Wire.OriginalSuffix;
+            var localPath = Path.Combine(root, objectKey);
+            if (File.Exists(localPath))
+            {
+                using var input = File.OpenRead(localPath);
+                if (job.ByteCount <= 0 || job.ByteCount > (spur ? OcrFormats.MaxDocumentBytes : Policy.MaxFixtureBytes) || input.Length != job.ByteCount)
+                    return new(Error: Errors.OriginalMismatch.Code);
+                bytes = new byte[(int)job.ByteCount];
+                await input.ReadExactlyAsync(bytes, stopping);
+            }
+            else if (s3Client is not null && !string.IsNullOrWhiteSpace(s3Bucket))
+            {
+                using var response = await s3Client.GetObjectAsync(new GetObjectRequest { BucketName = s3Bucket, Key = objectKey }, stopping);
+                await using var ms = new MemoryStream();
+                await response.ResponseStream.CopyToAsync(ms, stopping);
+                bytes = ms.ToArray();
+                if (job.ByteCount <= 0 || job.ByteCount > (spur ? OcrFormats.MaxDocumentBytes : Policy.MaxFixtureBytes) || bytes.Length != job.ByteCount)
+                    return new(Error: Errors.OriginalMismatch.Code);
+            }
+            else
+            {
+                return new(Error: Errors.OriginalUnavailable.Code, Retryable: true);
+            }
+
             if (Convert.ToHexStringLower(SHA256.HashData(bytes)) != (spur ? job.Hash : FixtureLane.Hash))
                 return new(Error: Errors.OriginalMismatch.Code);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or AmazonS3Exception)
         { return new(Error: Errors.OriginalUnavailable.Code, Retryable: true); }
 
         if (!spur || (job.MediaType is Media.Png or Media.Jpeg && bands.Fits(bytes, job.MediaType)))

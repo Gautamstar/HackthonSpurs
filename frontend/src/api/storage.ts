@@ -1,5 +1,6 @@
 import { ApiError } from "./errors";
 import type { Problem } from "./types";
+import { workspaceFetch } from "./workspaceFetch";
 
 export interface BucketObjectSummary {
   name: string;
@@ -36,13 +37,13 @@ async function readProblem(res: Response): Promise<Problem> {
 }
 
 export async function listBucketObjects(): Promise<BucketListResponse> {
-  const res = await fetch("/api/storage/objects", { headers: { Accept: "application/json" } });
+  const res = await workspaceFetch("/api/storage/objects", { headers: { Accept: "application/json" } });
   if (!res.ok) throw new ApiError(await readProblem(res));
   return (await res.json()) as BucketListResponse;
 }
 
 export async function createSignedObjectUrl(name: string, expiresInSeconds = 600): Promise<SignedUrlResponse> {
-  const res = await fetch(`/api/storage/objects/${encodeURIComponent(name)}/signed-url`, {
+  const res = await workspaceFetch(`/api/storage/objects/${encodeURIComponent(name)}/signed-url`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({ expiresInSeconds }),
@@ -52,7 +53,7 @@ export async function createSignedObjectUrl(name: string, expiresInSeconds = 600
 }
 
 export async function deleteBucketObject(name: string): Promise<void> {
-  const res = await fetch(`/api/storage/objects/${encodeURIComponent(name)}`, { method: "DELETE" });
+  const res = await workspaceFetch(`/api/storage/objects/${encodeURIComponent(name)}`, { method: "DELETE" });
   if (!res.ok && res.status !== 204) throw new ApiError(await readProblem(res));
 }
 

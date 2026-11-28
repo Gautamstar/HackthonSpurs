@@ -46,7 +46,7 @@ export function TopBar({ onToggleSidebar, sidebarOpen }: TopBarProps) {
         <span className="brand__name">Origin Vault</span>
       </a>
 
-      <a href="#/search" className="search" ref={searchRef} aria-keyshortcuts="/">
+      <a href="#/documents" className="search" ref={searchRef} aria-keyshortcuts="/">
         <SearchIcon size={15} className="search__icon" />
         <span>{t("search.title")}</span>
         <kbd className="search__key" aria-hidden="true">/</kbd>

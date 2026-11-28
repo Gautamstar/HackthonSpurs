@@ -55,7 +55,7 @@ export function DocumentIndex({ id }: { id: string }) {
     <div aria-live="polite">
       <h3>Semantic index</h3>
       {unavailable ? <p>Index status is currently unavailable.</p> : status && <p>{indexMessage(status)}</p>}
-      {status?.state === "Completed" && <a href={`#/search/${id}`}>Search this document</a>}
+      {status?.state === "Completed" && <a href={`#/documents/${id}`}>Search this document</a>}
     </div>
   );
 }

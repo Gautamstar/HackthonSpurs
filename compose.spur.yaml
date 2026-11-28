@@ -21,21 +21,24 @@ services:
       dockerfile: backend/Hosts/HackthonSpurs.Worker/Dockerfile
       target: document-ocr
     environment:
-      ConnectionStrings__Documents: "Host=postgres;Database=documents;Username=documents;Timeout=5;Command Timeout=10"
-      PGPASSWORD: ${POSTGRES_PASSWORD:?Set a local database password}
+      ConnectionStrings__Documents: ${DATABASE_URL_POOLED:-${DATABASE_URL:?Set DATABASE_URL in .env}}
       Storage__Root: /data/originals
       SPUR_OCR_IMAGE_TARGET_BYTES: "${SPUR_OCR_IMAGE_TARGET_BYTES:-79999}"
       SPUR_OCR_MAX_JSON_BYTES: "${SPUR_OCR_MAX_JSON_BYTES:-128000}"
       SPUR_OCR_MODEL: ${SPUR_OCR_MODEL:?Set the SPUR vision model ID}
       SPUR_OCR_ADAPTIVE_MONOCHROME: "${SPUR_OCR_ADAPTIVE_MONOCHROME:-true}"
       Reader__Endpoint: http://spur-reader:8080/internal/read
+      AWS_ENDPOINT_URL_S3: ${AWS_ENDPOINT_URL_S3:-}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      AWS_REGION: ${AWS_REGION:-us-east-2}
+      S3_BUCKET: ${S3_BUCKET:-originals}
     volumes:
       - originals:/data/originals:ro
     depends_on:
       - api
       - spur-reader
   spur-index-worker:
-    profiles: [semantic-index]
     read_only: true
     tmpfs:
       - /tmp
@@ -46,8 +49,7 @@ services:
     environment:
       <<: *spur-embeddings
       Indexing__Worker: "true"
-      ConnectionStrings__Documents: "Host=postgres;Database=documents;Username=documents;Timeout=5;Command Timeout=10"
-      PGPASSWORD: ${POSTGRES_PASSWORD:?Set a local database password}
+      ConnectionStrings__Documents: ${DATABASE_URL_POOLED:-${DATABASE_URL:?Set DATABASE_URL in .env}}
     depends_on:
       - api
   spur-reader:
@@ -59,7 +61,7 @@ services:
       SPUR_OCR_MAX_JSON_BYTES: "${SPUR_OCR_MAX_JSON_BYTES:-128000}"
       SPUR_OCR_ENDPOINT: ${SPUR_OCR_ENDPOINT:?Set the SPUR chat completions URL}
       SPUR_OCR_MODEL: ${SPUR_OCR_MODEL:?Set the SPUR vision model ID}
-      SPUR_API_KEY: ${SPUR_API_KEY:?Set the private SPUR API key}
+      SPUR_API_KEY: ${SPUR_VISION_API_KEY:-${SPUR_API_KEY:?Set the private SPUR API key}}
     read_only: true
     tmpfs:
       - /tmp

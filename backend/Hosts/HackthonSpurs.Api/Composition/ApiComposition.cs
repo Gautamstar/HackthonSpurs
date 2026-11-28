@@ -1,5 +1,6 @@
 using HackthonSpurs.Api.Auth;
 using HackthonSpurs.Api.Auth.Accounts;
+using HackthonSpurs.Api.Storage;
 using HackthonSpurs.Application.Commands;
 using HackthonSpurs.Documents.Embeddings;
 using HackthonSpurs.Documents.Persistence;
@@ -35,7 +36,16 @@ internal static class ApiComposition
 
         builder.WebHost.ConfigureKestrel(k => k.Limits.MaxRequestBodySize = maxBytes + Policy.MultipartOverhead); // includes multipart framing
         builder.Services.AddDbContext<DocumentsDb>(options => options.UseNpgsql(connection, npgsql => npgsql.UseVector()));
+        var s3Settings = new S3StorageSettings(
+            builder.Configuration["AWS_ENDPOINT_URL_S3"] ?? "",
+            builder.Configuration["AWS_ACCESS_KEY_ID"] ?? "",
+            builder.Configuration["AWS_SECRET_ACCESS_KEY"] ?? "",
+            builder.Configuration["AWS_REGION"] ?? "us-east-2",
+            builder.Configuration["S3_BUCKET"] ?? "originals");
+
         builder.Services.AddSingleton(new StorageSettings(root, maxBytes));
+        builder.Services.AddSingleton(s3Settings);
+        builder.Services.AddSingleton<S3ObjectStorage>();
         builder.Services.AddSingleton<IOriginalStaging, OriginalStore>();
         builder.Services.AddScoped<AcceptDocumentHandler>();
         builder.Services.AddScoped<IDocumentAdmissions, PostgresDocumentAdmissions>();
