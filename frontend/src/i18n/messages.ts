@@ -1,4 +1,6 @@
-export type Lang = "en" | "fr";
+import { ES_MESSAGES } from "./es";
+
+export type Lang = "en" | "fr" | "es";
 
 export const MESSAGES = {
   en: {
@@ -137,6 +139,7 @@ export const MESSAGES = {
     "pp.status.missing": "Non disponible",
     "pp.status.flagged": "En cours de correction",
   },
+  es: ES_MESSAGES,
 } as const;
 
 export type MessageKey = keyof typeof MESSAGES.en;

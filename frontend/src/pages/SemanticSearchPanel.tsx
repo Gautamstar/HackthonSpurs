@@ -19,6 +19,12 @@ const SAMPLE_QUERIES = {
     "facture fournisseur et surtaxe tarifaire",
     "registre d'étalonnage ISO 9001",
   ],
+  es: [
+    "certificado de origen T-MEC",
+    "grado de material y número de colada",
+    "factura de proveedor y recargo arancelario",
+    "registro de calibración ISO 9001",
+  ],
 };
 
 export function SemanticSearchPanel({ onSelectDocument }: { onSelectDocument: (id: string) => void }) {

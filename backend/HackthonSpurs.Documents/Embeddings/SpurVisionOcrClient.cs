@@ -15,7 +15,7 @@ public sealed record SpurVisionSettings(string BaseUrl, string ApiKey, string Mo
 public sealed class SpurVisionOcrClient(HttpClient http, SpurVisionSettings settings)
 {
     private const string OcrPrompt =
-        "Transcribe all visible text, tables, part numbers, certificate numbers, heat numbers, dates, addresses, and stamps from this document image faithfully in its original language (English or French). " +
+        "Transcribe all visible text, tables, part numbers, certificate numbers, heat numbers, dates, addresses, and stamps from this document image faithfully in its original language (English, French, or Spanish). " +
         "Preserve row/column structure for tables using plain text or pipe-separated columns. Do not invent or guess illegible text; mark unreadable regions as [illegible]. Return only the transcribed content.";
 
     public bool IsConfigured => settings.IsConfigured;

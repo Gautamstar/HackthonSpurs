@@ -89,7 +89,7 @@ export async function suggestHsCodes(
   productId: string,
   productName?: string,
   query?: string,
-  language?: "en" | "fr",
+  language?: "en" | "fr" | "es",
 ): Promise<HsCodeSuggestionResponse> {
   const res = await fetch("/api/hs-codes/suggest", {
     method: "POST",
