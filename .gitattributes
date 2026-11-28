@@ -1,1 +1,2 @@
 backend/Testing/HackthonSpurs.Reader.Fixture/worker-demo.csv text eol=lf
+tests/integration/fixtures/*.pdf binary

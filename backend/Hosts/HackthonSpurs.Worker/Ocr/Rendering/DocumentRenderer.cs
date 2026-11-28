@@ -19,6 +19,7 @@ internal static class DocumentRenderer
     internal static async Task<string[]> RenderAsync(byte[] bytes, string media, string dir, CancellationToken ct)
     {
         var ext = OcrFormats.Extension(media) ?? throw new RenderFailure(Errors.UnsupportedDocument.Code);
+        if (media is Media.Word or Media.Workbook or Media.Slides) OfficePreflight.RequireSafe(bytes, media, ct);
         var source = Path.Combine(dir, RenderSettings.SourceStem + ext);
         await File.WriteAllBytesAsync(source, bytes, ct);
         var pdf = Path.Combine(dir, RenderSettings.SourceStem + RenderSettings.PdfSuffix);
@@ -36,7 +37,11 @@ internal static class DocumentRenderer
         }
         if (!File.Exists(pdf)) throw new RenderFailure(Errors.DocumentNotRenderable.Code);
         var info = await RunAsync(RenderSettings.PdfInfoTool, [pdf], dir, ct);
-        var pages = info.Split('\n').FirstOrDefault(l => l.StartsWith(RenderSettings.PageCountPrefix, StringComparison.Ordinal));
+        var fields = info.Split('\n');
+        var encrypted = fields.FirstOrDefault(l => l.StartsWith(RenderSettings.PdfEncryptionPrefix, StringComparison.Ordinal));
+        if (encrypted?[RenderSettings.PdfEncryptionPrefix.Length..].Trim() != RenderSettings.PdfUnencrypted)
+            throw new RenderFailure(Errors.DocumentNotRenderable.Code);
+        var pages = fields.FirstOrDefault(l => l.StartsWith(RenderSettings.PageCountPrefix, StringComparison.Ordinal));
         if (pages == null || !int.TryParse(pages[RenderSettings.PageCountPrefix.Length..].Trim(), CultureInfo.InvariantCulture, out int count) || count < 1)
             throw new RenderFailure(Errors.DocumentNotRenderable.Code);
         if (count > OcrFormats.MaxPages) throw new RenderFailure(Errors.TooManyPages.Code);

@@ -43,12 +43,13 @@ The [official repository](https://github.com/lokomurdok89/HackthonSpurs) was emp
 
 | Observed format | Reading strategy and original locator | Scope |
 |---|---|---|
-| PDF (91) | Prefer useful native text; rasterize individual pages if needed. Preserve original page number, method and warnings. | Upload admitted. Future reader acceptance requires digital, scanned and mixed synthetic PDFs. |
-| XLSX (27), CSV (3) | Native worksheet/cell range or one-based row/column. Do not recalculate formulas, execute macros or resolve links. Missing is not zero. | Upload admitted. Prioritize a synthetic materials sheet. |
-| JPG (20), PNG (3) | OCR a label when needed; keep its source image. | Not enabled in the API. Consider after validating PDF reading. |
-| DOCX (24), EML (18), EDI (4), TXT (2), ICS (1) | Future locators could be sections, message parts, exchange segments or lines; do not rasterize structured formats by default. | Deferred. Some DOCX/EML/EDI evidence is high priority: this demo is partial. Choose the next adapter by the question it answers. ICS is out of scope. |
+| PDF (91) | Explicit OCR rasterizes printed pages. Useful native text and page-aware selection are a future reading strategy. Preserve original page number, method and warnings. | Local and explicit OCR admission. |
+| XLSX (27), CSV (3) | Explicit OCR yields printed pages; native worksheet or CSV cell evidence is a separate reading strategy. Do not recalculate formulas, execute macros or resolve links. Missing is not zero. | Local and explicit OCR admission. |
+| JPG (20), PNG (3) | OCR a label when needed; keep its source image. | Explicit OCR only. |
+| DOCX (24), TXT (2), PPTX | Explicit OCR yields printed pages; TXT is printed literally. | Explicit OCR only. |
+| EML (18), EDI (4), ICS (1) | Future locators could be message parts or exchange segments; do not rasterize structured formats by default. | Deferred or out of scope. |
 
-Acceptance is not proof that the file is safe or fully readable. The reader must enforce its own limits and format allowlist. Only invented fixtures may enter public tests, logs or screenshots. The [Track 2 evidence reference](evidence-reference.md) defines hand-reviewed QA controls independently of upload admission and the technical reading contract.
+The [intake matrix](api/README.md#intake-policy-for-a-new-operation) identifies synchronous format checks and the Worker preflight. Acceptance is not proof that the file is safe or fully readable. The reader must enforce its own limits and format allowlist. Only invented fixtures may enter public tests, logs or screenshots. The [Track 2 evidence reference](evidence-reference.md) defines hand-reviewed QA controls independently of upload admission and the technical reading contract.
 
 ## 3. What transfers from ArenysMed
 

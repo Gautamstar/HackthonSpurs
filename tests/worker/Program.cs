@@ -63,6 +63,7 @@ if (SpurResult.Validate(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(emp
 Console.WriteLine("PASS: matching SPUR page, plain text, bounded projection and located empty warning.");
 await EmbeddingReview.RunAsync();
 await ReaderProblemChecks.RunAsync();
+IntakeChecks.Run();
 
 var repeated = SpurResult.MergeBands([pageGood.Json!, pageGood.Json!], id, 1);
 using (var merged = System.Text.Json.JsonDocument.Parse(repeated.Json!))

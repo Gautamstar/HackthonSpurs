@@ -1,15 +1,10 @@
 using HackthonSpurs.Resources;
-using System.IO.Compression;
 using System.Text;
-using System.Xml;
-using System.Xml.Linq;
 
 namespace HackthonSpurs.Documents.Storage;
 
 public static class FileIdentification
 {
-    private const string Pdf = Media.Pdf;
-    private const string Workbook = Media.Workbook;
     private const string Csv = Media.Csv;
 
     /// <summary>Determine an allowed media type from the staged bytes and processing mode.</summary>
@@ -28,50 +23,15 @@ public static class FileIdentification
         }
         stream.Position = 0;
         string? actual;
-        if (header[..length].StartsWith("%PDF-"u8))
-            actual = length == 8 && char.IsAsciiDigit((char)header[5]) && header[6] == '.' && char.IsAsciiDigit((char)header[7]) ? Pdf : null;
+        if (PdfEnvelope.Signature(header[..length]))
+            actual = PdfEnvelope.IsComplete(stream, header[..length]) ? Media.Pdf : null;
         else if (header[..length].StartsWith("PK\x03\x04"u8))
-            actual = IdentifyOffice(stream, spur);
+            actual = OfficePackage.Identify(stream, spur);
         else if (spur && declared == Media.Plain)
             actual = IsPlainText(stream) ? declared : null;
         else
             actual = IsCsv(stream, declared == Csv) ? Csv : null;
         return declared == Media.Binary || declared == actual ? actual : null;
-    }
-
-    /// <summary>Check the ZIP entries and content types required for an XLSX workbook.</summary>
-    /// <param name="stream">Input positioned at the start of the file.</param>
-    /// <param name="spur">Also admit Word and PowerPoint for rendering.</param>
-    private static string? IdentifyOffice(Stream stream, bool spur)
-    {
-        try
-        {
-            using var zip = new ZipArchive(stream, ZipArchiveMode.Read, leaveOpen: true);
-            if (zip.Entries.Count > Policy.MaxZipEntries || spur && (zip.Entries.Sum(e => (decimal)e.Length) > Policy.MaxExpandedBytes ||
-                zip.Entries.Any(e => e.FullName.EndsWith(FileFormat.OfficeMacro, StringComparison.OrdinalIgnoreCase)))) return null;
-            var types = zip.GetEntry(FileFormat.OfficeManifest);
-            if (types is null || types.Length > Policy.MaxContentTypes) return null;
-            using var entry = types.Open();
-            using var reader = XmlReader.Create(entry, new XmlReaderSettings
-            {
-                DtdProcessing = DtdProcessing.Prohibit,
-                XmlResolver = null,
-                MaxCharactersInDocument = Policy.MaxContentTypes
-            });
-            XNamespace ns = FileFormat.ContentTypesNamespace;
-            var root = XDocument.Load(reader).Root;
-            if (root?.Name != ns + FileFormat.ContentTypes) return null;
-            foreach (var (part, media) in new[] { (FileFormat.WorkbookPart, Workbook), (FileFormat.WordPart, OcrFormats.Word),
-                (FileFormat.SlidesPart, OcrFormats.Slides) })
-            {
-                if (!spur && media != Workbook) continue;
-                if (zip.GetEntry(part) != null && root.Elements(ns + FileFormat.Override).Any(e =>
-                    (string?)e.Attribute(FileFormat.PartName) == "/" + part &&
-                    (string?)e.Attribute(FileFormat.ContentType) == media + FileFormat.MainXml)) return media;
-            }
-            return null;
-        }
-        catch (Exception ex) when (ex is InvalidDataException or XmlException) { return null; }
     }
 
     /// <summary>Recognize UTF-8 printable text without treating it as a formula or markup.</summary>

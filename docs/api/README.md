@@ -30,7 +30,24 @@ async function upload(file: File, operationKey: string) {
 }
 ```
 
-Use `crypto.randomUUID()` per intentional file submission. Let the browser set the multipart boundary. If the response is lost, retry the **same bytes and key**; the same receipt is returned even if processing already finished. For a changed file or a deliberate new submission, use a new key. Handle `400` (input), `413` (file too large) and `415` (unsupported type) without retrying the unchanged request. The initial contract covers PDF, XLSX and CSV, with a proposed configurable default of 20 MiB per file.
+Use `crypto.randomUUID()` per intentional file submission. Let the browser set the multipart boundary. If the response is lost, retry the **same bytes, mode and key**; the same receipt is returned even if processing already finished or the file was renamed. For a changed file or mode or a deliberate new submission, use a new key. Handle `400` (input), `413` (file too large) and `415` (unsupported format or MIME mismatch) without retrying the unchanged request.
+
+### Intake policy for a new operation
+
+The filename and extension are untrusted and do not affect routing. The API checks the bytes against the declared MIME type; `application/octet-stream` allows detection where the content is distinguishable. Single-column CSV and TXT require their explicit media type. An admitted file can be irrelevant to the product case: `202` means stored and queued, not readable, relevant, or safe to distribute.
+
+| Input | Local upload (no provider) | Explicit OCR (`X-OCR-Provider: spur`) |
+|---|---|---|
+| PDF | Checks version signature and final cross-reference footer. Stores the original without opening the page tree or checking encryption. | Same admission; Worker rejects encryption or conversion failure as `document_not_renderable` and more than 20 printed pages as `too_many_pages`. |
+| XLSX | Checks bounded ZIP metadata, manifest and workbook root. Does not evaluate formulas or follow links in a stored workbook. | Same admission plus rejection of a recognized macro-project part. Worker checks the whole package before LibreOffice. Formulas (including cached values), Word fields, external links, unknown relationships and unsupported embedded/active content fail as `document_not_renderable`. |
+| DOCX / PPTX | `415`. | Same Office admission and preflight as XLSX, with the respective main part and MIME. Rendered results have page, not cell/sheet, locators. |
+| UTF-8 CSV / TXT | Valid CSV is stored; TXT is `415`. | Valid CSV and explicitly declared printable TXT are rendered as literal text, not as formulas. |
+| PNG / JPEG | `415`. | Signature and 4 MiB image-byte cap at admission; the Worker requires a decodable single frame of at most 20 million pixels before forwarding even an image that fits the wire budget. |
+| Empty, incomplete multipart, missing/extra file part | `400`. | `400`. |
+| Unsupported/encrypted Office container, detectable incomplete PDF/ZIP envelope, wrong MIME | `415`. | `415`. Damage not detectable from the envelope can instead produce an asynchronous failure. |
+| Upload too large / Office archive limits | Configured upload byte limit (default 20 MiB), otherwise `413`. OOXML metadata over 4,096 entries or 128 MiB reported expansion yields `415`. | Same, with an additional 20 MiB document ceiling. Worker checks actual ZIP entry lengths/checksums and a 32 MiB per-part ceiling; unrenderable packages fail before the private reader. |
+
+Ordinary local uploads do not route to SPUR; the offline fixture lane still selects only its exact synthetic input. Explicit OCR validates the original and prepares **all** page payloads locally before the first private reader request. A failed preflight has no OCR result or provider call. This is format/processing admission, not malware scanning, full PDF/OOXML schema validation or a security guarantee for opening the original elsewhere.
 
 **Do not treat errors as empty evidence.** Errors use `application/problem+json`; branch on the stable `code`, not the English `title`. Upload `409/idempotency_conflict` means the key belongs to different bytes. On result retrieval, `409/result_not_ready` means return to status polling; `409/processing_failed` is terminal. `404/document_not_found` means the ID is unknown, not queued. Never display or log raw internal failures.
 

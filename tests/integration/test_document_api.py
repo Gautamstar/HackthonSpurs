@@ -11,6 +11,7 @@ import unittest
 import uuid
 from workspace_client import ADMIN, PASSWORD, REQUEST_HEADER, call, session
 from document_fixtures import form, workbook
+from printed_fixtures import pdf
 
 ROOT = Path(__file__).resolve().parents[2]
 SPEC = json.loads((ROOT / "docs/api/openapi.json").read_text(encoding="utf-8"))
@@ -23,7 +24,7 @@ ENV = dict(os.environ, Auth__DemoSeedEnabled="false", Auth__DemoAdminPassword=""
            COMPOSE_FILE=os.pathsep.join([os.environ.get("COMPOSE_FILE", "compose.yaml"),
                                          "tests/integration/compose.test-base.yaml"]))
 CSV = b'part,certificate\r\n"CAS-014","CERT-027"\r\n'
-PDF = b"%PDF-1.4\n% synthetic signature fixture; no reader is invoked\n%%EOF\n"
+PDF = pdf(1)
 
 
 def compose(*args, capture=False, stdin=None):
@@ -117,9 +118,11 @@ class DocumentsAPI(unittest.TestCase):
 
     def test_input_validation(self):
         """Verify valid fixtures are accepted and malformed, oversized or mismatched requests are rejected."""
-        for data, mime in ((PDF, "application/pdf"), (workbook(), "application/octet-stream"), (CSV, "application/octet-stream")):
-            self.assertEqual(self.upload(data=data, mime=mime)[0], 202)
+        for data, mime in ((PDF, "application/pdf"), (PDF + b"\r\n \t", "application/pdf"),
+                           (workbook(), "application/octet-stream"), (CSV, "application/octet-stream")):
+            self.assertEqual(self.upload(data=data, mime=mime, name="../untrusted.jpg")[0], 202)
         for data, mime in ((CSV, "application/pdf"), (PDF, "text/csv"), (b"PK\x03\x04truncated", "application/octet-stream"),
+                           (PDF[:-8], "application/pdf"), (b"%PDF-1.4\n%%EOF\n", "application/pdf"),
                            (b"\x00x,y", "text/csv"), (b'abc,"unfinished', "text/csv")):
             self.problem(self.upload(data=data, mime=mime), 415, "unsupported_media_type")
         self.problem(self.upload(data=b""), 400, "invalid_request")

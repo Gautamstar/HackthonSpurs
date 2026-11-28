@@ -178,6 +178,8 @@ public static class Policy
     public const int FirstBackoffSeconds = 5;
     public const int SecondBackoffSeconds = 30;
     public const int StreamBuffer = 65536;
+    public const int PdfTailBytes = 1024;
+    public const int MaxOfficePartBytes = 33554432;
     public const int MaxZipEntries = 4096;
     public const int MaxExpandedBytes = 134217728;
     public const int MaxContentTypes = 262144;
@@ -323,6 +325,8 @@ public static class RenderSettings
     public const string PageStem = "page";
     public const string RasterFiles = "page-*.png";
     public const string PageCountPrefix = "Pages:";
+    public const string PdfEncryptionPrefix = "Encrypted:";
+    public const string PdfUnencrypted = "no";
     public const string OfficeProfileArgument = "-env:UserInstallation=";
     public const string Headless = "--headless";
     public const string NoLogo = "--nologo";
@@ -345,6 +349,7 @@ public static class RenderSettings
     public const string MonoCompressionValue = "9";
     public const string PythonTool = "/usr/bin/python3";
     public const string BandScript = "/app/split_band.py";
+    public const string VerifyImage = "--verify";
     public const string PngFlag = "-png";
     public const string PngTool = "/usr/bin/optipng";
     public const string PngEffort = "-o2";
@@ -399,13 +404,50 @@ public static class WireFields
 
 public static class FileFormat
 {
+    public const string PdfHeader = "%PDF-";
+    public const string PdfEnd = "%%EOF";
+    public const string PdfStartReference = "startxref";
     public const string OfficeMacro = "vbaProject.bin";
+    public const string OfficeXmlSuffix = ".xml";
+    public const string OfficeRelationshipsSuffix = ".rels";
+    public const string OfficePngSuffix = ".png";
+    public const string OfficeJpegSuffix = ".jpeg";
+    public const string OfficeJpgSuffix = ".jpg";
+    public const string OfficeRelationshipsNamespace = "http://schemas.openxmlformats.org/package/2006/relationships";
+    public const string OfficeRelationshipTypePrefix = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/";
+    public const string StrictOfficeRelationshipTypePrefix = "http://purl.oclc.org/ooxml/officeDocument/relationships/";
+    public const string PackageRelationshipTypePrefix = "http://schemas.openxmlformats.org/package/2006/relationships/";
+    public const string SafeOfficeRelationships = "officeDocument|worksheet|chartsheet|styles|sharedStrings|calcChain|theme|themeOverride|image|drawing|vmlDrawing|chart|chartStyle|chartColorStyle|table|comments|commentAuthors|persons|header|footer|footnotes|endnotes|settings|webSettings|numbering|fontTable|glossaryDocument|slide|slideLayout|slideMaster|notesSlide|notesMaster|presProps|viewProps|tableStyles|extended-properties|custom-properties|metadata/core-properties|customXml|customXmlProps";
+    public const string UnsupportedOfficeMarkup = "f|formula|formula1|formula2|calculatedColumnFormula|totalsRowFormula|definedName|fldSimple|instrText|delInstrText|ddeLink|oleLink|oleObject|oleObj|object|control|altChunk|subDoc";
+    public const string UnsupportedOfficeTypes = "macroenabled|vba|activex|oleobject|externalLink|embedded|querytable|connections";
+    public const string OfficeRelationships = "Relationships";
+    public const string OfficeRelationship = "Relationship";
+    public const string OfficeTargetMode = "TargetMode";
+    public const string OfficeInternal = "Internal";
+    public const string OfficeCurrentSegment = ".";
+    public const string OfficeParentSegment = "..";
+    public const string OfficeTarget = "Target";
+    public const string OfficeRelationshipType = "Type";
+    public const string OfficeImageRelationship = "image";
+    public const string OfficeSourceAttribute = "src";
+    public const string OfficeLinkAttribute = "href";
+    public const string XmlNamespace = "http://www.w3.org/XML/1998/namespace";
+    public const string XmlBase = "base";
     public const string OfficeManifest = "[Content_Types].xml";
     public const string ContentTypesNamespace = "http://schemas.openxmlformats.org/package/2006/content-types";
     public const string ContentTypes = "Types";
     public const string WorkbookPart = "xl/workbook.xml";
     public const string WordPart = "word/document.xml";
     public const string SlidesPart = "ppt/presentation.xml";
+    public const string WorkbookRoot = "workbook";
+    public const string WordRoot = "document";
+    public const string SlidesRoot = "presentation";
+    public const string WorkbookNamespace = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+    public const string WordNamespace = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+    public const string SlidesNamespace = "http://schemas.openxmlformats.org/presentationml/2006/main";
+    public const string StrictWorkbookNamespace = "http://purl.oclc.org/ooxml/spreadsheetml/main";
+    public const string StrictWordNamespace = "http://purl.oclc.org/ooxml/wordprocessingml/main";
+    public const string StrictSlidesNamespace = "http://purl.oclc.org/ooxml/presentationml/main";
     public const string Override = "Override";
     public const string PartName = "PartName";
     public const string ContentType = "ContentType";

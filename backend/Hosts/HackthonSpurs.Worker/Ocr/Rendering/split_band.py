@@ -1,7 +1,31 @@
-"""Create two disjoint full-width PNGs; stdout is only a no-safe-cut signal."""
+"""Verify a direct image or split two disjoint full-width PNGs; stdout is only a no-safe-cut signal."""
 import sys
 
 from PIL import Image, ImageOps
+
+
+def complete_png(source):
+    """Check the terminating chunk at its framed offset; Pillow verifies earlier chunk CRCs."""
+    with open(source, "rb") as stream:
+        stream.seek(8)
+        while len(header := stream.read(8)) == 8:
+            length = int.from_bytes(header[:4], "big")
+            if header[4:] == b"IEND":
+                return length == 0 and stream.read(4) == b"\xaeB`\x82"
+            stream.seek(length + 4, 1)
+    return False
+
+
+def verify(source, media, limit):
+    """Require the expected format, one frame and bounded, decodable pixels without rewriting source."""
+    expected = {"image/png": "PNG", "image/jpeg": "JPEG"}[media]
+    with Image.open(source, formats=[expected]) as image:
+        if image.width * image.height > limit or getattr(image, "n_frames", 1) != 1:
+            return False
+        image.verify()
+    with Image.open(source, formats=[expected]) as image:
+        image.load()
+    return expected != "PNG" or complete_png(source)
 
 
 def choose_cut(image):
@@ -39,5 +63,7 @@ def split(source, upper, lower, limit):
 
 
 if __name__ == "__main__":
+    if sys.argv[1] == "--verify":
+        sys.exit(0 if verify(sys.argv[2], sys.argv[3], int(sys.argv[4])) else 1)
     if not split(*sys.argv[1:4], int(sys.argv[4])):
         print(0)

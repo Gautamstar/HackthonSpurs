@@ -482,7 +482,7 @@
       "post": {
         "operationId": "uploadDocument",
         "summary": "Accept one file for asynchronous reading",
-        "description": "Without the provider header, PDF/XLSX/CSV are stored locally. With SPUR, submit PDF, DOCX, XLSX, PPTX, UTF-8 TXT/CSV (up to 20 MiB, 20 printed pages) or PNG/JPEG (up to 4 MiB). Unsupported types return 415; unrenderable and over-page-limit documents fail asynchronously. The file byte limit is configurable (demo default 20 MiB). New key = new operation. Same key and identical file bytes (even with a different name) = same receipt; same key and different bytes or processing mode = 409. Do not use file name or digest alone as the key.",
+        "description": "Without the provider header, PDF/XLSX/CSV are stored locally. With SPUR, submit PDF, DOCX, XLSX, PPTX, UTF-8 TXT/CSV (up to 20 MiB, 20 printed pages) or PNG/JPEG (up to 4 MiB and 20 million pixels). The API checks bytes and declared MIME, not the filename. The configurable upload limit defaults to 20 MiB. Unsupported or detectably incomplete formats return 415; other damage, encryption, unsupported active Office content and page/pixel limits may fail during asynchronous preflight, before any OCR call. Admission is not a statement about evidence relevance. A new key creates a new operation; the same key, bytes and mode return the same receipt, even with a different name. Different bytes or mode under the same key return 409.",
         "parameters": [
           {
             "in": "header",
@@ -538,7 +538,7 @@
           },
           "400": {"$ref":"#/components/responses/InvalidRequest"},
           "409": {
-            "description": "The key was already accepted for different file bytes.",
+            "description": "The key was already accepted for different file bytes or a different processing mode.",
             "content": {
               "application/problem+json": {
                 "schema": {"$ref":"#/components/schemas/Problem"},

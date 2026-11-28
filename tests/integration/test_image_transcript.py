@@ -1,5 +1,4 @@
 """Exercise Documents -> PostgreSQL queue -> private stub -> persisted plain text."""
-import base64
 import os
 import unittest
 import uuid
@@ -9,9 +8,8 @@ import test_document_ui as ui
 import test_document_api as api
 from ocr_stub import TEXT
 from printed_fixtures import pdf, office, budget_png, grayscale_sheet
+from intake_fixtures import PNG
 from test_document_worker import wait_state
-
-PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9WHcuU8AAAAASUVORK5CYII=")
 
 
 class ImageTranscript(ui.DocumentBrowser):

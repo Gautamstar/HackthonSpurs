@@ -36,8 +36,7 @@ internal sealed class ReaderClient(HttpClient http, Uri endpoint, string root, B
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         { return new(Error: Errors.OriginalUnavailable.Code, Retryable: true); }
 
-        if (!spur || (job.MediaType is Media.Png or Media.Jpeg && bands.Fits(bytes, job.MediaType)))
-            return await SendAsync(job.Id, bytes, job.MediaType, spur ? 1 : 0, stopping);
+        if (!spur) return await SendAsync(job.Id, bytes, job.MediaType, 0, stopping);
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(stopping);
         deadline.CancelAfter(TimeSpan.FromMinutes(Policy.DocumentMinutes));
         try
@@ -48,7 +47,7 @@ internal sealed class ReaderClient(HttpClient http, Uri endpoint, string root, B
                 bool direct = job.MediaType is Media.Png or Media.Jpeg;
                 var media = direct ? job.MediaType : Media.Png;
                 var pages = direct
-                    ? new[] { await LosslessPages.StageAsync(bytes, media, dir.FullName, deadline.Token) }
+                    ? new[] { await LosslessPages.StageAndVerifyAsync(bytes, media, dir.FullName, deadline.Token) }
                     : await DocumentRenderer.RenderAsync(bytes, media: job.MediaType, dir.FullName, deadline.Token);
                 var plan = await bands.PrepareAsync(pages, media, dir.FullName, deadline.Token);
                 var results = new List<string>();
