@@ -129,6 +129,8 @@ Follow the relative `Location` with GET. The status starts at `Queued`, attempt 
 
 Admission checks content, not the user-supplied path: PDF version signature; XLSX ZIP/workbook content type; or UTF-8 CSV with valid quoting and no binary control characters. Single-column text has no distinctive signature and requires explicit `text/csv`. A generic binary MIME type is accepted for identifiable formats. Full document parsing, archive expansion and OCR belong in the bounded reader. New originals use opaque server-generated names. After a crash, check aged unreferenced originals and partial uploads against database metadata before considering cleanup.
 
+For an optional private copy of **new originals only**, see the [S3 mirror setup and verification guide](docs/private-s3-mirror.md). No cloud service is required by default.
+
 ## Verify
 
 ```sh

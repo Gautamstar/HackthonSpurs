@@ -4,6 +4,7 @@ using HackthonSpurs.Documents.Embeddings;
 using HackthonSpurs.Documents.Persistence.Processing;
 using HackthonSpurs.Resources;
 using HackthonSpurs.Worker.Indexing;
+using HackthonSpurs.Worker.Mirroring;
 using HackthonSpurs.Worker.Ocr;
 using HackthonSpurs.Worker.Ocr.Rendering;
 using HackthonSpurs.Worker.Processing;
@@ -25,6 +26,12 @@ internal static class WorkerComposition
         var connection = config.GetConnectionString(SettingNames.DocumentConnection)
             ?? throw new InvalidOperationException(ResourceText.ConnectionRequired);
         builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(connection));
+
+        if (config.GetValue<bool>(SettingNames.MirrorWorker))
+        {
+            MirrorComposition.Register(builder);
+            return false;
+        }
 
         if (config.GetValue<bool>(SettingNames.IndexWorker))
         {
