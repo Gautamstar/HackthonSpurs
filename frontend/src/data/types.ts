@@ -22,6 +22,8 @@ export interface BomLine {
   supplier: string;
   originPerBom: string;
   suggestedHs: string;
+  /** A person has chosen this code. */
+  hsConfirmed?: boolean;
   evidence: EvidenceType;
   evidencedCountry?: string;
   note: string;
@@ -78,7 +80,7 @@ export interface ExtractedField {
 
 export type FieldKey =
   | "certificate" | "standard" | "organization" | "validFrom" | "validTo"
-  | "part" | "origin" | "originNote" | "lot" | "grade" | "recycled" | "claim";
+  | "part" | "origin" | "originNote" | "lot" | "grade" | "recycled" | "claim" | "hs";
 
 export interface ReviewItem {
   id: string;

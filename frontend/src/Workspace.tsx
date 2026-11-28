@@ -58,7 +58,7 @@ export function Workspace({ route, user, accountChanged, onSignOut, signingOut, 
       ) : id === "search" ? (
         <DocumentsSearch key={route.documentId} documentId={route.documentId} />
       ) : id === "products" ? (
-        <ProductEvidence product={intake.product} manufacturer={demo.passport.manufacturer} canEdit={canManage} />
+        <ProductEvidence product={intake.product} hs={intake.hs} origin={intake.origin} manufacturer={demo.passport.manufacturer} canEdit={canManage} />
       ) : id === "review" ? (
         <ReviewQueue key={route.documentId} items={intake.review} issues={intake.issues} unread={intake.unread}
           openId={route.documentId} canReview={canManage} />

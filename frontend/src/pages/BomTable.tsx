@@ -40,7 +40,7 @@ export function BomTable({ bom, total, numberOf, onOpenSource }: BomTableProps) 
                   <div className="bom__codes">
                     <span className="mono">{l.componentId}</span>
                     <span>
-                      {msg("bomTable.hS")} <span className="mono">{l.suggestedHs}</span> <em>{msg("bomTable.suggested")}</em>
+                      {msg("bomTable.hS")} <span className="mono">{l.suggestedHs}</span> <em>{msg(l.hsConfirmed ? "hs.confirmedShort" : "bomTable.suggested")}</em>
                     </span>
                   </div>
                 </td>

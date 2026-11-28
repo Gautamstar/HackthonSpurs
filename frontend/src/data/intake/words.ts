@@ -25,6 +25,7 @@ const WORDS: Record<string, MessageKey> = {
   "Country of origin": "intake.fieldOriginCountry",
   "Country of melt or casting": "intake.fieldCastCountry",
   "Quality claim": "intake.fieldQualityClaim",
+  "HS code": "intake.fieldHs",
   "Origin claim": "intake.fieldOriginClaim",
   "Unknown": "intake.valueUnknown",
   "Supplier does not certify origin": "intake.valueNotCertified",

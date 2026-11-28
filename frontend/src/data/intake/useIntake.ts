@@ -8,7 +8,11 @@ import { decisionKey } from "./accept";
 import { applyToBom, applyToPassport } from "./apply";
 import { certificateDates } from "./certificates";
 import { extract } from "./extract";
+import { hsItems, hsTargets } from "./hsCodes";
+import { hsIssues } from "./hsIssues";
 import { findIssues } from "./issues";
+import { originConflicts } from "./originConflicts";
+import { applyOriginChoices, originConflictIssues } from "./originDecisions";
 import { useReadings } from "./readings";
 import { useIntakeState } from "./store";
 
@@ -20,7 +24,7 @@ const shortName = (name: string) => name.replace(/, [^,]+, [A-Z]{2}$/, "");
  * product and passport, and problems in the documents become findings.
  */
 export function useIntake(demo: DemoData) {
-  const { documents, decisions } = useIntakeState();
+  const { documents, decisions, resolutions } = useIntakeState();
   const { secondReviewer } = useSettings();
   const readings = useReadings(documents);
   const now = useToday();
@@ -32,6 +36,7 @@ export function useIntake(demo: DemoData) {
     const known = {
       parts: demo.product.bom.map((l) => l.componentId),
       companies: [...new Set([...demo.product.bom.map((l) => l.supplier), manufacturer])],
+      hsTargets: hsTargets(demo.product),
     };
     return documents.flatMap((d): ReviewItem[] => {
       const r = readings.get(d.id);
@@ -42,7 +47,17 @@ export function useIntake(demo: DemoData) {
   return useMemo(() => {
     const context = { items: uploads, decisions, secondReviewer, today: now };
     const product = { ...demo.product, bom: applyToBom(demo.product.bom, context) };
-    const issues = findIssues({ ...context, bom: product.bom, manufacturer: shortName(demo.passport.manufacturer) });
+    const hs = hsItems({ ...context, product: demo.product, resolutions });
+    const chosen = new Map(hs.flatMap((i) => (i.status === "confirmed" ? [[i.id, i.resolution!.code] as const] : [])));
+    product.bom = product.bom.map((l) => (chosen.has(l.componentId)
+      ? { ...l, suggestedHs: chosen.get(l.componentId)!, hsConfirmed: true } : l));
+    const origin = originConflicts({ ...context, productId: demo.product.productId, bom: demo.product.bom, resolutions });
+    product.bom = applyOriginChoices(product.bom, origin);
+    const issues = [
+      ...findIssues({ ...context, bom: product.bom, manufacturer: shortName(demo.passport.manufacturer) }),
+      ...originConflictIssues(origin),
+      ...hsIssues(hs),
+    ];
     const findings = issues.map((i, n) => ({ ...i, code: `U${String(n + 1).padStart(2, "0")}` }));
     const review = [...uploads, ...demo.review];
     return {
@@ -50,6 +65,8 @@ export function useIntake(demo: DemoData) {
       language,
       review,
       issues,
+      hs,
+      origin,
       certificates: certificateDates(context),
       product: { ...product, findings: [...findings, ...product.findings] },
       passport: applyToPassport(demo.passport, {
@@ -69,5 +86,5 @@ export function useIntake(demo: DemoData) {
       pending: review.reduce((n, item) => n + item.fields.filter((f) =>
         (decisions[decisionKey(item.id, f.id)]?.status ?? "pending") === "pending").length, 0),
     };
-  }, [demo, uploads, documents, readings, decisions, secondReviewer, now, language]);
+  }, [demo, uploads, documents, readings, decisions, resolutions, secondReviewer, now, language]);
 }
