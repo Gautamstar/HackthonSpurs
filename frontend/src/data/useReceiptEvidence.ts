@@ -18,8 +18,8 @@ export function useReceiptEvidence(receipt: string) {
       try {
         const items = await getReceiptReviews(receipt, signal);
         const native = items.some((item) => item.source.evidence[0]?.locator.kind === "cells");
-        const reading = native ? await api.result(receipt, signal) : undefined;
-        if (!signal.aborted) setState({ kind: "ready", items, groups: groupReceiptEvidence(items, reading?.fragments ?? []) });
+        const published = native ? await api.result(receipt, signal) : undefined;
+        if (!signal.aborted) setState({ kind: "ready", items, groups: groupReceiptEvidence(items, published?.reading.fragments ?? []) });
       } catch (err) {
         if (!signal.aborted) setState({ kind: "error", code: err instanceof ApiError ? err.problem.code : "unknown_error" });
       }

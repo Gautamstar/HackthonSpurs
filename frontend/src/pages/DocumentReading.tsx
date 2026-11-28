@@ -1,14 +1,14 @@
 import { useNotice } from "../i18n/useNotice";
 import { t as msg } from "../i18n/messages";
 import { useEffect, useState } from "react";
-import { api, ApiError, apiMode, describeProblem } from "../api/client";
+import { api, ApiError, apiMode, describeProblem, type PublishedReading } from "../api/client";
 import { getKnownBackendMessage } from "../api/backendMessages.generated";
 import { getLanguage } from "../i18n/locale";
 import { locationText, readingHref, type ReceiptLocator } from "../data/receiptRoutes";
 import { WorkbookReading } from "./WorkbookReading";
 import { DocumentInspector } from "./DocumentInspector";
 import { DocumentIndex } from "./DocumentIndex";
-import type { DocumentStatus, ReadResult, ReadWarning } from "../api/types";
+import type { DocumentStatus, ReadWarning } from "../api/types";
 
 const STATE_KEYS = { Queued: "receipt.stateQueued", Processing: "receipt.stateProcessing",
   Failed: "receipt.stateFailed", Completed: "receipt.stateCompleted" } as const;
@@ -41,7 +41,8 @@ export function DocumentReading({ id, locator, canReindex, onVerified }: {
   id: string; locator?: ReceiptLocator; canReindex: boolean; onVerified?: (id: string) => void;
 }) {
   const [status, setStatus] = useState<DocumentStatus>();
-  const [result, setResult] = useState<ReadResult>();
+  const [published, setPublished] = useState<PublishedReading>();
+  const [showOriginal, setShowOriginal] = useState(false);
   const [inspect, setInspect] = useState(false);
   const [revision, setRevision] = useState(0);
   const [notice, setNotice] = useNotice();
@@ -61,7 +62,7 @@ export function DocumentReading({ id, locator, canReindex, onVerified }: {
         if (current.state === "Failed") return;
         if (current.state === "Completed") {
           const reading = await api.result(id, signal);
-          if (!signal.aborted) setResult(reading);
+          if (!signal.aborted) setPublished(reading);
           return;
         }
         delay = 2000;
@@ -83,6 +84,8 @@ export function DocumentReading({ id, locator, canReindex, onVerified }: {
     return () => { controller.abort(); clearTimeout(timer); };
   }, [id, onVerified, setNotice]);
 
+  const result = published?.reading;
+  const sourceJson = published?.sourceJson;
   const page = locator?.kind === "page" ? locator.page : undefined;
   const missingLocator = result && locator && !result.fragments.some(({ locator: actual }) =>
     locator.kind === "page" ? actual.kind === "page" && actual.page === locator.page
@@ -110,6 +113,16 @@ export function DocumentReading({ id, locator, canReindex, onVerified }: {
       </>}
       {result && <>
         <h3>{msg("documentReading.reading")} {result.readerVersion}</h3>
+        {sourceJson !== undefined && <>
+          <button type="button" className="btn" aria-expanded={showOriginal} aria-controls="document-original-json"
+            onClick={() => setShowOriginal((open) => !open)}>
+            {msg(showOriginal ? "documentReading.hideOriginalJson" : "documentReading.viewOriginalJson")}
+          </button>
+          <pre id="document-original-json" className="docs__original-json" role="region" tabIndex={0}
+            aria-label={msg("documentReading.originalJson")} hidden={!showOriginal}>
+            {showOriginal && <code>{sourceJson}</code>}
+          </pre>
+        </>}
         {result.warnings.length > 0 && <><h3>{msg("documentReading.readingWarnings")}</h3><ul>{result.warnings.map((w, i) =>
           <ReadingWarning key={i} warning={w} />)}</ul></>}
         {!result.fragments.length && <p>{msg("documentReading.noReadableFragmentsWereReturned")}</p>}
