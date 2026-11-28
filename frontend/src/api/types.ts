@@ -72,7 +72,15 @@ export interface SearchStats {
   model: string;
   totalDocuments: number;
   indexedDocuments: number;
+  visionOcrConfigured?: boolean;
+  visionModel?: string | null;
   totalChunks: number;
+}
+
+export interface IndexDocumentResponse {
+  documentId: Uuid;
+  chunkCount: number;
+  model: string;
 }
 
 export interface SemanticSearchHit {
