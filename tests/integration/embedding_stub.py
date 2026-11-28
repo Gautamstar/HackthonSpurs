@@ -33,8 +33,34 @@ class Stub(BaseHTTPRequestHandler):
         with LOCK:
             self.reply(200, COUNTS)
 
+    def read_chat(self):
+        """Read a bounded synthetic HTTP request; HttpClient may use chunked framing."""
+        if self.headers.get("Transfer-Encoding", "").lower() != "chunked":
+            size = int(self.headers["Content-Length"])
+            assert 0 < size <= 65536
+            return json.loads(self.rfile.read(size))
+        body = bytearray()
+        while True:
+            size = int(self.rfile.readline(128).strip(), 16)
+            assert 0 <= size <= 65536 - len(body)
+            if not size:
+                assert self.rfile.readline(2) == bytes([13, 10])
+                return json.loads(body)
+            body.extend(self.rfile.read(size))
+            assert self.rfile.read(2) == bytes([13, 10])
+
     def do_POST(self):
         """Validate the expected test-only embedding request and simulate success and failures."""
+        if self.path == "/v1/chat/completions":
+            assert self.headers["Authorization"] == "Bearer unused-test-only"
+            message = self.read_chat()
+            assert message["model"] == "synthetic-chat"
+            input_data = json.loads(message["messages"][1]["content"])
+            assert input_data["excerpts"]
+            test_item = dict(code="1234.56", description="Synthetic", relation="partial", confidence=.5,
+                             reasoning="Invented evidence", sourceIndices=[1, 999999])
+            answer = dict(conflicts=[], suggestions=[test_item, dict(test_item, sourceIndices=[0])])
+            return self.reply(200, {"choices": [{"message": {"content": json.dumps(answer)}}]})
         assert self.path == "/v1/embeddings"
         assert self.headers["Authorization"] == "Bearer unused-test-only"
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))

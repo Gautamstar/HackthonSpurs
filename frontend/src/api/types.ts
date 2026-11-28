@@ -60,11 +60,10 @@ export interface Problem {
 export const ACCEPTED_TYPES = [
   "application/pdf",
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   "text/csv",
 ] as const;
 
-export const ACCEPT_ATTRIBUTE = ".pdf,.xlsx,.docx,.csv";
+export const ACCEPT_ATTRIBUTE = ".pdf,.xlsx,.csv";
 
 export type IndexState = JobState | "AwaitingReading" | "NotApplicable" | "NotIndexed" | "Skipped";
 
@@ -84,12 +83,6 @@ export interface SearchStats {
   visionOcrConfigured?: boolean;
   visionModel?: string | null;
   totalChunks: number;
-}
-
-export interface IndexDocumentResponse {
-  documentId: Uuid;
-  chunkCount: number;
-  model: string;
 }
 
 export interface SemanticSearchHit {

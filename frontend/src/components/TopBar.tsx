@@ -1,6 +1,5 @@
 import { t as msg } from "../i18n/messages";
 import { useEffect, useRef } from "react";
-import { useLang } from "../i18n";
 import { BellIcon, LockIcon, LogoIcon, MenuIcon, SearchIcon } from "./icons";
 import { LangToggle } from "./LangToggle";
 import { ThemeToggle } from "./ThemeToggle";
@@ -13,7 +12,6 @@ interface TopBarProps {
 /** Render branding, the OCR search shortcut and the control for the given sidebar state and toggle action. */
 export function TopBar({ onToggleSidebar, sidebarOpen }: TopBarProps) {
   const searchRef = useRef<HTMLAnchorElement>(null);
-  const { t } = useLang();
 
   // "/" focuses the search shortcut unless the person is already typing in a field.
   useEffect(() => {
@@ -47,24 +45,16 @@ export function TopBar({ onToggleSidebar, sidebarOpen }: TopBarProps) {
         <span className="brand__name">Origin Vault</span>
       </a>
 
-      <a href="#/documents" className="search" ref={searchRef} aria-keyshortcuts="/">
+      <a href="#/search" className="search" ref={searchRef} aria-keyshortcuts="/">
         <SearchIcon size={15} className="search__icon" />
-        <input
-          ref={searchRef}
-          id="global-search"
-          type="search"
-          placeholder={t("topbar.searchPlaceholder")}
-          aria-keyshortcuts="/"
-        />
-        <kbd className="search__key" aria-hidden="true">
-          /
-        </kbd>
-      </form>
+        <span>{msg("topBar.searchOCRDocuments")}</span>
+        <kbd className="search__key" aria-hidden="true">/</kbd>
+      </a>
 
       <div className="topbar__right">
         <span className="vault-status" title={msg("topBar.filesStayInStorageTheCompanyControls")}>
           <LockIcon size={14} />
-          <span className="vault-status__text">{t("topbar.localVault")}</span>
+          <span className="vault-status__text">{msg("topBar.localVault")}</span>
         </span>
         <LangToggle />
         <ThemeToggle />

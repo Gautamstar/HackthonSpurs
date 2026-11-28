@@ -54,9 +54,9 @@ export function DocumentIndex({ id }: { id: string }) {
   if (status?.state === "NotApplicable" || (!status && !unavailable)) return null;
   return (
     <div aria-live="polite">
-      <h3>Semantic index</h3>
-      {unavailable ? <p>Index status is currently unavailable.</p> : status && <p>{indexMessage(status)}</p>}
-      {status?.state === "Completed" && <a href={`#/documents/${id}`}>Search this document</a>}
+      <h3>{msg("documentIndex.semanticIndex")}</h3>
+      {unavailable ? <p>{msg("documentIndex.indexStatusIsCurrentlyUnavailable")}</p> : status && <p>{indexMessage(status)}</p>}
+      {status?.state === "Completed" && <a href={`#/search/${id}`}>{msg("documentIndex.searchThisDocument")}</a>}
     </div>
   );
 }

@@ -68,7 +68,12 @@
     "workbook_unreadable": "Le classeur est endommagé, utilise des fonctions non prises en charge ou contient un composant actif interdit.",
     "workbook_over_budget": "La lecture native du classeur dépasse les limites de taille, de cellules ou de texte.",
     "workbook_no_values": "Cette feuille visible ne contient aucune valeur non vide enregistrée. Les formules sans résultat en cache n’ont pas été calculées.",
-    "workbook_sheet_skipped": "Cette feuille masquée n’a pas été lue."
+    "workbook_sheet_skipped": "Cette feuille masquée n’a pas été lue.",
+    "hs_chat_not_configured": "Les suggestions de codes SH ne sont pas activées.",
+    "hs_suggestion_error": "Le fournisseur de classification n’a pas pu fournir de suggestions utilisables.",
+    "invalid_object_name": "Nom d’objet non valide.",
+    "storage_not_configured": "Le compartiment administratif n’est pas configuré.",
+    "object_not_found": "Objet de stockage introuvable."
   },
   "uiMessages": {
     "invalid_request": "Sélectionnez un document non vide, puis réessayez.",

@@ -1,23 +1,28 @@
 import { useState, type FormEvent } from "react";
+import { describeProblem } from "../api/client";
 import { ApiError } from "../api/errors";
 import { suggestHsCodes } from "../api/search";
 import type { HsCodeSuggestion, HsCodeSuggestionResponse } from "../api/types";
 import type { ConfirmedHsCode } from "../data/hsStore";
 import { useLang } from "../i18n";
+import { useNotice } from "../i18n/useNotice";
 import { FileIcon } from "./icons";
 import "./HsCodeSuggester.css";
 
 interface HsCodeSuggesterProps {
   defaultProductId: string;
   defaultProductName: string;
+  enabled: boolean;
   confirmedItems: ConfirmedHsCode[];
   onConfirm: (productId: string, suggestion: HsCodeSuggestion) => void;
   onRemove: (key: string) => void;
 }
 
+/** Suggest HS codes for the initial productId and name; expose confirmation and removal only through private callbacks. */
 export function HsCodeSuggester({
   defaultProductId,
   defaultProductName,
+  enabled,
   confirmedItems,
   onConfirm,
   onRemove,
@@ -26,21 +31,28 @@ export function HsCodeSuggester({
   const [productId, setProductId] = useState(defaultProductId);
   const [notes, setNotes] = useState(defaultProductName);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useNotice();
+  const [unavailable, setUnavailable] = useState(false);
   const [result, setResult] = useState<HsCodeSuggestionResponse | null>(null);
 
   const confirmedKeys = new Set(confirmedItems.map((i) => i.key));
 
+  /** Request advice only on explicit submission; report unavailable providers without synthesizing a result. */
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!productId.trim() || loading) return;
+    if (!enabled || unavailable || !productId.trim() || loading) return;
     setLoading(true);
     setError(null);
     try {
       setResult(await suggestHsCodes(productId.trim(), notes.trim(), undefined, lang));
     } catch (err) {
       setResult(null);
-      setError(err instanceof ApiError ? err.problem.title : "HS code suggestion failed.");
+      if (err instanceof ApiError && [404, 405, 501].includes(err.problem.status)) {
+        setUnavailable(true);
+      } else {
+        setError(() => err instanceof ApiError && err.problem.code !== "unknown_error"
+          ? describeProblem(err.problem.code) : t("hs.failure"));
+      }
     } finally {
       setLoading(false);
     }
@@ -57,6 +69,7 @@ export function HsCodeSuggester({
       </div>
 
       <div className="hs__body">
+        {(!enabled || unavailable) && <p role="status">{t("hs.unavailable")}</p>}
         <form className="hs__form" onSubmit={(e) => void onSubmit(e)}>
           <input
             type="text"
@@ -64,7 +77,8 @@ export function HsCodeSuggester({
             value={productId}
             onChange={(e) => setProductId(e.target.value)}
             placeholder={t("hs.productPlaceholder")}
-            aria-label="Product ID"
+            maxLength={100}
+            aria-label={t("hs.productId")}
           />
           <input
             type="text"
@@ -72,9 +86,10 @@ export function HsCodeSuggester({
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder={t("hs.notesPlaceholder")}
-            aria-label="Product description"
+            maxLength={1000}
+            aria-label={t("hs.description")}
           />
-          <button type="submit" className="btn btn--sm btn--primary" disabled={loading || !productId.trim()}>
+          <button type="submit" className="btn btn--sm btn--primary" disabled={!enabled || unavailable || loading || !productId.trim()}>
             {loading ? t("hs.analyzing") : t("hs.btn")}
           </button>
         </form>
@@ -84,8 +99,8 @@ export function HsCodeSuggester({
         {result && (
           <>
             <div className="hs__meta">
-              <span>Analyzed {result.retrievedChunks} indexed chunk(s)</span>
-              <span className="mono">model: {result.model}</span>
+              <span>{t("hs.analyzedChunks", result.retrievedChunks)}</span>
+              <span className="mono">{t("hs.model", result.model)}</span>
             </div>
 
             {result.conflicts.length > 0 && (
@@ -99,7 +114,7 @@ export function HsCodeSuggester({
 
             {result.suggestions.length === 0 ? (
               <p className="muted small" style={{ margin: 0 }}>
-                No candidate HS codes returned. Upload BOMs, invoices, or HS notes first.
+                {t("hs.noCandidates")}
               </p>
             ) : (
               <div className="hs__list">

@@ -69,6 +69,11 @@ const messages: ReadonlyMap<string, Row> = new Map<string, Row>([
   ["workbook_over_budget", ["This workbook is too large to read locally. Split it into smaller workbooks or review the original.", "El libro es demasiado grande para la lectura local. Divídelo o revisa el original.", "Le classeur est trop volumineux pour une lecture locale. Divisez-le ou consultez l’original."]],
   ["workbook_no_values", ["No nonempty stored values were found in this visible worksheet. Missing formula caches were not calculated.", "Esta hoja visible no contiene valores almacenados no vacíos. No se calcularon las fórmulas sin resultado almacenado.", "Cette feuille visible ne contient aucune valeur non vide enregistrée. Les formules sans résultat en cache n’ont pas été calculées."]],
   ["workbook_sheet_skipped", ["This hidden worksheet was not read.", "Esta hoja oculta no se leyó.", "Cette feuille masquée n’a pas été lue."]],
+  ["hs_chat_not_configured", ["HS suggestions are not enabled.", "Las sugerencias de códigos SA no están habilitadas.", "Les suggestions de codes SH ne sont pas activées."]],
+  ["hs_suggestion_error", ["The classification provider could not return usable suggestions.", "El proveedor de clasificación no pudo devolver sugerencias utilizables.", "Le fournisseur de classification n’a pas pu fournir de suggestions utilisables."]],
+  ["invalid_object_name", ["Invalid object name.", "Nombre de objeto no válido.", "Nom d’objet non valide."]],
+  ["storage_not_configured", ["The administrative bucket is not configured.", "El bucket administrativo no está configurado.", "Le compartiment administratif n’est pas configuré."]],
+  ["object_not_found", ["Storage object not found.", "No se encontró el objeto.", "Objet de stockage introuvable."]],
 ]);
 const unknown: Row = ["Something went wrong. Try again in a moment.", "Se produjo un error. Vuelve a intentarlo en un momento.", "Une erreur est survenue. Réessayez dans un instant."];
 

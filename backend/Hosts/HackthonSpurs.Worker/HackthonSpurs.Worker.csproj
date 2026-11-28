@@ -7,7 +7,6 @@
     <InternalsVisibleTo Include="WorkerContract.Tests" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="../../Adapters/HackthonSpurs.Persistence/HackthonSpurs.Persistence.csproj" />
-    <PackageReference Include="AWSSDK.S3" Version="3.7.415.5" />
     <EmbeddedResource Include="../../Testing/HackthonSpurs.Reader.Fixture/worker-demo.csv" LogicalName="worker-demo.csv" />
   </ItemGroup>
   <ItemGroup>

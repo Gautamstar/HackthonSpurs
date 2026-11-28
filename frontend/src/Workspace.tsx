@@ -6,11 +6,13 @@ import { AppShell } from "./components/AppShell";
 import { allNav } from "./components/nav";
 import { PassportView } from "./components/PassportView";
 import { useDemoData } from "./data";
+import { useConfirmedHsCodes } from "./data/hsStore";
 import { useIntake } from "./data/intake/useIntake";
 import { sampleData } from "./data/sample";
 import { setActor } from "./data/settings";
 import { useReceiptLinks } from "./data/useReceiptLinks";
 import { BuyerAccess } from "./pages/BuyerAccess";
+import { DocumentsSearch } from "./pages/DocumentsSearch";
 import { Documents } from "./pages/Documents";
 import { Passports } from "./pages/Passports";
 import { Problems } from "./pages/Problems";
@@ -41,6 +43,7 @@ export function Workspace({ route, user, accountChanged, onSignOut, signingOut, 
   const fixtureQueue = real && id === "review" && route.documentId === "demo";
   const intake = useIntake(demo, !real);
   const links = useReceiptLinks(user.id, real);
+  const hs = useConfirmedHsCodes();
   const canManage = user.role === "admin";
 
   useEffect(() => setActor(user.displayName), [user.displayName]);
@@ -62,8 +65,14 @@ export function Workspace({ route, user, accountChanged, onSignOut, signingOut, 
             : msg(id === "problems" ? "intake.unreviewedListed" : "intake.addedOnceApproved")}
         </p>
       ) : null}
-      {id === "documents" ? (
-        <Documents documentId={route.documentId} page={route.documentPage} canUpload={canManage} />
+      {id === "problems" ? (
+        <Problems product={intake.product} certificates={intake.certificates} unread={intake.unread.length}
+          canUpload={canManage} receiptPanel={receiptPanel} />
+      ) : id === "documents" ? (
+        <Documents documentId={route.documentId} locator={route.documentLocator} canUpload={canManage}
+          rememberReceipt={links.remember} />
+      ) : id === "search" ? (
+        <DocumentsSearch key={route.documentId} documentId={route.documentId} />
       ) : id === "products" ? (
         <ProductEvidence product={intake.product} manufacturer={demo.passport.manufacturer} canEdit={canManage}
           receiptPanel={receiptPanel} />
@@ -80,7 +89,7 @@ export function Workspace({ route, user, accountChanged, onSignOut, signingOut, 
         <>
           {real ? fixtureNotice : <p className="notice">{msg("intake.passportNotice")}</p>}
           {canManage
-            ? <Passports passport={intake.passport} linkFields={demo.passport === sampleData.passport ? sampleData.passport.fields.length : 0} />
+            ? <Passports passport={intake.passport} linkFields={demo.passport === sampleData.passport ? sampleData.passport.fields.length : 0} hs={hs} />
             : <PassportView passport={intake.passport} />}
         </>
       ) : id === "access" ? (

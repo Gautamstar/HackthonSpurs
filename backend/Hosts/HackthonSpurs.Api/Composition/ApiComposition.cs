@@ -10,7 +10,6 @@ using HackthonSpurs.Documents.Persistence.Queries;
 using HackthonSpurs.Documents.Storage;
 using HackthonSpurs.Resources;
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 
 namespace HackthonSpurs.Api.Composition;
 
@@ -20,14 +19,7 @@ internal static class ApiComposition
     /// <param name="builder">API builder supplying services, configuration and hosting settings.</param>
     internal static void Register(WebApplicationBuilder builder)
     {
-        var rawConnection = builder.Configuration.GetConnectionString(SettingNames.DocumentConnection);
-        if (string.IsNullOrWhiteSpace(rawConnection))
-            rawConnection = builder.Configuration["DATABASE_URL_POOLED"];
-        if (string.IsNullOrWhiteSpace(rawConnection))
-            rawConnection = builder.Configuration["DATABASE_URL"];
-        if (string.IsNullOrWhiteSpace(rawConnection))
-            throw new InvalidOperationException(ResourceText.ConnectionRequired);
-        var connection = NormalizeConnectionString(rawConnection);
+        var connection = DocumentConnections.Runtime(builder.Configuration);
         var maxBytes = string.IsNullOrEmpty(builder.Configuration[SettingNames.MaxFileBytes])
             ? Policy.MaxDocumentBytes : builder.Configuration.GetValue<long>(SettingNames.MaxFileBytes);
         var root = builder.Configuration[SettingNames.StorageRoot];
@@ -37,13 +29,17 @@ internal static class ApiComposition
         builder.WebHost.ConfigureKestrel(k => k.Limits.MaxRequestBodySize = maxBytes + Policy.MultipartOverhead); // includes multipart framing
         builder.Services.AddDbContext<DocumentsDb>(options => options.UseNpgsql(connection, npgsql => npgsql.UseVector()));
         var s3Settings = new S3StorageSettings(
-            builder.Configuration["AWS_ENDPOINT_URL_S3"] ?? "",
-            builder.Configuration["AWS_ACCESS_KEY_ID"] ?? "",
-            builder.Configuration["AWS_SECRET_ACCESS_KEY"] ?? "",
-            builder.Configuration["AWS_REGION"] ?? "us-east-2",
-            builder.Configuration["S3_BUCKET"] ?? "originals");
+            builder.Configuration[SettingNames.LegacyEndpoint] ?? "",
+            builder.Configuration[SettingNames.LegacyAccess] ?? "",
+            builder.Configuration[SettingNames.LegacySecret] ?? "",
+            builder.Configuration[SettingNames.LegacyRegion] ?? ServiceDefaults.LegacyRegion,
+            builder.Configuration[SettingNames.LegacyBucket] ?? ServiceDefaults.LegacyBucket);
 
         builder.Services.AddSingleton(new StorageSettings(root, maxBytes));
+        OriginalObjectStore.Register(builder.Services, builder.Configuration);
+        if (s3Settings.IsConfigured && (builder.Configuration.GetValue<bool>(SettingNames.ObjectStoreEnabled)
+            || builder.Configuration.GetValue<bool>(SettingNames.MirrorEnqueue)))
+            throw new InvalidOperationException(ResourceText.MirrorInvalid);
         builder.Services.AddSingleton(s3Settings);
         builder.Services.AddSingleton<S3ObjectStorage>();
         builder.Services.AddSingleton<IOriginalStaging, OriginalStore>();
@@ -51,6 +47,7 @@ internal static class ApiComposition
         var enqueueMirror = builder.Configuration.GetValue<bool>(SettingNames.MirrorEnqueue);
         builder.Services.AddScoped<IDocumentAdmissions>(sp =>
             new PostgresDocumentAdmissions(sp.GetRequiredService<DocumentsDb>(), enqueueMirror));
+        builder.Services.AddScoped<IOriginalMetadataReads, PostgresOriginalMetadataReads>();
         builder.Services.AddScoped<IDocumentReads, PostgresDocumentReads>();
         builder.Services.AddScoped<ExtractEvidenceCandidates>();
         builder.Services.AddScoped<ReviewSources>();
@@ -66,6 +63,7 @@ internal static class ApiComposition
         builder.Services.AddScoped<DocumentSearchService>();
         builder.Services.AddScoped<ReindexTranscriptHandler>();
         SpurEmbeddingSettings.Register(builder.Services, builder.Configuration, builder.Environment.IsEnvironment(SettingNames.TestingEnvironment));
+        HsChatComposition.Register(builder);
         WorkspaceSecurity.Register(builder.Services);
     }
 
@@ -73,14 +71,14 @@ internal static class ApiComposition
     /// <param name="app">Built API with its root services, configuration and lifetime.</param>
     internal static async Task InitializeAsync(WebApplication app)
     {
-        var rawDirect = app.Configuration["DATABASE_URL"];
+        var rawDirect = app.Configuration[SettingNames.DbUrl];
         if (string.IsNullOrWhiteSpace(rawDirect))
-            rawDirect = app.Configuration.GetConnectionString("Migrations");
+            rawDirect = app.Configuration.GetConnectionString(SettingNames.DbMigrations);
 
         if (!string.IsNullOrWhiteSpace(rawDirect))
         {
             var migrationOptions = new DbContextOptionsBuilder<DocumentsDb>()
-                .UseNpgsql(NormalizeConnectionString(rawDirect), npgsql => npgsql.UseVector())
+                .UseNpgsql(DocumentConnections.Normalize(rawDirect), npgsql => npgsql.UseVector())
                 .Options;
             await using var migrationDb = new DocumentsDb(migrationOptions);
             await migrationDb.Database.MigrateAsync();
@@ -95,66 +93,4 @@ internal static class ApiComposition
         await WorkspaceBootstrap.BootstrapAsync(scope.ServiceProvider, app.Configuration, app.Lifetime.ApplicationStopping);
     }
 
-    private static string NormalizeConnectionString(string raw)
-    {
-        var trimmed = raw.Trim().Trim('"', '\'');
-        string rest;
-        if (trimmed.StartsWith("postgresql://", StringComparison.OrdinalIgnoreCase))
-            rest = trimmed["postgresql://".Length..];
-        else if (trimmed.StartsWith("postgres://", StringComparison.OrdinalIgnoreCase))
-            rest = trimmed["postgres://".Length..];
-        else
-            return trimmed;
-
-        var at = rest.LastIndexOf('@');
-        if (at < 0)
-            throw new InvalidOperationException("DATABASE_URL is missing '@' separating credentials from host.");
-
-        var userInfo = rest[..at];
-        var hostAndPath = rest[(at + 1)..];
-        var colon = userInfo.IndexOf(':');
-        var username = colon >= 0 ? userInfo[..colon] : userInfo;
-        var password = colon >= 0 ? userInfo[(colon + 1)..] : "";
-
-        var queryIdx = hostAndPath.IndexOf('?');
-        var withoutQuery = queryIdx >= 0 ? hostAndPath[..queryIdx] : hostAndPath;
-        var slash = withoutQuery.IndexOf('/');
-        var hostPort = slash >= 0 ? withoutQuery[..slash] : withoutQuery;
-        var database = slash >= 0 ? withoutQuery[(slash + 1)..] : "postgres";
-
-        var port = 5432;
-        var host = hostPort;
-        var portColon = hostPort.LastIndexOf(':');
-        if (portColon > 0 && int.TryParse(hostPort[(portColon + 1)..], out var parsedPort))
-        {
-            host = hostPort[..portColon];
-            port = parsedPort;
-        }
-
-        var csb = new NpgsqlConnectionStringBuilder
-        {
-            Host = host,
-            Port = port,
-            Database = string.IsNullOrWhiteSpace(database) ? "postgres" : database,
-            Username = SafeUnescape(username),
-            Password = SafeUnescape(password),
-            SslMode = SslMode.Require,
-            Timeout = 15,
-            CommandTimeout = 30
-        };
-
-        if (csb.Port == 6543 || csb.Host.Contains("-pooler.", StringComparison.OrdinalIgnoreCase))
-        {
-            csb.MaxAutoPrepare = 0;
-            csb.NoResetOnClose = true;
-        }
-
-        return csb.ConnectionString;
-    }
-
-    private static string SafeUnescape(string value)
-    {
-        try { return Uri.UnescapeDataString(value); }
-        catch (UriFormatException) { return value; }
-    }
 }

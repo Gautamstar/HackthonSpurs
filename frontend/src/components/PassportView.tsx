@@ -1,6 +1,6 @@
 import type { ConfirmedHsCode } from "../data/hsStore";
 import type { Passport } from "../data/types";
-import { useLang, type MessageKey } from "../i18n";
+import { useLang } from "../i18n";
 import { LogoIcon } from "./icons";
 import "./PassportView.css";
 
@@ -33,10 +33,11 @@ export function PassportView({ passport, shared, showLots = true, hsCodes = [] }
       {hsCodes.length > 0 && (
         <section className="pp__section" aria-labelledby="pp-hs">
           <h2 id="pp-hs">{t("pp.hsHeading")}</h2>
+          <p className="pp__note">{t("pp.hsPrivate")}</p>
           <dl className="pp__fields">
             {hsCodes.map((h) => (
               <div key={h.key} className="pp__field">
-                <dt>HS Code ({h.productId})</dt>
+                <dt>{t("pp.hsCodeFor", h.productId)}</dt>
                 <dd>
                   <span className="pp__value mono">{h.code}</span>
                   <span className="small">{h.description}</span>
@@ -45,7 +46,7 @@ export function PassportView({ passport, shared, showLots = true, hsCodes = [] }
                   </span>
                   {h.documentId && h.sourceName ? (
                     <a className="pp__source" href={`#/documents/${encodeURIComponent(h.documentId)}`}>
-                      Source: {h.sourceName}{h.locator ? `, ${h.locator}` : ""} →
+                      {t("passportView.source")} {h.sourceName}{h.locator ? `, ${h.locator}` : ""} →
                     </a>
                   ) : null}
                 </dd>
@@ -69,11 +70,11 @@ export function PassportView({ passport, shared, showLots = true, hsCodes = [] }
                     {f.value}
                   </span>
                   <span className={`stamp pp__status pp__status--${f.status}`}>
-                    {t(`pp.status.${f.status}` as MessageKey)}
+                    {t(`pp.status.${f.status}`)}
                   </span>
                   {f.source ? (
                     <span className="pp__source">
-                      {msg("passportView.source")} {f.source.file}, {f.source.where}
+                      {t("passportView.source")} {f.source.file}, {f.source.where}
                     </span>
                   ) : null}
                 </dd>
@@ -92,7 +93,7 @@ export function PassportView({ passport, shared, showLots = true, hsCodes = [] }
               <tr>
                 <th scope="col">{t("pp.lot")}</th>
                 <th scope="col" className="num">{t("pp.recycled")}</th>
-                <th scope="col" className="num">kg CO₂e/kg</th>
+                <th scope="col" className="num">{t("passportView.kgCOEKg")}</th>
                 <th scope="col">{t("pp.castIn")}</th>
               </tr>
             </thead>

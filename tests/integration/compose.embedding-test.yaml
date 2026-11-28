@@ -3,6 +3,10 @@ services:
   api:
     environment:
       ASPNETCORE_ENVIRONMENT: Testing
+      Spur__HsSuggestionsEnabled: "true"
+      Spur__ChatBaseUrl: http://embedding-stub:8080/v1
+      Spur__ChatApiKey: unused-test-only
+      Spur__ChatModel: synthetic-chat
       Spur__EmbeddingsEnabled: "true"
   spur-index-worker:
     environment:

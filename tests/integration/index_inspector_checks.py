@@ -26,6 +26,14 @@ def verify_query_boundary(case, doc):
             case.assertEqual(api.DocumentsAPI.http(path)[0], 200)
     query = json.dumps({"query": "synthetic query boundary", "documentId": doc}).encode()
     case.assertEqual(api.DocumentsAPI.http("/api/search", query, {"Content-Type": "application/json"})[0], 200)
+    request = dict(productId="DEMO", query="synthetic query boundary", language="es", topK=1)
+    status, _, hs = api.DocumentsAPI.http("/api/hs-codes/suggest", json.dumps(request).encode(), {"Content-Type": "application/json"})
+    case.assertEqual(status, 200)
+    case.assertEqual([item["code"] for item in hs["suggestions"]], ["1234.56"])
+    sources = hs["suggestions"][0]["sources"]
+    case.assertEqual(len(sources), 1)
+    case.assertEqual(sources[0]["documentId"], doc)
+    case.assertTrue(sources[0]["locator"])
     case.assertEqual(receipt_versions(doc), before, "A query changed a receipt, index job or chunk")
     return [row for row in before if row.startswith("reading|")]
 

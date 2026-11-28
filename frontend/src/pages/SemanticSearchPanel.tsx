@@ -1,64 +1,58 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { describeProblem } from "../api/client";
 import { ApiError } from "../api/errors";
 import { semanticSearch } from "../api/search";
 import type { SemanticSearchHit } from "../api/types";
 import { FileIcon, SearchIcon } from "../components/icons";
-import { useLang } from "../i18n";
+import { readingHref } from "../data/receiptRoutes";
+import { t } from "../i18n/messages";
+import { useNotice } from "../i18n/useNotice";
 import { SearchExcerpt } from "./SearchExcerpt";
 
-const SAMPLE_QUERIES = {
-  en: [
-    "CUSMA country of origin certificate",
-    "material grade and heat number",
-    "supplier invoice and tariff surcharge",
-    "ISO 9001 calibration record",
-  ],
-  fr: [
-    "certificat d'origine ACEUM",
-    "nuance d'alliage et numéro de coulée",
-    "facture fournisseur et surtaxe tarifaire",
-    "registre d'étalonnage ISO 9001",
-  ],
-  es: [
-    "certificado de origen T-MEC",
-    "grado de material y número de colada",
-    "factura de proveedor y recargo arancelario",
-    "registro de calibración ISO 9001",
-  ],
-};
+const SAMPLE_QUERIES = [
+  "documentsSearch.cUSMACountryOfOriginCertificate", "documentsSearch.materialGradeAndHeatNumber",
+  "documentsSearch.supplierInvoiceAndTariffSurcharge", "documentsSearch.iSO9001CalibrationRecord",
+] as const;
 
-export function SemanticSearchPanel({ onSelectDocument }: { onSelectDocument: (id: string) => void }) {
-  const { lang, t } = useLang();
+/** Search excerpts from the Documents layout only when the compatible index is enabled. */
+export function SemanticSearchPanel({ enabled }: { enabled: boolean }) {
   const [query, setQuery] = useState("");
   const [topK, setTopK] = useState(8);
   const [searching, setSearching] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useNotice();
   const [hits, setHits] = useState<SemanticSearchHit[] | null>(null);
   const [lastQuery, setLastQuery] = useState("");
   const [activeModel, setActiveModel] = useState<string | null>(null);
 
-  async function runSearch(searchText: string) {
-    const trimmed = searchText.trim();
-    if (!trimmed) return;
+  const active = useRef<AbortController | null>(null);
+  useEffect(() => () => active.current?.abort(), []);
+
+  /** Submit the user-entered query; discard any response after navigation. */
+  async function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    const trimmed = query.trim();
+    if (!enabled || !trimmed || active.current) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    active.current = controller;
+    setHits(null);
     setSearching(true);
     setError(null);
     try {
-      const res = await semanticSearch(trimmed, topK);
+      const res = await semanticSearch(trimmed, "", topK, signal);
+      if (signal.aborted) return;
       setHits(res.results);
       setLastQuery(res.query);
       setActiveModel(res.model);
-    } catch (err) {
-      setHits(null);
-      setError(err instanceof ApiError ? err.problem.title : "Semantic search request failed.");
+    } catch (reason) {
+      if (!signal.aborted) setError(() => reason instanceof ApiError
+        ? describeProblem(reason.problem.code) : t("documentsSearch.searchIsTemporarilyUnavailableTryAgainIn"));
     } finally {
-      setSearching(false);
+      if (!signal.aborted) setSearching(false);
+      active.current = null;
     }
   }
 
-  function onSubmit(e: FormEvent) {
-    e.preventDefault();
-    void runSearch(query);
-  }
 
   return (
     <section className="panel" aria-label={t("search.title")}>
@@ -74,6 +68,8 @@ export function SemanticSearchPanel({ onSelectDocument }: { onSelectDocument: (i
             type="search"
             className="docs__search-input"
             value={query}
+            maxLength={1000}
+            disabled={!enabled || searching}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t("search.placeholder")}
             aria-label={t("search.title")}
@@ -83,34 +79,34 @@ export function SemanticSearchPanel({ onSelectDocument }: { onSelectDocument: (i
           className="docs__select"
           value={topK}
           onChange={(e) => setTopK(Number(e.target.value))}
-          aria-label="Result limit"
+          aria-label={t("documentsSearch.resultLimit")}
+          disabled={searching}
         >
-          <option value={5}>Top 5</option>
-          <option value={8}>Top 8</option>
-          <option value={15}>Top 15</option>
+          <option value={5}>{t("documentsSearch.top")} 5</option>
+          <option value={8}>{t("documentsSearch.top")} 8</option>
+          <option value={15}>{t("documentsSearch.top")} 15</option>
         </select>
-        <button type="submit" className="btn btn--primary" disabled={searching || !query.trim()}>
+        <button type="submit" className="btn btn--primary" disabled={!enabled || searching || !query.trim()}>
           {searching ? t("search.searching") : t("search.btn")}
         </button>
       </form>
 
       <div className="docs__samples">
         <span className="muted small">{t("search.try")}</span>
-        {SAMPLE_QUERIES[lang].map((sample) => (
+        {SAMPLE_QUERIES.map((key) => (
           <button
-            key={sample}
+            key={key}
             type="button"
             className="docs__pill"
-            onClick={() => {
-              setQuery(sample);
-              void runSearch(sample);
-            }}
+            disabled={!enabled || searching}
+            onClick={() => setQuery(t(key))}
           >
-            {sample}
+            {t(key)}
           </button>
         ))}
       </div>
 
+      <p className="muted small">{t(enabled ? "documentsSearch.submittingSendsTheQueryTextToSPUR" : "documentsSearch.semanticSearchIsNotEnabled")}</p>
       {error && <div className="docs__alert docs__alert--error" role="alert">{error}</div>}
 
       <div className="docs__results">
@@ -122,7 +118,7 @@ export function SemanticSearchPanel({ onSelectDocument }: { onSelectDocument: (i
           <>
             <div className="docs__results-meta">
               <span className="muted small">
-                {hits.length} result{hits.length === 1 ? "" : "s"} for{" "}
+                {t(hits.length === 1 ? "search.oneResultFor" : "search.resultsFor", hits.length)}{" "}
                 <strong className="strong">“{lastQuery}”</strong>
               </span>
             </div>
@@ -136,7 +132,7 @@ export function SemanticSearchPanel({ onSelectDocument }: { onSelectDocument: (i
                       <span className="docs__rank">#{idx + 1}</span>
                       <FileIcon size={15} className="docs__hit-icon" />
                       <span className="docs__hit-title">
-                        {hit.sourceName ?? `Document ${hit.documentId.slice(0, 8)}`}
+                        {hit.sourceName ?? t("documentInspector.document", hit.documentId.slice(0, 8))}
                       </span>
                       <span className="chip docs__chip--loc">{hit.locator}</span>
                     </div>
@@ -154,14 +150,10 @@ export function SemanticSearchPanel({ onSelectDocument }: { onSelectDocument: (i
                   </div>
                   <SearchExcerpt text={hit.text} query={lastQuery} />
                   <div className="docs__hit-foot">
-                    <span className="mono">{hit.documentId.slice(0, 8)}… · chunk #{hit.chunkIndex + 1}</span>
-                    <button
-                      type="button"
-                      className="docs__link-btn"
-                      onClick={() => onSelectDocument(hit.documentId)}
-                    >
+                    <span className="mono">{hit.documentId.slice(0, 8)}… · {t("documentInspector.chunk")}{hit.chunkIndex + 1}</span>
+                    <a className="docs__link-btn" href={readingHref(hit.documentId, hit.pageLocator)}>
                       {t("search.viewDoc")}
-                    </button>
+                    </a>
                   </div>
                 </article>
               );
