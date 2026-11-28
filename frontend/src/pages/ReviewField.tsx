@@ -1,11 +1,5 @@
 import { useState } from "react";
-import type { ExtractedField, ReviewStatus } from "../data/types";
-
-export interface Decision {
-  status: ReviewStatus;
-  /** Set when a person corrected the value. */
-  value?: string;
-}
+import type { ExtractedField, ReviewDecision as Decision, ReviewStatus } from "../data/types";
 
 const STATUS_LABEL: Record<ReviewStatus, string> = {
   pending: "Waiting",
@@ -51,9 +45,15 @@ export function FieldRow({
     >
       <div className="field__top">
         <span className="field__label">{field.label}</span>
-        <span className={`conf conf--${level}`} title="How sure the reader was">
-          {Math.round(field.confidence * 100)}%
-        </span>
+        {field.basis === "rule" ? (
+          <span className="conf conf--mid" title="Found by a text rule. There is no reader score, so check it against the source.">
+            Check source
+          </span>
+        ) : (
+          <span className={`conf conf--${level}`} title="How sure the reader was">
+            {Math.round(field.confidence * 100)}%
+          </span>
+        )}
       </div>
 
       {editing && onDecide ? (

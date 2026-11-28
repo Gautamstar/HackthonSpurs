@@ -4,12 +4,14 @@ import { AppShell } from "./components/AppShell";
 import { allNav } from "./components/nav";
 import { PassportView } from "./components/PassportView";
 import { useDemoData } from "./data";
+import { useIntake } from "./data/intake/useIntake";
 import { sampleData } from "./data/sample";
 import { setActor } from "./data/settings";
 import { BuyerAccess } from "./pages/BuyerAccess";
 import { Documents } from "./pages/Documents";
 import { DocumentsSearch } from "./pages/DocumentsSearch";
 import { Passports } from "./pages/Passports";
+import { Problems } from "./pages/Problems";
 import { ProductEvidence } from "./pages/ProductEvidence";
 import { ReviewQueue } from "./pages/ReviewQueue";
 import { Settings } from "./pages/Settings";
@@ -30,30 +32,41 @@ export function Workspace({ route, user, accountChanged, onSignOut, signingOut, 
   const demo = useDemoData();
   const { id } = route;
   const label = allNav.find((n) => n.id === id)?.label ?? "";
-  const reviewCount = demo.review.reduce((n, item) => n + item.fields.length, 0);
+  const intake = useIntake(demo);
   const canManage = user.role === "admin";
 
   useEffect(() => setActor(user.displayName), [user.displayName]);
   useEffect(() => { document.title = `${label} · Origin Vault`; }, [label]);
 
   return (
-    <AppShell active={id} badges={{ review: reviewCount }} user={user} onSignOut={onSignOut} signingOut={signingOut}>
+    <AppShell active={id} badges={{ review: intake.pending }} user={user} onSignOut={onSignOut} signingOut={signingOut}>
       {signOutProblem && <p className="notice" role="alert">{signOutProblem}</p>}
-      {id === "products" || id === "review" ? (
-        <p className="notice">Demo workspace, {demo.label}. Not derived from your uploads.</p>
+      {id === "problems" || id === "products" || id === "review" ? (
+        <p className="notice">
+          Demo records: {demo.label}. {intake.approved
+            ? `${intake.approved} approved ${intake.approved === 1 ? "value" : "values"} from your uploads included.`
+            : id === "problems" ? "Unreviewed values from your uploads are listed and marked."
+              : "Values from your uploads are added once approved."}
+        </p>
       ) : null}
-      {id === "documents" ? (
+      {id === "problems" ? (
+        <Problems product={intake.product} certificates={intake.certificates} unread={intake.unread.length}
+          canUpload={canManage} />
+      ) : id === "documents" ? (
         <Documents documentId={route.documentId} page={route.documentPage} canUpload={canManage} />
       ) : id === "search" ? (
         <DocumentsSearch key={route.documentId} documentId={route.documentId} />
       ) : id === "products" ? (
-        <ProductEvidence product={demo.product} manufacturer={demo.passport.manufacturer} canEdit={canManage} />
+        <ProductEvidence product={intake.product} manufacturer={demo.passport.manufacturer} canEdit={canManage} />
       ) : id === "review" ? (
-        <ReviewQueue items={demo.review} canReview={canManage} />
+        <ReviewQueue key={route.documentId} items={intake.review} issues={intake.issues} unread={intake.unread}
+          openId={route.documentId} canReview={canManage} />
       ) : id === "passports" ? (
         <>
-          <p className="notice">Synthetic passport preview. No upload or private workspace data is shared.</p>
-          {canManage ? <Passports passport={sampleData.passport} /> : <PassportView passport={sampleData.passport} />}
+          <p className="notice">Passport preview. Values approved from uploads stay in this browser and are not in the buyer link.</p>
+          {canManage
+            ? <Passports passport={intake.passport} linkFields={demo.passport === sampleData.passport ? sampleData.passport.fields.length : 0} />
+            : <PassportView passport={intake.passport} />}
         </>
       ) : id === "access" ? (
         canManage ? <BuyerAccess passport={sampleData.passport} />

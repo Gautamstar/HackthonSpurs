@@ -21,8 +21,11 @@ const STATUS_TEXT: Record<PassportField["status"], string> = {
   flagged: "Needs correction",
 };
 
-/** Preview the supplied synthetic passport and select which allowed fields appear in the QR link. */
-export function Passports({ passport }: { passport: Passport }) {
+/**
+ * Preview the passport and select which allowed fields appear. The QR link can carry only the first
+ * `linkFields` fields, which are the published sample ones; zero means no link is available.
+ */
+export function Passports({ passport, linkFields }: { passport: Passport; linkFields: number }) {
   const { defaultShared, defaultShowLots } = useSettings();
   const [shared, setShared] = useState<Set<string>>(
     () =>
@@ -41,7 +44,7 @@ export function Passports({ passport }: { passport: Passport }) {
     return { verified: by("verified"), flagged: by("flagged"), missing: by("missing"), pending: by("pending") };
   }, [passport]);
 
-  const sharedIdx = passport.fields.flatMap((f, i) => (shared.has(f.label) ? [i] : []));
+  const sharedIdx = passport.fields.flatMap((f, i) => (i < linkFields && shared.has(f.label) ? [i] : []));
   const url = publicPassportUrl(passport.productId, sharedIdx, showLots);
 
   /** Toggle whether the field indicated by label is included in the preview. */
@@ -151,26 +154,30 @@ export function Passports({ passport }: { passport: Passport }) {
             </ul>
           </section>
 
-          <section className="panel qr-card" aria-labelledby="qr-title">
-            <div className="qr-card__code">
-              <QRCodeSVG value={url} size={148} marginSize={2} title={`QR code for the ${passport.productId} passport`} />
-            </div>
-            <div className="qr-card__text">
-              <h2 id="qr-title">Buyer link</h2>
-
-              <div className="qr-card__actions">
-                <button type="button" className="btn btn--sm" onClick={copy}>
-                  {copied ? "Copied" : "Copy link"}
-                </button>
-                <a className="btn btn--sm btn--primary qr-card__open" href={url} target="_blank" rel="noreferrer">
-                  Open as buyer
-                </a>
+          {linkFields ? (
+            <section className="panel qr-card" aria-labelledby="qr-title">
+              <div className="qr-card__code">
+                <QRCodeSVG value={url} size={148} marginSize={2} title={`QR code for the ${passport.productId} passport`} />
               </div>
-              <span className="visually-hidden" aria-live="polite">
-                {copied ? "Link copied" : ""}
-              </span>
-            </div>
-          </section>
+              <div className="qr-card__text">
+                <h2 id="qr-title">Buyer link</h2>
+
+                <div className="qr-card__actions">
+                  <button type="button" className="btn btn--sm" onClick={copy}>
+                    {copied ? "Copied" : "Copy link"}
+                  </button>
+                  <a className="btn btn--sm btn--primary qr-card__open" href={url} target="_blank" rel="noreferrer">
+                    Open as buyer
+                  </a>
+                </div>
+                <span className="visually-hidden" aria-live="polite">
+                  {copied ? "Link copied" : ""}
+                </span>
+              </div>
+            </section>
+          ) : (
+            <p className="notice">No buyer link: this passport holds local data that is not published.</p>
+          )}
         </div>
 
         <section className="panel panel--flush ps__preview" aria-labelledby="preview-label">
