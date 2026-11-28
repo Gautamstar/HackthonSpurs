@@ -58,12 +58,13 @@ foreach ($match in [regex]::Matches($raw, '"\$ref"\s*:\s*"([^"]+)"')) {
 $upload = $spec.paths['/api/documents'].post
 $status = $spec.paths['/api/documents/{id}'].get
 $result = $spec.paths['/api/documents/{id}/result'].get
+$candidates = $spec.paths['/api/documents/{id}/candidates'].get
 $index = $spec.paths['/api/documents/{id}/index-status'].get
 $search = $spec.paths['/api/search'].post
 $stats = $spec.paths['/api/search/stats'].get
 $chunks = $spec.paths['/api/documents/{id}/chunks'].get
 $reindex = $spec.paths['/api/documents/{id}/reindex'].post
-Require ($spec.paths.Count -eq 13 -and $chunks -and $reindex -and $upload -and $status -and $result -and $index -and $search -and $stats) 'Unexpected public routes.'
+Require ($spec.paths.Count -eq 14 -and $chunks -and $reindex -and $upload -and $status -and $result -and $candidates -and $index -and $search -and $stats) 'Unexpected public routes.'
 Require ($upload.parameters[0].name -ceq 'Idempotency-Key' -and $upload.parameters[0].required) 'Missing upload key.'
 $ocr = $upload.parameters | Where-Object name -CEQ 'X-OCR-Provider'
 Require ($ocr -and !$ocr.required -and $ocr.schema.enum -ccontains 'spur') 'SPUR must be an explicit optional header.'
@@ -94,7 +95,7 @@ $unsafe = $account.Clone()
 $unsafe.password = 'not-a-returned-field'
 Require (-not (Matches-Schema $spec.components.schemas.WorkspaceUser $unsafe)) 'Credential material allowed in user projection.'
 $count = 0
-foreach ($op in @($upload, $status, $result, $index, $search, $stats, $chunks, $reindex)) {
+foreach ($op in @($upload, $status, $result, $candidates, $index, $search, $stats, $chunks, $reindex)) {
     foreach ($entry in $op.responses.GetEnumerator()) {
         $response = $entry.Value
         if ($response.'$ref') { $response = Resolve-LocalRef $response.'$ref' }
@@ -113,6 +114,16 @@ foreach ($op in @($upload, $status, $result, $index, $search, $stats, $chunks, $
 
 $statusExamples = $status.responses['200'].content['application/json'].examples
 $resultExamples = $result.responses['200'].content['application/json'].examples
+$candidateExamples = $candidates.responses['200'].content['application/json'].examples
+$unsafeCandidate = $candidateExamples.native.value.assertions[0].Clone()
+$unsafeCandidate.unit = $null
+Require (-not (Matches-Schema $spec.components.schemas.CandidateAssertion $unsafeCandidate)) 'Measured candidate accepted without its unit.'
+$unsafeCandidate = $candidateExamples.printed.value.assertions[1].Clone()
+$unsafeCandidate.normalizedValue = 'CA'
+Require (-not (Matches-Schema $spec.components.schemas.CandidateAssertion $unsafeCandidate)) 'Unresolved origin accepted with a normalized value.'
+$unsafeEvidence = $candidateExamples.native.value.assertions[0].evidence[0].Clone()
+$unsafeEvidence.Remove('cellSource')
+Require (-not (Matches-Schema $spec.components.schemas.CandidateEvidence $unsafeEvidence)) 'Native evidence accepted without its storage provenance.'
 foreach ($state in 'Queued','Processing','Completed','Failed') {
     Require ($statusExamples.Values.value.state -ccontains $state) "Missing state: $state"
 }
@@ -148,4 +159,4 @@ Require (-not (Matches-Schema $spec.components.schemas.DocumentIndexStatus $inde
 $hit = $search.responses['200'].content['application/json'].examples.hit.value.results[0].Clone()
 $hit.pageLocator = @{kind='page';page=21}
 Require (-not (Matches-Schema $spec.components.schemas.SemanticSearchHit $hit)) 'Out-of-bounds search page accepted.'
-Write-Output "PASS: $count response examples, eight document/search operations and workspace access contract, demo fixtures and schema guardrails."
+Write-Output "PASS: $count response examples, nine document/search operations and workspace access contract, demo fixtures and schema guardrails."

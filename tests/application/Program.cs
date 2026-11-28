@@ -5,4 +5,5 @@ await SearchChecks.RunAsync();
 await ReadingChecks.RunAsync();
 await IndexingChecks.RunAsync();
 await WorkspaceChecks.RunAsync();
-Console.WriteLine("PASS: offline application commands, semantic search and leased job attempts.");
+await CandidateChecks.RunAsync();
+Console.WriteLine("PASS: offline application commands, semantic search, leased job attempts and evidence candidates.");

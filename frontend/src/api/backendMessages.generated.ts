@@ -9,6 +9,7 @@ export const backendMessages: ReadonlyMap<string, string> = new Map([
   ["processing_failed", "Reading this document failed. Open the original to review it by hand."],
   ["file_too_large", "This file is larger than the configured upload limit."],
   ["unsupported_media_type", "This file could not be read in its declared format. Export it to PDF and try again."],
+  ["candidate_projection_over_budget", "The reading exceeds the candidate projection limits. Review the original reading."],
   ["ocr_disabled", "OCR is disabled. Start the local SPUR stack or use a local upload."],
   ["service_unavailable", "Service temporarily unavailable."],
   ["authentication_required", "Sign in to access the workspace."],

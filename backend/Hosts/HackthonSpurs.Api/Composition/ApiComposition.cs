@@ -33,6 +33,7 @@ internal static class ApiComposition
         builder.Services.AddScoped<AcceptDocumentHandler>();
         builder.Services.AddScoped<IDocumentAdmissions, PostgresDocumentAdmissions>();
         builder.Services.AddScoped<IDocumentReads, PostgresDocumentReads>();
+        builder.Services.AddScoped<ExtractEvidenceCandidates>();
         builder.Services.AddScoped<ITranscriptReindex, PostgresTranscriptReindex>();
         builder.Services.AddScoped<PostgresSemanticIndex>();
         builder.Services.AddScoped<IIndexedDocumentReads>(sp => sp.GetRequiredService<PostgresSemanticIndex>());

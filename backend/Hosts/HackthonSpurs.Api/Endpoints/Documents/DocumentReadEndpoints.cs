@@ -36,4 +36,23 @@ internal static class DocumentReadEndpoints
             _ => ApiProblems.Pending()
         };
     }
+
+    /// <summary>Return read-only field assertions on a published result, never a review decision.</summary>
+    /// <param name="id">Requested document UUID.</param>
+    /// <param name="extract">Candidate projection over the published result.</param>
+    /// <param name="ct">Cancellation for the current operation.</param>
+    public static async Task<IResult> Candidates(string id, ExtractEvidenceCandidates extract, CancellationToken ct)
+    {
+        if (!Guid.TryParseExact(id, "D", out var key)) return ApiProblems.InvalidId();
+        var row = await extract.ExecuteAsync(key, ct);
+        return row switch
+        {
+            null => ApiProblems.NotFound(),
+            { Availability: ReadingAvailability.Failed } => ApiProblems.Failed(),
+            { Availability: ReadingAvailability.Pending } => ApiProblems.Pending(),
+            { LimitExceeded: true } => ApiProblems.Error(Errors.CandidatesOverBudget),
+            { Projection: { } projection } => Results.Ok(projection),
+            _ => ApiProblems.Unavailable()
+        };
+    }
 }

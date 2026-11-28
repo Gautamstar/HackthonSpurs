@@ -15,6 +15,7 @@ public static class Errors
     public static readonly BackendError ProcessingFailed = new("processing_failed", "Processing failed; no result is available.", 409, false);
     public static readonly BackendError FileTooLarge = new("file_too_large", "File exceeds the upload size limit.", 413, false);
     public static readonly BackendError UnsupportedMediaType = new("unsupported_media_type", "Unsupported file or request format.", 415, false);
+    public static readonly BackendError CandidatesOverBudget = new("candidate_projection_over_budget", "The reading exceeds the candidate projection limits. Review the original reading.", 422, false);
     public static readonly BackendError OcrDisabled = new("ocr_disabled", "SPUR document reading is not enabled.", 503, false);
     public static readonly BackendError ServiceUnavailable = new("service_unavailable", "Service temporarily unavailable.", 503, false);
     public static readonly BackendError AuthenticationRequired = new("authentication_required", "Sign in to access the workspace.", 401, false);
@@ -72,19 +73,20 @@ public static class Errors
         {
             InvalidRequest, InvalidDocumentId, DocumentNotFound, IdempotencyConflict,
             IndexNotReady, ResultNotReady, ProcessingFailed, FileTooLarge,
-            UnsupportedMediaType, OcrDisabled, ServiceUnavailable, AuthenticationRequired,
-            InvalidCredentials, Forbidden, WorkspaceRequestRequired, LoginRateLimited,
-            InvalidAuthRequest, UserNotFound, UsernameTaken, LastActiveAdmin,
-            SelfLockout, InvalidSearch, EmbeddingsNotConfigured, EmbeddingProviderTimeout,
-            EmbeddingProviderUnavailable, EmbeddingProviderRejected, EmbeddingResponseInvalid, InvalidReaderRequest,
-            UnsupportedImageType, LengthRequired, ImageTooLarge, EmptyImage,
-            IncompleteImage, InvalidReaderResult, ReaderCredentialsRejected, ReaderRequestRejected,
-            ReaderTimeout, ReaderUnavailable, ReaderRejected, OriginalMismatch,
-            OriginalUnavailable, DocumentTimeout, UnsupportedDocument, DocumentNotRenderable,
-            TooManyPages, RendererUnavailable, LeaseExpired, IndexLeaseExpired,
-            IndexSourceInvalid, NoReadableText, OcrRecordBoundariesUnverified, WorkbookUnreadable,
-            WorkbookOverBudget, WorkbookNoValues, WorkbookSheetSkipped, FixtureMismatch,
-            InvalidFixtureRequest, UnsupportedFixture, OcrPageOverBudget, OcrJsonOverBudget,
+            UnsupportedMediaType, CandidatesOverBudget, OcrDisabled, ServiceUnavailable,
+            AuthenticationRequired, InvalidCredentials, Forbidden, WorkspaceRequestRequired,
+            LoginRateLimited, InvalidAuthRequest, UserNotFound, UsernameTaken,
+            LastActiveAdmin, SelfLockout, InvalidSearch, EmbeddingsNotConfigured,
+            EmbeddingProviderTimeout, EmbeddingProviderUnavailable, EmbeddingProviderRejected, EmbeddingResponseInvalid,
+            InvalidReaderRequest, UnsupportedImageType, LengthRequired, ImageTooLarge,
+            EmptyImage, IncompleteImage, InvalidReaderResult, ReaderCredentialsRejected,
+            ReaderRequestRejected, ReaderTimeout, ReaderUnavailable, ReaderRejected,
+            OriginalMismatch, OriginalUnavailable, DocumentTimeout, UnsupportedDocument,
+            DocumentNotRenderable, TooManyPages, RendererUnavailable, LeaseExpired,
+            IndexLeaseExpired, IndexSourceInvalid, NoReadableText, OcrRecordBoundariesUnverified,
+            WorkbookUnreadable, WorkbookOverBudget, WorkbookNoValues, WorkbookSheetSkipped,
+            FixtureMismatch, InvalidFixtureRequest, UnsupportedFixture, OcrPageOverBudget,
+            OcrJsonOverBudget,
         }.ToFrozenDictionary(error => error.Code, StringComparer.Ordinal);
 }
 
@@ -193,6 +195,12 @@ public static class Policy
     public const int MaxWorkbookCellText = 32767;
     public const int MaxWorkbookText = 524288;
     public const int MaxWorkbookSharedText = 2097152;
+    public const int MaxCandidateHeading = 128;
+    public const int MaxCandidateValue = 512;
+    public const int MaxCandidateHeadingColumns = 64;
+    public const int MaxCandidateUnitColumns = 2;
+    public const int MaxCandidateAssertions = 5000;
+    public const int MaxCandidateEvidenceCharacters = 1200000;
     public const int MaxAttempts = 3;
     public const int OcrAttempts = 1;
     public const int FirstBackoffSeconds = 5;
@@ -265,6 +273,7 @@ public static class Wire
     public const string ReaderRole = "reader";
     public const string ById = "/{id}";
     public const string Result = "/{id}/result";
+    public const string Candidates = "/{id}/candidates";
     public const string Chunks = "/{id}/chunks";
     public const string Reindex = "/{id}/reindex";
     public const string IndexStatus = "/{id}/index-status";
@@ -473,6 +482,94 @@ public static class WorkbookFormat
     public const string ActiveContentTypes = "macroenabled|vba|activex|oleobject|embedded|macrosheet";
     public const string CellPattern = "\\A[A-Z]{1,3}[1-9][0-9]{0,6}\\z";
     public const string NumberPattern = "\\A[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?\\z";
+}
+
+public static class CandidateFields
+{
+    public const string ProductId = "productId";
+    public const string LineId = "lineId";
+    public const string PartId = "partId";
+    public const string LotId = "lotId";
+    public const string Supplier = "supplier";
+    public const string SupplierId = "supplierId";
+    public const string InvoiceNumber = "invoiceNumber";
+    public const string PurchaseOrder = "purchaseOrder";
+    public const string DeclaredOrigin = "declaredOrigin";
+    public const string ManufacturingOrigin = "manufacturingOrigin";
+    public const string UnitCost = "unitCost";
+    public const string ExtendedCost = "extendedCost";
+    public const string DeclaredValue = "declaredValue";
+    public const string Quantity = "quantity";
+    public const string NetMass = "netMass";
+    public const string SuggestedHs = "suggestedHs";
+    public const string Currency = "currency";
+    public const string QuantityUnit = "quantityUnit";
+    public const string MassUnit = "massUnit";
+}
+
+public static class CandidateLexicon
+{
+    public const int Version = 1;
+    public const string Candidate = "candidate";
+    public const string Unresolved = "unresolved";
+    public const string Conflict = "conflict";
+    public const string CellMetadata = "cell";
+    public const string Workbook = "workbook";
+    public const string Visibility = "visibility";
+    public const string Range = "range";
+    public const string Source = "source";
+    public const string Address = "address";
+    public const string Description = "description";
+    public const string PatternStart = "\\A(?:";
+    public const string PatternEnd = ")\\z";
+    public const string LabelSpace = "[ \\t\\u00A0\\u202F]+";
+    public const string OcrLabelStart = "(?<![^ \\t\\u00A0\\u202F;|])(";
+    public const string OcrLabelEnd = ")(?=$|[ \\t\\u00A0\\u202F:;|=])[ \\t\\u00A0\\u202F]*(?:[:=][ \\t\\u00A0\\u202F]*)?";
+    public const string MeasureStart = "\\A\\s*(?:(";
+    public const string MeasureMiddle = ")\\s*)?(";
+    public const string MeasureSuffix = ")(?:\\s*(";
+    public const string MeasureEnd = "))?\\s*\\z";
+    public const string BareCurrencyUnit = "[$]";
+    public const string Zero = "0";
+    public const string NegativeSign = "-";
+    public const string ExponentSign = "e";
+    public const string UnitSeparator = "|";
+    public const string CellAddress = "\\A([A-Z]{1,3})([1-9][0-9]{0,6})\\z";
+    public const string ProductLabel = "product id|product code|product number|product|produit id|code produit|numéro (?:de )?produit|produit";
+    public const string LineLabel = "line(?: id| no\\.?| number)?|ligne(?: id| no\\.?)?|numéro de ligne";
+    public const string PartLabel = "input p\\s*/\\s*n|p\\s*/\\s*n|part(?: id| no\\.?| number| #)?|item (?:id|number|no\\.?)|pièce(?: no\\.?| #)?|n(?:o\\.?|°|º) (?:de )?pièce|numéro (?:de )?pièce|référence (?:de la )?pièce|réf\\.? (?:de )?pièce";
+    public const string LotLabel = "lot(?: id| no\\.?| number| #)?|batch(?: id| no\\.?| number)?|n(?:o\\.?|°|º) (?:de )?lot|numéro (?:de )?lot";
+    public const string SupplierLabel = "supplier name|supplier|vendor name|vendor|nom du fournisseur|fournisseur";
+    public const string SupplierIdLabel = "supplier (?:id|code|no\\.?|number)|vendor (?:id|code|number)|code fournisseur|n(?:o\\.?|°|º) (?:de )?fournisseur|numéro (?:de )?fournisseur";
+    public const string ShortSupplierLabel = "sup";
+    public const string InvoiceLabel = "invoice (?:no\\.?|number|#|id)|(?:facture|no\\.? de facture) n(?:o\\.?|°|º)|facture #|n(?:o\\.?|°|º) (?:de )?facture|numéro (?:de )?facture";
+    public const string PurchaseOrderLabel = "purchase order(?: no\\.?| number| #)?|p\\.?o\\.?(?: no\\.?| number| #)?|bon de commande(?: no\\.?| n°| #)?|n(?:o\\.?|°|º) (?:de )?commande|numéro (?:de )?commande";
+    public const string DeclaredOriginLabel = "country of origin|pays d['’]origine|origin|origine";
+    public const string ManufacturingOriginLabel = "manufacturing origin|country of manufacture|manufactured in|made in|pays de fabrication|origine de fabrication|fabriqu[ée] en";
+    public const string UnitCostLabel = "unit cost|unit price|price per unit|coût unitaire|prix unitaire";
+    public const string ExtendedCostLabel = "ext(?:ended)?\\.? cost|line (?:cost|total|amount)|montant de la ligne|coût de la ligne|coût total de la ligne";
+    public const string DeclaredValueLabel = "declared value|customs value|valeur d[ée]clar[ée]e|valeur en douane";
+    public const string QuantityLabel = "qty\\.?|quantity|quantit[ée]|qt[ée]\\.?";
+    public const string NetMassLabel = "net (?:mass|weight)|masse nette|poids net";
+    public const string SuggestedHsLabel = "suggested hs(?: code)?|hs(?: code)?(?: \\(suggested\\))?|tariff code|code (?:sh|hs|tarifaire)(?: suggéré)?|sh(?: \\(suggéré\\))?";
+    public const string CurrencyLabel = "currency(?: code)?|devise|monnaie";
+    public const string QuantityUnitLabel = "u\\.?o\\.?m\\.?|unit(?: of measure)?|unité(?: de mesure)?|u\\.?d\\.?m\\.?";
+    public const string MassUnitLabel = "(?:net )?(?:mass|weight) unit|unité (?:de masse|de poids)";
+    public const string AddressLabel = "(?:supplier|vendor|billing|shipping|return) address|address|adresse(?: du fournisseur| de facturation| de livraison)?|fournisseur adresse";
+    public const string DescriptionLabel = "description|désignation";
+    public const string NoValue = "unknown|unavailable|unreadable|unconfirmed|undetermined|not confirmed|not declared|not applicable|not available|not specified|unspecified|to be determined|tbd|n/?a|nil|null|none|inconnu(?:e)?|illisible|non (?:confirmé(?:e)?|déclaré(?:e)?|renseigné(?:e)?|précisé(?:e)?|disponible|applicable)|indéterminé(?:e)?|à déterminer|s\\s*/\\s*o|[-–—?]+";
+    public const string UncertainPrefix = "\\A(?:not|unconfirmed|former(?:ly)?|previous(?:ly)?|maybe|possibly|potential(?:ly)?|e\\.g\\.|example|exemple|ancien(?:ne|nement)?|peut-être|possiblement|potentiel(?:le|lement)?|non confirm[ée]e?)(?:\\b|:)";
+    public const string SupplierProse = "\\A(?:address|contact|from|for|to|location|office|website|adress[eé]|adresse|coordonn[ée]es|site web|situ[ée]e?)(?:\\b|:)";
+    public const string Summary = "(?:grand |sub[ -]?)?total(?: général| partiel)?|sous[ -]total|totaux";
+    public const string Identity = "[\\p{L}\\p{N}][\\p{L}\\p{N}._/\\-]*";
+    public const string Hs = "[0-9]{4}(?:[. ]?[0-9]{2}){1,3}";
+    public const string CurrencyUnit = "CAD|USD|EUR|MXN|GBP|CHF|JPY|CNY|AUD|NZD|BRL|INR|KRW|SEK|NOK|DKK|PLN|HKD|SGD|TWD|CAD[$]|CA[$]|C[$]|USD[$]|US[$]|EUR[€]|€|MXN[$]|MX[$]";
+    public const string Amount = "[+\\-]?(?:(?:[0-9]{1,3}(?:[ \\u00A0\\u202F][0-9]{3})+|[0-9]+)(?:[.,][0-9]+)?|[.,][0-9]+)(?:[eE][+\\-]?[0-9]{1,3})?";
+    public const string AmbiguousAmount = "[+\\-]?[1-9][0-9]{0,2}[.,][0-9]{3}";
+    public const string Mass = "kg|g|mg|lb(?:s)?|oz|t|kilogram(?:me)?s?|gram(?:me)?s?|pounds?|livres?|ounces?|tonnes?";
+    public const string OtherUnit = "ea|each|pc(?:s)?|pièces?|unit(?:s)?|unité(?:s)?|un|u|m|cm|mm|km|in|ft|m[²³23]|l|ml|litres?|pairs?|paires?|sets?|ensembles?|kits?|rolls?|rouleaux?";
+    public const string UnitAliases = "CAD=CAD|CAD$|CA$|C$;USD=USD|USD$|US$;EUR=EUR|EUR€|€;MXN=MXN|MXN$|MX$;kg=kg|kilogram|kilograms|kilogramme|kilogrammes;g=g|gram|grams|gramme|grammes;lb=lb|lbs|pound|pounds|livre|livres;oz=oz|ounce|ounces;t=t|tonne|tonnes;ea=ea|each|pc|pcs|pièce|pièces|unit|units|unité|unités|un|u;l=l|litre|litres;pair=pair|pairs|paire|paires;set=set|sets|ensemble|ensembles;kit=kit|kits;roll=roll|rolls|rouleau|rouleaux;m2=m2|m²;m3=m3|m³";
+    public const string Countries = "CA=CA|CAN|Canada;MX=MX|MEX|Mexico|Mexique|México;US=US|USA|United States|United States of America|États-Unis|États-Unis d’Amérique|États-Unis d'Amérique|U.S.|U.S.A.;FR=FR|FRA|France;DE=DE|DEU|Germany|Allemagne;GB=GB|GBR|UK|United Kingdom|Royaume-Uni;CN=CN|CHN|China|Chine;JP=JP|JPN|Japan|Japon;IT=IT|ITA|Italy|Italie;ES=ES|ESP|Spain|Espagne;IN=IN|IND|India|Inde;TW=TW|TWN|Taiwan|Taïwan;CH=CH|CHE|Switzerland|Suisse;BR=BR|BRA|Brazil|Brésil;PL=PL|POL|Poland|Pologne;KR=KR|KOR|South Korea|Corée du Sud;VN=VN|VNM|Vietnam|Viet Nam|Viêt Nam;TH=TH|THA|Thailand|Thaïlande;AU=AU|AUS|Australia|Australie;BE=BE|BEL|Belgium|Belgique;NL=NL|NLD|Netherlands|Pays-Bas;SE=SE|SWE|Sweden|Suède;PT=PT|PRT|Portugal;IE=IE|IRL|Ireland|Irlande;AT=AT|AUT|Austria|Autriche;CZ=CZ|CZE|Czechia|Czech Republic|Tchéquie|République tchèque;MA=MA|MAR|Morocco|Maroc;TN=TN|TUN|Tunisia|Tunisie;TR=TR|TUR|Turkey|Türkiye|Turquie";
 }
 
 public static class FileFormat
