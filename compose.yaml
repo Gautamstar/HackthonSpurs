@@ -47,6 +47,22 @@ services:
       - "127.0.0.1:${API_PORT:-5080}:8080"
     volumes:
       - originals:/data/originals
+  workbook-worker:
+    build:
+      context: .
+      dockerfile: backend/Hosts/HackthonSpurs.Worker/Dockerfile
+      target: fixture
+    environment:
+      ConnectionStrings__Documents: ${DATABASE_URL_POOLED:-${DATABASE_URL:?Set DATABASE_URL in .env}}
+      Storage__Root: /data/originals
+      Workbook__Worker: "true"
+    read_only: true
+    tmpfs: [/tmp]
+    volumes:
+      - originals:/data/originals:ro
+    depends_on:
+      api:
+        condition: service_started
   worker:
     profiles: [synthetic]
     build:
