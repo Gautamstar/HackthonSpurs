@@ -68,13 +68,15 @@ public sealed class SpurHsCodeClient(HttpClient http, SpurChatSettings settings)
                 "SPUR chat/vision model is not configured. Set SPUR_CHAT_MODEL (or SPUR_VISION_MODEL) and API key in .env.",
                 503);
 
-        var isFrench = string.Equals(language?.Trim(), "fr", StringComparison.OrdinalIgnoreCase);
+        var langCode = language?.Trim().ToLowerInvariant();
         var prompt = new StringBuilder();
         prompt.AppendLine($"Product ID: {productId}");
         if (!string.IsNullOrWhiteSpace(productName))
             prompt.AppendLine($"Product Name: {productName}");
-        if (isFrench)
+        if (langCode == "fr")
             prompt.AppendLine("Output Language: French (fr). Write every description, reasoning, and conflict message in clear French, keeping JSON keys and relation values ('exact', 'broader', 'narrower', 'partial') in English.");
+        else if (langCode == "es")
+            prompt.AppendLine("Output Language: Spanish (es). Write every description, reasoning, and conflict message in clear Spanish, keeping JSON keys and relation values ('exact', 'broader', 'narrower', 'partial') in English.");
         prompt.AppendLine();
 
         if (contextHits.Count == 0)
