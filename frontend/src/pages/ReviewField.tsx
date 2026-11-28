@@ -1,12 +1,7 @@
 import { t as msg, type MessageKey } from "../i18n/messages";
 import { useState } from "react";
-import type { ExtractedField, ReviewStatus } from "../data/types";
-
-export interface Decision {
-  status: ReviewStatus;
-  /** Set when a person corrected the value. */
-  value?: string;
-}
+import { word } from "../data/intake/words";
+import type { ExtractedField, ReviewDecision as Decision, ReviewStatus } from "../data/types";
 
 const STATUS_LABEL: Record<ReviewStatus, MessageKey> = {
   pending: "reviewField.waiting",
@@ -41,6 +36,8 @@ export function FieldRow({
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(decision.value ?? field.value);
   const shown = decision.value ?? field.value;
+  // Rules store English names and fixed values, so only those are translated for display.
+  const display = (text: string) => (field.basis === "rule" ? word(text) : text);
   const level = confidenceLevel(field.confidence);
   const inputId = `edit-${field.id}`;
 
@@ -51,10 +48,16 @@ export function FieldRow({
       onFocus={onFocus}
     >
       <div className="field__top">
-        <span className="field__label">{field.label}</span>
-        <span className={`conf conf--${level}`} title={msg("reviewField.howSureTheReaderWas")}>
-          {Math.round(field.confidence * 100)}%
-        </span>
+        <span className="field__label">{display(field.label)}</span>
+        {field.basis === "rule" ? (
+          <span className="conf conf--mid" title={msg("intake.foundByRule")}>
+            {msg("intake.checkSource")}
+          </span>
+        ) : (
+          <span className={`conf conf--${level}`} title={msg("reviewField.howSureTheReaderWas")}>
+            {Math.round(field.confidence * 100)}%
+          </span>
+        )}
       </div>
 
       {editing && onDecide ? (
@@ -69,7 +72,7 @@ export function FieldRow({
           }}
         >
           <label htmlFor={inputId} className="visually-hidden">
-            {msg("reviewField.correctedValueFor")} {field.label}
+            {msg("reviewField.correctedValueFor")} {display(field.label)}
           </label>
           <input id={inputId} value={draft} onChange={(e) => setDraft(e.target.value)} autoFocus />
           <button type="submit" className="btn btn--primary btn--sm">
@@ -81,8 +84,8 @@ export function FieldRow({
         </form>
       ) : (
         <div className="field__value">
-          {decision.status === "corrected" ? <s className="muted">{field.value}</s> : null}
-          <span>{shown}</span>
+          {decision.status === "corrected" ? <s className="muted">{display(field.value)}</s> : null}
+          <span>{display(shown)}</span>
         </div>
       )}
 

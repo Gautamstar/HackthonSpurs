@@ -1,0 +1,73 @@
+import { useMemo } from "react";
+import { useLanguage } from "../../i18n/locale";
+import { t as msg } from "../../i18n/messages";
+import { useToday } from "./useToday";
+import { useSettings } from "../settings";
+import type { DemoData, ReviewItem } from "../types";
+import { decisionKey } from "./accept";
+import { applyToBom, applyToPassport } from "./apply";
+import { certificateDates } from "./certificates";
+import { extract } from "./extract";
+import { findIssues } from "./issues";
+import { useReadings } from "./readings";
+import { useIntakeState } from "./store";
+
+/** Drop a trailing "town, province" so findings name the company alone. */
+const shortName = (name: string) => name.replace(/, [^,]+, [A-Z]{2}$/, "");
+
+/**
+ * Join uploads to the demo records: extracted values go to review, approved values update the
+ * product and passport, and problems in the documents become findings.
+ */
+export function useIntake(demo: DemoData) {
+  const { documents, decisions } = useIntakeState();
+  const { secondReviewer } = useSettings();
+  const readings = useReadings(documents);
+  const now = useToday();
+  // Findings and notes are worded here, so a language change has to rebuild them.
+  const language = useLanguage();
+
+  const uploads = useMemo(() => {
+    const manufacturer = shortName(demo.passport.manufacturer);
+    const known = {
+      parts: demo.product.bom.map((l) => l.componentId),
+      companies: [...new Set([...demo.product.bom.map((l) => l.supplier), manufacturer])],
+    };
+    return documents.flatMap((d): ReviewItem[] => {
+      const r = readings.get(d.id);
+      return r?.state === "ready" ? [extract(d.id, d.name, r.result, known)] : [];
+    });
+  }, [documents, readings, demo]);
+
+  return useMemo(() => {
+    const context = { items: uploads, decisions, secondReviewer, today: now };
+    const product = { ...demo.product, bom: applyToBom(demo.product.bom, context) };
+    const issues = findIssues({ ...context, bom: product.bom, manufacturer: shortName(demo.passport.manufacturer) });
+    const findings = issues.map((i, n) => ({ ...i, code: `U${String(n + 1).padStart(2, "0")}` }));
+    const review = [...uploads, ...demo.review];
+    return {
+      /** The language the findings and notes above were worded in. */
+      language,
+      review,
+      issues,
+      certificates: certificateDates(context),
+      product: { ...product, findings: [...findings, ...product.findings] },
+      passport: applyToPassport(demo.passport, {
+        ...context,
+        companies: [shortName(demo.passport.manufacturer), ...demo.product.bom.map((l) => l.supplier)],
+      }),
+      /** Uploads that have no values to review yet. */
+      unread: documents.flatMap((d) => {
+        const r = readings.get(d.id);
+        if (r?.state === "ready") return [];
+        const key = r?.state !== "failed" ? "intake.beingRead"
+          : r.reason === "failed" ? "intake.readingFailed" : "intake.cannotOpen";
+        return [{ ...d, message: msg(key) }];
+      }),
+      approved: uploads.reduce((n, item) => n + item.fields.filter((f) =>
+        ["approved", ...(secondReviewer ? [] : ["corrected"])].includes(decisions[decisionKey(item.id, f.id)]?.status ?? "")).length, 0),
+      pending: review.reduce((n, item) => n + item.fields.filter((f) =>
+        (decisions[decisionKey(item.id, f.id)]?.status ?? "pending") === "pending").length, 0),
+    };
+  }, [demo, uploads, documents, readings, decisions, secondReviewer, now, language]);
+}

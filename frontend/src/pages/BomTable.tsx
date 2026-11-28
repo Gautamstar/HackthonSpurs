@@ -2,6 +2,7 @@ import { decimal } from "../i18n/number";
 import { t as msg } from "../i18n/messages";
 import type { BomLine, SourceRef } from "../data/types";
 import { Cite, Stamp } from "./Cite";
+import { sourceHref } from "../data/sourceHref";
 
 interface BomTableProps {
   bom: BomLine[];
@@ -83,10 +84,10 @@ export function SourcesList({ sources }: { sources: SourceRef[] }) {
       <h2 id="src-title" className="visually-hidden">{msg("bomTable.sources")}</h2>
       <ol className="sources__list">
         {sources.map((s, i) => (
-          <li key={`${s.file}-${s.where}`} id={`src-${i + 1}`} tabIndex={-1}>
+          <li key={i} id={`src-${i + 1}`} tabIndex={-1}>
             <span className="sources__n">{i + 1}</span>
-            {/* Opens the review view for now; will deep-link to the original page or cell once the API serves it. */}
-            <a href="#/review" className="mono">
+            {/* Uploads open their receipt. Demo records open the review view. */}
+            <a href={sourceHref(s)} className="mono">
               {s.file}
             </a>
             <span className="muted">{s.where}</span>

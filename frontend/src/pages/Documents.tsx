@@ -3,6 +3,7 @@ import { t as msg } from "../i18n/messages";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api, ApiError, apiMode, describeProblem } from "../api/client";
 import { ACCEPT_ATTRIBUTE } from "../api/types";
+import { registerDocument } from "../data/intake/store";
 import { SemanticSearchPanel } from "./SemanticSearchPanel";
 import { DocumentReading } from "./DocumentReading";
 
@@ -42,6 +43,7 @@ export function Documents({ documentId, page, canUpload }: { documentId: string;
     setError(null);
     try {
       const { id } = await api.upload(submission.file, ocr ? submission.ocrKey : submission.localKey, ocr);
+      registerDocument(id, submission.file.name);
       if (!mounted.current) return;
       window.location.hash = "/documents/" + encodeURIComponent(id);
       setSubmission(undefined);
@@ -97,7 +99,10 @@ export function Documents({ documentId, page, canUpload }: { documentId: string;
         {error && <p role="alert">{error}</p>}
       </form>}
       {documentId && (/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(documentId)
-        ? <DocumentReading key={documentId} id={documentId} page={page} canReindex={canUpload} />
+        ? <>
+          <p><a href={"#/review/" + documentId}>{msg("intake.reviewYourUploads")}</a></p>
+          <DocumentReading key={documentId} id={documentId} page={page} canReindex={canUpload} />
+        </>
         : <p role="alert">{msg("documents.invalidDocumentLink")}</p>)}
     </section>
   );

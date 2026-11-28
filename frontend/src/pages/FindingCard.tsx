@@ -31,8 +31,8 @@ export function FindingsPanel({ findings, numberOf, onOpenSource }: FindingsPane
             <p className="finding__body">
               {f.body}{" "}
               <span className="cites">
-                {f.sources.map((s) => (
-                  <Cite key={`${s.file}-${s.where}`} n={numberOf(s)} source={s} onOpen={onOpenSource} />
+                {[...new Map(f.sources.map((s) => [numberOf(s), s])).values()].map((s) => (
+                  <Cite key={numberOf(s)} n={numberOf(s)} source={s} onOpen={onOpenSource} />
                 ))}
               </span>
             </p>

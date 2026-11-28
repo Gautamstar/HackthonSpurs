@@ -12,6 +12,8 @@ export interface SourceRef {
   file: string;
   /** Human-readable locator: "p.1", "Cover!A9", "row 5". */
   where: string;
+  /** Receipt id when the source is an upload, so it can be opened. */
+  documentId?: string;
 }
 
 export interface BomLine {
@@ -35,6 +37,8 @@ export interface Finding {
   body: string;
   sources: SourceRef[];
   nextStep: string;
+  /** End date the finding is about, when it is about one. */
+  due?: string;
 }
 
 export interface ProductEvidence {
@@ -49,6 +53,12 @@ export interface ProductEvidence {
 
 export type ReviewStatus = "pending" | "approved" | "corrected" | "rejected";
 
+export interface ReviewDecision {
+  status: ReviewStatus;
+  /** Set when a person corrected the value. */
+  value?: string;
+}
+
 export interface ExtractedField {
   id: string;
   label: string;
@@ -58,7 +68,17 @@ export interface ExtractedField {
   translation?: string;
   confidence: number;
   where: string;
+  /** Meaning of a value pulled from an upload, used to carry it into other records. */
+  key?: FieldKey;
+  /** Component the value is about, when the document ties it to one. */
+  part?: string;
+  /** Set when a text rule found the value. There is no reader score, so a person must check it. */
+  basis?: "rule";
 }
+
+export type FieldKey =
+  | "certificate" | "standard" | "organization" | "validFrom" | "validTo"
+  | "part" | "origin" | "originNote" | "lot" | "grade" | "recycled" | "claim";
 
 export interface ReviewItem {
   id: string;
@@ -70,6 +90,10 @@ export interface ReviewItem {
   /** Lines shown in the source preview; `hit` marks the field it supports. */
   previewLines: { text: string; hit?: string }[];
   fields: ExtractedField[];
+  /** Receipt id when the item was read from an upload. */
+  documentId?: string;
+  /** Places the reader reported it could not finish. */
+  warnings?: { where: string; message: string }[];
 }
 
 export interface PassportLot {

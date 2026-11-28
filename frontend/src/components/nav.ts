@@ -1,8 +1,8 @@
 import { type MessageKey } from "../i18n/messages";
 import type { ComponentType, SVGProps } from "react";
-import { BoxIcon, CheckListIcon, FileIcon, KeyIcon, QrIcon, SearchIcon, SettingsIcon } from "./icons";
+import { AlertIcon, BoxIcon, CheckListIcon, FileIcon, KeyIcon, QrIcon, SearchIcon, SettingsIcon } from "./icons";
 
-export type RouteId = "products" | "review" | "documents" | "search" | "passports" | "access" | "users" | "settings";
+export type RouteId = "problems" | "products" | "review" | "documents" | "search" | "passports" | "access" | "users" | "settings";
 
 export interface NavItem {
   id: RouteId;
@@ -13,6 +13,7 @@ export interface NavItem {
 }
 
 export const mainNav: NavItem[] = [
+  { id: "problems", label: "intake.openProblems", icon: AlertIcon },
   { id: "products", label: "productEvidence.products", icon: BoxIcon },
   { id: "review", label: "reviewQueue.reviewQueue", icon: CheckListIcon },
   { id: "documents", label: "documents.documents", icon: FileIcon },
@@ -23,8 +24,8 @@ export const mainNav: NavItem[] = [
 
 /** The sidebar groups the main sections by job: building the evidence, then sharing it. */
 export const navGroups: { label: MessageKey; items: NavItem[] }[] = [
-  { label: "costLedger.evidence", items: mainNav.slice(0, 4) },
-  { label: "nav.sharing", items: mainNav.slice(4) },
+  { label: "costLedger.evidence", items: mainNav.slice(0, 5) },
+  { label: "nav.sharing", items: mainNav.slice(5) },
 ];
 
 export const secondaryNav: NavItem[] = [
