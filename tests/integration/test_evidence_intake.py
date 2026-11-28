@@ -46,11 +46,22 @@ class EvidenceIntake(unittest.TestCase):
         return [int(line.split()[1]) for line in logs.splitlines() if line.startswith(doc + " ")]
 
     def test_modes_and_replay(self):
-        """Store unrelated valid content locally and dispatch only the explicitly selected supported jobs."""
+        """Isolate stored PDF, native XLSX and explicitly printed OCR; verify replay and location types."""
         for data, media in [(incremental_pdf(), "application/pdf"), (office("xlsx")[2], XLSX)]:
             status, _, local = self.submit(data, media, spur=False)
             self.assertEqual(status, 202, local)
-            self.assertEqual(api.DocumentsAPI.http("/api/documents/" + local["id"])[2]["state"], "Queued")
+            if media == XLSX:
+                wait_state(local["id"], "Completed", 1, 30)
+                result = api.DocumentsAPI.http("/api/documents/" + local["id"] + "/result")[2]
+                self.assertEqual(result["readerVersion"], "workbook/1")
+                self.assertEqual(result["fragments"], [{
+                    "locator": {"kind": "cells", "sheet": "Demo", "range": "A1"}, "method": "native",
+                    "text": "Demo", "cell": {"kind": "text", "source": "literal"},
+                }])
+                self.assertEqual(api.DocumentsAPI.http("/api/documents/" + local["id"] + "/index-status")[2]["state"],
+                                 "NotApplicable")
+            else:
+                self.assertEqual(api.DocumentsAPI.http("/api/documents/" + local["id"])[2]["state"], "Queued")
             self.assertEqual(self.calls(local["id"]), [])
         office_files = [office(ext) for ext in ("xlsx", "docx", "pptx")]
         for data, media in [(incremental_pdf(), "application/pdf"), (PNG, "image/png"), (JPEG, "image/jpeg"),
@@ -65,6 +76,11 @@ class EvidenceIntake(unittest.TestCase):
                 self.assertEqual(self.submit(data, media, key=key)[2], receipt)
                 self.assertEqual(self.submit(data, media, spur=False, key=key)[0], 409)
                 self.assertEqual(self.calls(doc), [1])
+                if media == XLSX:
+                    result = api.DocumentsAPI.http("/api/documents/" + doc + "/result")[2]
+                    self.assertNotIn("workbook", result)
+                    self.assertEqual([(f["method"], f["locator"]) for f in result["fragments"]],
+                                     [("ocr", {"kind": "page", "page": 1})])
         self.assertEqual(self.submit(JPEG, "image/jpeg", spur=False)[0], 415)
         self.assertEqual(self.submit(office("docx")[2], office("docx")[1], spur=False)[0], 415)
 
@@ -97,8 +113,11 @@ class EvidenceIntake(unittest.TestCase):
             </Relationships>"""
         base = office("xlsx")[2]
         linked = rewrite_package(base, {"xl/worksheets/_rels/sheet1.xml.rels": relationship})
-        self.assertEqual(self.submit(formula, XLSX, spur=False)[0], 202)
-        self.assertEqual(self.submit(linked, XLSX, spur=False)[0], 202)
+        for data in (formula, linked):
+            status, _, native = self.submit(data, XLSX, spur=False)
+            self.assertEqual(status, 202)
+            wait_state(native["id"], "Completed", 1, 30)
+            self.assertEqual(self.calls(native["id"]), [])
         for label, data, media, code in [
             ("password-protected PDF", (FIXTURES / "encrypted-pdf-password.pdf").read_bytes(), "application/pdf", "document_not_renderable"),
             ("owner-encrypted PDF", (FIXTURES / "encrypted-pdf-owner.pdf").read_bytes(), "application/pdf", "document_not_renderable"),

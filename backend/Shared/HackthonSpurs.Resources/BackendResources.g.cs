@@ -57,6 +57,10 @@ public static class Errors
     public static readonly BackendError IndexSourceInvalid = new("index_source_invalid", "The stored reading cannot be indexed.", null, false);
     public static readonly BackendError NoReadableText = new("no_readable_text", "No text was returned for this page. Review the original.", null, false);
     public static readonly BackendError OcrRecordBoundariesUnverified = new("ocr_record_boundaries_unverified", "OCR did not verify record boundaries on this page. Review the original before treating any lines or fields as part of the same record.", null, false);
+    public static readonly BackendError WorkbookUnreadable = new("workbook_unreadable", "The workbook is malformed, uses unsupported workbook features, or contains a disallowed active part.", null, false);
+    public static readonly BackendError WorkbookOverBudget = new("workbook_over_budget", "The native workbook reading exceeds the configured package, cell or text limits.", null, false);
+    public static readonly BackendError WorkbookNoValues = new("workbook_no_values", "No nonempty stored values were found in this visible worksheet. Missing formula caches were not calculated.", null, false);
+    public static readonly BackendError WorkbookSheetSkipped = new("workbook_sheet_skipped", "This hidden worksheet was not read.", null, false);
     public static readonly BackendError FixtureMismatch = new("fixture_mismatch", "The supplied bytes do not match the synthetic fixture.", 422, false);
     public static readonly BackendError InvalidFixtureRequest = new("invalid_fixture_request", "The synthetic reader request headers are invalid.", 400, false);
     public static readonly BackendError UnsupportedFixture = new("unsupported_fixture", "The synthetic reader requires its allowlisted CSV fixture.", 415, false);
@@ -78,7 +82,8 @@ public static class Errors
             ReaderTimeout, ReaderUnavailable, ReaderRejected, OriginalMismatch,
             OriginalUnavailable, DocumentTimeout, UnsupportedDocument, DocumentNotRenderable,
             TooManyPages, RendererUnavailable, LeaseExpired, IndexLeaseExpired,
-            IndexSourceInvalid, NoReadableText, OcrRecordBoundariesUnverified, FixtureMismatch,
+            IndexSourceInvalid, NoReadableText, OcrRecordBoundariesUnverified, WorkbookUnreadable,
+            WorkbookOverBudget, WorkbookNoValues, WorkbookSheetSkipped, FixtureMismatch,
             InvalidFixtureRequest, UnsupportedFixture, OcrPageOverBudget, OcrJsonOverBudget,
         }.ToFrozenDictionary(error => error.Code, StringComparer.Ordinal);
 }
@@ -95,6 +100,7 @@ public static class SettingNames
     public const string BootstrapPassword = "Auth:BootstrapPassword";
     public const string OcrEnabled = "Spur:Enabled";
     public const string IndexWorker = "Indexing:Worker";
+    public const string WorkbookWorker = "Workbook:Worker";
     public const string ReaderEndpoint = "Reader:Endpoint";
     public const string TestingEnvironment = "Testing";
     public const string EmbedModel = "Spur:EmbedModel";
@@ -174,6 +180,19 @@ public static class Policy
     public const int DocumentMinutes = 5;
     public const int LeaseMinutes = 6;
     public const int FixtureLeaseSeconds = 30;
+    public const int WorkbookLeaseSeconds = 60;
+    public const int WorkbookSeconds = 30;
+    public const int MaxWorkbookPartBytes = 8388608;
+    public const int MaxWorkbookReadBytes = 33554432;
+    public const int MaxWorkbookSheets = 64;
+    public const int MaxWorkbookSheetName = 31;
+    public const int MaxWorkbookRows = 1048576;
+    public const int MaxWorkbookColumns = 16384;
+    public const int MaxWorkbookCells = 5000;
+    public const int MaxWorkbookSharedStrings = 20000;
+    public const int MaxWorkbookCellText = 32767;
+    public const int MaxWorkbookText = 524288;
+    public const int MaxWorkbookSharedText = 2097152;
     public const int MaxAttempts = 3;
     public const int OcrAttempts = 1;
     public const int FirstBackoffSeconds = 5;
@@ -261,6 +280,7 @@ public static class Wire
     public const string Version = "1";
     public const string SpurPrefix = "spur/1:";
     public const string FixtureVersion = "synthetic-fixture/1";
+    public const string WorkbookVersion = "workbook/1";
     public const string FixtureResource = "worker-demo.csv";
     public const string FixtureText = "DEMO-ONLY-014";
     public const string CachePolicy = "no-store";
@@ -275,6 +295,8 @@ public static class Wire
     public const string Native = "native";
     public const string Page = "page";
     public const string CsvCell = "csvCell";
+    public const string Cells = "cells";
+    public const string Sheet = "sheet";
     public const string Bearer = "Bearer";
     public const string OriginalSuffix = ".original";
     public const string StagedSuffix = ".part";
@@ -402,6 +424,55 @@ public static class WireFields
     public const string User = "user";
     public const string Stop = "stop";
     public const string ImageUrl = "image_url";
+}
+
+public static class WorkbookFormat
+{
+    public const string RelationshipsPart = "xl/_rels/workbook.xml.rels";
+    public const string PartsDirectory = "xl/";
+    public const string Sheets = "sheets";
+    public const string Name = "name";
+    public const string State = "state";
+    public const string Id = "id";
+    public const string RelationshipId = "Id";
+    public const string Worksheet = "worksheet";
+    public const string SharedStrings = "sharedStrings";
+    public const string SharedStringsRoot = "sst";
+    public const string SharedString = "si";
+    public const string SheetData = "sheetData";
+    public const string Row = "row";
+    public const string Cell = "c";
+    public const string Reference = "r";
+    public const string Type = "t";
+    public const string Formula = "f";
+    public const string Value = "v";
+    public const string Inline = "is";
+    public const string NumericType = "n";
+    public const string SharedType = "s";
+    public const string InlineType = "inlineStr";
+    public const string StringType = "str";
+    public const string BooleanType = "b";
+    public const string ErrorType = "e";
+    public const string DateType = "d";
+    public const string TrueValue = "1";
+    public const string FalseValue = "0";
+    public const string Visible = "visible";
+    public const string Hidden = "hidden";
+    public const string VeryHidden = "veryHidden";
+    public const string Blank = "blank";
+    public const string FormulaUnavailable = "formulaUnavailable";
+    public const string FormulaCachedEmptyText = "formulaCachedEmptyText";
+    public const string Literal = "literal";
+    public const string FormulaCache = "formulaCache";
+    public const string Number = "number";
+    public const string Text = "text";
+    public const string Boolean = "boolean";
+    public const string Error = "error";
+    public const string Date = "date";
+    public const string ActiveParts = "vbaProject.bin|vbaProjectSignature.bin|/activeX/|/embeddings/|/macrosheets/|/intlmacrosheets/";
+    public const string ActiveContentTypes = "macroenabled|vba|activex|oleobject|embedded|macrosheet";
+    public const string CellPattern = "\\A[A-Z]{1,3}[1-9][0-9]{0,6}\\z";
+    public const string NumberPattern = "\\A[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?\\z";
 }
 
 public static class FileFormat

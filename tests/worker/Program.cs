@@ -65,6 +65,7 @@ await EmbeddingReview.RunAsync();
 await ReaderProblemChecks.RunAsync();
 IntakeChecks.Run();
 PageOrderChecks.Run();
+WorkbookChecks.Run();
 
 var repeated = SpurResult.CompletePage([pageGood.Json!, pageGood.Json!], id, 1);
 using (var merged = System.Text.Json.JsonDocument.Parse(repeated.Json!))

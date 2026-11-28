@@ -482,7 +482,7 @@
       "post": {
         "operationId": "uploadDocument",
         "summary": "Accept one file for asynchronous reading",
-        "description": "Without the provider header, PDF/XLSX/CSV are stored locally. With SPUR, submit PDF, DOCX, XLSX, PPTX, UTF-8 TXT/CSV (up to 20 MiB, 20 printed pages) or PNG/JPEG (up to 4 MiB and 20 million pixels). The API checks bytes and declared MIME, not the filename. The configurable upload limit defaults to 20 MiB. Unsupported or detectably incomplete formats return 415; other damage, encryption, unsupported active Office content and page/pixel limits may fail during asynchronous preflight, before any OCR call. Admission is not a statement about evidence relevance. A new key creates a new operation; the same key, bytes and mode return the same receipt, even with a different name. Different bytes or mode under the same key return 409.",
+        "description": "Without the provider header, PDF/XLSX/CSV are stored locally; the local workbook worker reads XLSX worksheet cells without using a provider. With SPUR, submit PDF, DOCX, XLSX, PPTX, UTF-8 TXT/CSV (up to 20 MiB, 20 printed pages) or PNG/JPEG (up to 4 MiB and 20 million pixels). The API checks bytes and declared MIME, not the filename. The configurable upload limit defaults to 20 MiB. Unsupported or detectably incomplete formats return 415; other damage, encryption, unsupported active Office content and reading limits may fail during asynchronous preflight, before any OCR call. Admission is not a statement about evidence relevance. A new key creates a new operation; the same key, bytes and mode return the same receipt, even with a different name. Different bytes or mode under the same key return 409.",
         "parameters": [
           {
             "in": "header",
@@ -663,6 +663,25 @@
                         }
                       ],
                       "warnings": []
+                    }
+                  },
+                  "nativeWorkbook": {
+                    "value": {
+                      "documentId": "10000000-0000-4000-8000-000000000004",
+                      "version": "1",
+                      "readerVersion": "workbook/1",
+                      "fragments": [
+                        {"method":"native","locator":{"kind":"cells","sheet":"Costs","range":"B2"},"text":"12.30","cell":{"kind":"number","source":"literal"}},
+                        {"method":"native","locator":{"kind":"cells","sheet":"Costs","range":"C2"},"text":"CAD","cell":{"kind":"text","source":"literal"}},
+                        {"method":"native","locator":{"kind":"cells","sheet":"Costs","range":"D2"},"text":"0","cell":{"kind":"number","source":"formulaCache"}}
+                      ],
+                      "warnings": [
+                        {"code":"workbook_sheet_skipped","message":"This hidden worksheet was not read.","locator":{"kind":"sheet","sheet":"Internal"}}
+                      ],
+                      "workbook": {"sheets":[
+                        {"name":"Costs","visibility":"visible","nonValueCells":[{"address":"E2","state":"blank"},{"address":"F2","state":"formulaUnavailable"},{"address":"G2","state":"formulaCachedEmptyText"}]},
+                        {"name":"Internal","visibility":"veryHidden","nonValueCells":[]}
+                      ]}
                     }
                   },
                   "unconfirmedLink": {
@@ -1244,6 +1263,17 @@
               "row": {"type":"integer","minimum":1},
               "column": {"type":"integer","minimum":1}
             }
+          },
+          {
+            "type": "object",
+            "required": ["kind","sheet"],
+            "properties": {
+              "kind": {"const":"sheet"},
+              "sheet": {"type":"string","minLength":1},
+              "range": false,
+              "page": false
+            },
+            "description": "Worksheet-level notice without a fabricated cell."
           }
         ]
       },
@@ -1253,8 +1283,41 @@
         "properties": {
           "method": {"type":"string","enum":["native","ocr"]},
           "locator": {"$ref":"#/components/schemas/Locator"},
-          "text": {"type":"string","minLength":1}
+          "text": {"type":"string","minLength":1},
+          "cell": {"$ref":"#/components/schemas/WorkbookCellValue"}
         }
+      },
+      "WorkbookCellValue": {
+        "type": "object",
+        "required": ["kind","source"],
+        "properties": {
+          "kind": {"enum":["text","number","boolean","error","date"]},
+          "source": {"enum":["literal","formulaCache"]}
+        },
+        "description": "Type of the stored cell value, not its Excel display format. Formula caches may be stale; no formula was evaluated."
+      },
+      "WorkbookSheet": {
+        "type": "object",
+        "required": ["name","visibility","nonValueCells"],
+        "properties": {
+          "name": {"type":"string","minLength":1,"maxLength":31},
+          "visibility": {"enum":["visible","hidden","veryHidden"]},
+          "nonValueCells": {
+            "type": "array",
+            "maxItems": 5000,
+            "items": {
+              "type": "object",
+              "required": ["address","state"],
+              "properties": {
+                "address": {"type":"string","pattern":"^[A-Z]{1,3}[1-9][0-9]{0,6}$"},
+                "state": {"enum":["blank","formulaUnavailable","formulaCachedEmptyText"]}
+              }
+            },
+            "description": "Explicit cells without nonempty text: blank, missing formula cache, or a cached empty string. Unrecorded coordinates are not enumerated."
+          }
+        },
+        "if": {"properties":{"visibility":{"enum":["hidden","veryHidden"]}}},
+        "then": {"properties":{"nonValueCells":{"maxItems":0}}}
       },
       "Warning": {
         "type": "object",
@@ -1273,11 +1336,34 @@
           "version": {"type":"string","const":"1"},
           "readerVersion": {"type":"string","minLength":1},
           "fragments": {"type":"array","items":{"$ref":"#/components/schemas/Fragment"}},
-          "warnings": {"type":"array","items":{"$ref":"#/components/schemas/Warning"}}
+          "warnings": {"type":"array","items":{"$ref":"#/components/schemas/Warning"}},
+          "workbook": {
+            "type":"object",
+            "required":["sheets"],
+            "properties":{"sheets":{"type":"array","minItems":1,"maxItems":64,"items":{"$ref":"#/components/schemas/WorkbookSheet"}}}
+          }
         },
         "description": "Technical reading, not an origin claim or record grouping. A physical page locator does not identify one record or distinguish multiple documents on the same page. Empty fragments are allowed when nothing was readable; include a located warning in that case.",
-        "if": {"properties":{"fragments":{"maxItems":0}}},
-        "then": {"properties":{"warnings":{"minItems":1}}}
+        "allOf": [
+          {
+            "if": {"properties":{"fragments":{"maxItems":0}}},
+            "then": {"properties":{"warnings":{"minItems":1}}}
+          },
+          {
+            "if": {"properties":{"readerVersion":{"const":"workbook/1"}}},
+            "then": {
+              "required":["workbook"],
+              "properties":{"fragments":{"maxItems":5000,"items":{
+                "required":["cell"],
+                "properties":{
+                  "method":{"const":"native"},
+                  "locator":{"properties":{"kind":{"const":"cells"},"range":{"pattern":"^[A-Z]{1,3}[1-9][0-9]{0,6}$"}}},
+                  "text":{"maxLength":32767}
+                }
+              }}}
+            }
+          }
+        ]
       },
       "DocumentIndexStatus": {
         "type": "object",

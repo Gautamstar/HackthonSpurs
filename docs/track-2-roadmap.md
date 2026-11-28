@@ -26,7 +26,7 @@ The Track A presentation (slide 8) and the participant FAQ (pp. 2 and 5) ask for
 
 ## Implementation plan and approval boundary
 
-The approved first milestone covers T1–T3 only. Complete and independently review each task against real local sources before starting the next one. T4–T8 remain proposals, not implemented or approved work.
+The approved first milestone covered T1–T3. T4 was separately approved and independently verified: the persisted native result matched the stored values and cell addresses in an authorized local workbook. T5–T8 remain proposals, not implemented or approved work. Complete and independently review each task against real local sources before starting the next one.
 
 Follow the [engineering skill](../.agents/skills/devalpo-engineering/SKILL.md), [repository rules](../AGENTS.md) and [project ownership map](ARCHITECTURE.md). One GPT-6.2 Sol high agent implements one task at a time. The lead separately reviews the diff and runs the acceptance checks before assigning the next task. Do not implement before plan approval or run migrations against the active demo.
 

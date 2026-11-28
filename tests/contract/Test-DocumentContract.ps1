@@ -116,7 +116,7 @@ $resultExamples = $result.responses['200'].content['application/json'].examples
 foreach ($state in 'Queued','Processing','Completed','Failed') {
     Require ($statusExamples.Values.value.state -ccontains $state) "Missing state: $state"
 }
-foreach ($case in 'materialsRow','unconfirmedLink','originNotDemonstrated','unreadableSection','csvCell') {
+foreach ($case in 'materialsRow','nativeWorkbook','unconfirmedLink','originNotDemonstrated','unreadableSection','csvCell') {
     Require ($resultExamples.Contains($case)) "Missing mock case: $case"
 }
 Require ($resultExamples.unreadableSection.value.warnings[0].locator.page -eq 1) 'Missing original page warning.'
@@ -133,6 +133,12 @@ $empty.fragments = @()
 Require (Matches-Schema $spec.components.schemas.ReadResult $empty) 'A partial reading may contain only a warning.'
 $empty.warnings = @()
 Require (-not (Matches-Schema $spec.components.schemas.ReadResult $empty)) 'An empty reading must explain why.'
+$badWorkbook = $resultExamples.nativeWorkbook.value.Clone()
+$badWorkbook.Remove('workbook')
+Require (-not (Matches-Schema $spec.components.schemas.ReadResult $badWorkbook)) 'A native workbook needs sheet metadata.'
+$badWorkbook = $resultExamples.nativeWorkbook.value.Clone()
+$badWorkbook.fragments = @(@{ method='native'; text='0'; cell=@{ kind='number'; source='literal' }; locator=@{ kind='page'; page=1 } })
+Require (-not (Matches-Schema $spec.components.schemas.ReadResult $badWorkbook)) 'A native workbook cannot attribute its cell value to a printed page.'
 $searchBody = $search.requestBody.content['application/json']
 Require (Matches-Schema $searchBody.schema $searchBody.examples.scoped.value) 'Invalid search request example.'
 Require (-not (Matches-Schema $searchBody.schema @{query='demo';topK=51})) 'Unbounded result limit accepted.'

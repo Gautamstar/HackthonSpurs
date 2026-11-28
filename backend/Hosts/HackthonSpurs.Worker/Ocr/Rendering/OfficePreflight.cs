@@ -3,6 +3,7 @@ using System.IO.Compression;
 using System.Xml;
 using HackthonSpurs.Documents.Storage;
 using HackthonSpurs.Resources;
+using HackthonSpurs.Worker.Processing;
 
 namespace HackthonSpurs.Worker.Ocr.Rendering;
 

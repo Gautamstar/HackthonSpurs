@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api, ApiError, apiMode, describeProblem } from "../api/client";
 import { DocumentInspector } from "./DocumentInspector";
 import { DocumentIndex } from "./DocumentIndex";
+import { WorkbookReading } from "./WorkbookReading";
 import type { DocumentStatus, Locator, ReadResult } from "../api/types";
 
 /** Format page, worksheet-range or CSV coordinates for the receipt.
@@ -10,6 +11,7 @@ import type { DocumentStatus, Locator, ReadResult } from "../api/types";
 function locationText(loc: Locator) {
   switch (loc.kind) {
     case "page": return "Page " + loc.page;
+    case "sheet": return loc.sheet;
     case "cells": return loc.sheet + " · " + loc.range;
     case "csvCell": return "Row " + loc.row + ", column " + loc.column;
   }
@@ -87,13 +89,14 @@ export function DocumentReading({ id, page, canReindex }: { id: string; page?: n
         {result.warnings.length > 0 && <><h3>Reading warnings</h3><ul>{result.warnings.map((w, i) =>
           <li key={i}><strong>{locationText(w.locator)}</strong>: {w.message}</li>)}</ul></>}
         {!result.fragments.length && <p>No readable fragments were returned.</p>}
-        {result.fragments.map((f, i) => result.readerVersion.startsWith("spur/1:") && f.method === "ocr"
-          ? <div key={i}>
-            <label htmlFor={"ocr-transcript-page-" + (f.locator.kind === "page" ? f.locator.page : i)}><strong>OCR transcript</strong> · {locationText(f.locator)}</label>
-            <textarea id={"ocr-transcript-page-" + (f.locator.kind === "page" ? f.locator.page : i)} readOnly rows={8} value={f.text}
-              style={{ width: "100%", boxSizing: "border-box" }} />
-          </div>
-          : <p key={i}><strong>{locationText(f.locator)}</strong> ({f.method}): {f.text}</p>)}
+        {result.workbook ? <WorkbookReading sheets={result.workbook.sheets} fragments={result.fragments} />
+          : result.fragments.map((f, i) => result.readerVersion.startsWith("spur/1:") && f.method === "ocr"
+            ? <div key={i}>
+              <label htmlFor={"ocr-transcript-page-" + (f.locator.kind === "page" ? f.locator.page : i)}><strong>OCR transcript</strong> · {locationText(f.locator)}</label>
+              <textarea id={"ocr-transcript-page-" + (f.locator.kind === "page" ? f.locator.page : i)} readOnly rows={8} value={f.text}
+                style={{ width: "100%", boxSizing: "border-box" }} />
+            </div>
+            : <p key={i}><strong>{locationText(f.locator)}</strong> ({f.method}): {f.text}</p>)}
       </>}
     </section>
   );

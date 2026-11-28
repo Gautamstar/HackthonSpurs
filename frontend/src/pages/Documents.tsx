@@ -4,7 +4,7 @@ import { ACCEPT_ATTRIBUTE } from "../api/types";
 import { SemanticSearchPanel } from "./SemanticSearchPanel";
 import { DocumentReading } from "./DocumentReading";
 
-/** Submit a selected file for OCR or local storage, then show its receipt.
+/** Submit a selected file for OCR or local intake, then show its receipt.
  * @param props - Component inputs.
  * @param props.documentId - Receipt from the route, empty before upload.
  * @param props.page - Optional original page linked from an indexed excerpt.
@@ -66,7 +66,7 @@ export function Documents({ documentId, page, canUpload }: { documentId: string;
       <p className="notice">{!canUpload
         ? "Read-only access. Open a receipt link or search indexed OCR documents."
         : apiMode === "http"
-          ? "Local API · Uploads are saved privately. Send to OCR transcribes the document with SPUR, one printed page at a time. When enabled, semantic indexing uses the readable transcript. Selecting a file sends nothing."
+          ? "Local API · Upload an XLSX locally to read its worksheet cells without using SPUR. Send to OCR transcribes printed pages with SPUR. When enabled, semantic indexing uses the OCR transcript. Selecting a file sends nothing."
           : "Mock mode · Results are invented, kept in this page session and lost on reload."}</p>
       {apiMode === "http" && <SemanticSearchPanel />}
       {canUpload && <form className="panel" onSubmit={upload} ref={form}>

@@ -9,7 +9,7 @@ import unittest
 from playwright.sync_api import expect, sync_playwright
 
 import test_document_api as api
-from printed_fixtures import pdf
+from printed_fixtures import office, pdf
 from workspace_client import ADMIN, PASSWORD
 
 
@@ -34,7 +34,7 @@ class FullStack(unittest.TestCase):
                        SPUR_EMBED_VERSION="test-v1", SPUR_EMBED_DIMENSIONS="3")
         self.addCleanup(api.compose, "down", "-v", "--remove-orphans", "--rmi", "local")
         services = json.loads(api.compose("config", "--format", "json", capture=True))["services"]
-        for name in ("web", "api", "postgres", "spur-worker", "spur-index-worker", "spur-reader"):
+        for name in ("web", "api", "postgres", "workbook-worker", "spur-worker", "spur-index-worker", "spur-reader"):
             self.assertEqual(services[name]["restart"], "unless-stopped")
             if name != "web":
                 self.assertFalse(services[name].get("ports"))
@@ -61,6 +61,18 @@ class FullStack(unittest.TestCase):
             while page.request.get(base + receipt + "/index-status").json()["state"] != "Completed":
                 self.assertLess(time.monotonic(), deadline, "Index worker did not publish")
                 time.sleep(.25)
+            _, mime, book, _ = office("xlsx", '<row r="2"><c r="B2"><v>12.30</v></c><c r="C2"/>'
+                                              '<c r="D2" t="inlineStr"><is><t>CAD</t></is></c></row>')
+            page.locator("#document-file").set_input_files({"name": "synthetic-costs.xlsx", "mimeType": mime, "buffer": book})
+            with page.expect_response(lambda r: r.url.endswith("/api/documents") and r.request.method == "POST") as upload:
+                page.get_by_role("button", name="Upload document locally").click()
+            self.assertEqual(upload.value.status, 202)
+            workbook_receipt = upload.value.headers["location"]
+            native = page.get_by_role("region", name="Native workbook evidence")
+            expect(native.get_by_role("row", name="B2 12.30 number")).to_be_visible(timeout=30000)
+            expect(native.get_by_role("row", name="D2 CAD text")).to_be_visible()
+            expect(native.get_by_text("C2 · Empty")).to_be_visible()
+            self.assertEqual(page.request.get(base + workbook_receipt + "/index-status").json()["state"], "NotApplicable")
             # A loopback TLS edge overwrites X-Forwarded-Proto. Never print the cookie.
             edge = driver.request.new_context()
             auth = edge.post(base + "/api/auth/login", headers={"X-Forwarded-Proto": "https",
@@ -82,6 +94,9 @@ class FullStack(unittest.TestCase):
             self.assertEqual(result.status, 200)
             self.assertEqual(result.json()["fragments"][0]["text"], "Rendered page 1")
             self.assertEqual(page.request.get(base + receipt + "/index-status").json()["state"], "Completed")
+            stored = page.request.get(base + workbook_receipt + "/result").json()
+            self.assertEqual(stored["readerVersion"], "workbook/1")
+            self.assertEqual(stored["workbook"]["sheets"][0]["nonValueCells"], [{"address": "C2", "state": "blank"}])
             browser.close()
 
 

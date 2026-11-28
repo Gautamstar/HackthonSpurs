@@ -1,4 +1,4 @@
-namespace HackthonSpurs.Worker.Ocr.Rendering;
+namespace HackthonSpurs.Worker.Processing;
 
 /// <summary>Verify ZIP entry CRC-32 without an added runtime dependency.</summary>
 internal static class ZipChecksum
