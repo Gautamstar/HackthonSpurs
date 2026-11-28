@@ -1,0 +1,16 @@
+.margin { display: grid; gap: 16px; padding: 16px; }
+.margin h3 { margin: 0; font-size: 15px; }
+.margin p { margin: 0; }
+.margin__grid { display: grid; grid-template-columns: minmax(240px, 320px) 1fr; gap: 16px; align-items: start; }
+.margin__what { display: grid; gap: 10px; margin: 0; padding: 12px 16px 16px; border: 1px solid var(--line); border-radius: 6px; min-width: 0; }
+.margin__what legend { padding: 0 4px; font-weight: 700; font-size: 14px; }
+.margin__field { display: grid; gap: 4px; font-size: 13px; max-width: 320px; }
+.margin__field input, .margin__field select { font: inherit; padding: 6px 8px; border: 1px solid var(--control-border); border-radius: 4px; background: var(--surface); color: var(--ink); min-width: 0; }
+.margin__check { display: flex; gap: 8px; align-items: baseline; font-size: 13px; }
+.margin__table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.margin__table th, .margin__table td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; font-weight: 400; }
+.margin__table thead th { font-weight: 700; font-size: 13px; }
+.margin__table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.margin__bad { color: var(--danger-fg); font-weight: 600; }
+.margin__charge { display: grid; gap: 6px; overflow-wrap: anywhere; }
+@media (max-width: 760px) { .margin__grid { grid-template-columns: 1fr; } }

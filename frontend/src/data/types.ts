@@ -51,6 +51,43 @@ export interface ProductEvidence {
   drawing: string;
   bom: BomLine[];
   findings: Finding[];
+  costing?: Costing;
+}
+
+export type SaleCurrency = "CAD" | "USD" | "EUR";
+
+/** A selling price written in one document, per finished unit in the sale currency. */
+export interface PriceRecord {
+  kind: "list" | "quote" | "order" | "invoice";
+  price: number;
+  source: SourceRef;
+}
+
+/** A charge on one purchased line that the planned cost does not include. */
+export interface Surtax {
+  componentId: string;
+  /** Share added to the line cost, for example 0.25. */
+  rate: number;
+  /** Date the charge took effect. */
+  from: string;
+  source: SourceRef;
+  /** Where a possible refund is discussed. */
+  remission?: SourceRef;
+}
+
+/** Prices and planning assumptions behind a product's margin. */
+export interface Costing {
+  currency: SaleCurrency;
+  price: number;
+  /** Planned CAD for one unit of the sale currency. */
+  fx: number;
+  /** Labour and overhead per unit, in CAD. */
+  conversionCad: number;
+  source: SourceRef;
+  prices: PriceRecord[];
+  /** Lines bought in the sale currency, so their CAD cost moves with the rate. */
+  fxLines: string[];
+  surtaxes: Surtax[];
 }
 
 export type ReviewStatus = "pending" | "approved" | "corrected" | "rejected";
