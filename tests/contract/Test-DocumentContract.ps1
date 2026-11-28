@@ -68,7 +68,7 @@ $stats = $spec.paths['/api/search/stats'].get
 $chunks = $spec.paths['/api/documents/{id}/chunks'].get
 $reindex = $spec.paths['/api/documents/{id}/reindex'].post
 Require ($spec.paths['/api/hs-codes/suggest'].post -and $spec.paths['/api/documents/{id}/original'].get -and $spec.paths['/api/storage/objects/{name}'].delete) 'Missing workspace tools.'
-Require ($spec.paths.Count -eq 23 -and $reviews -and $reviewDetail -and $reviewSave -and $chunks -and $reindex -and $upload -and $status -and $result -and $candidates -and $index -and $search -and $stats) 'Unexpected public routes.'
+Require ($spec.paths.Count -eq 28 -and $spec.paths['/api/product-lines/{id}/history'].get -and $spec.paths['/api/documents'].get -and $spec.paths['/api/product-lines'].post -and $spec.paths['/api/product-lines/{id}'].get -and $spec.paths['/api/product-lines/{id}/links'].post -and $spec.paths['/api/product-lines/{id}/reliance'].post -and $reviews -and $reviewDetail -and $reviewSave -and $chunks -and $reindex -and $upload -and $status -and $result -and $candidates -and $index -and $search -and $stats) 'Unexpected public routes.'
 Require ($upload.parameters[0].name -ceq 'Idempotency-Key' -and $upload.parameters[0].required) 'Missing upload key.'
 $ocr = $upload.parameters | Where-Object name -CEQ 'X-OCR-Provider'
 Require ($ocr -and !$ocr.required -and $ocr.schema.enum -ccontains 'spur') 'SPUR must be an explicit optional header.'
@@ -117,6 +117,19 @@ foreach ($op in @($upload, $status, $result, $candidates, $reviews, $reviewDetai
 }
 
 $reviewBody = $reviewSave.requestBody.content['application/json']
+$inventory = @{items=@();nextOffset=$null;nextCursor=$null}
+Require (Matches-Schema $spec.components.schemas.DocumentInventoryPage $inventory) 'Empty receipt inventory is invalid.'
+$inventory['transcript'] = 'not part of a summary'
+Require (-not (Matches-Schema $spec.components.schemas.DocumentInventoryPage $inventory)) 'Inventory allows private extra fields.'
+$manual = @{operationId='11111111-1111-4111-8111-111111111111';reason='Synthetic reference';
+    identity=@{productId='P-9';lineId='L-2';partId='P-7'};values=@(@{field='suggestedHs';value='7318.15'})}
+Require (Matches-Schema $spec.components.schemas.ProductLineInput $manual) 'Invalid manual baseline example.'
+$manual.actorId = $account.id
+Require (-not (Matches-Schema $spec.components.schemas.ProductLineInput $manual)) 'Baseline accepts an actor supplied by the client.'
+$ctx = @{page=1;fragmentOrdinal=1;headerLine=2;rowLine=3}
+Require (Matches-Schema $spec.components.schemas.CandidateAssertion.properties.rowContext $ctx) 'Invalid table coordinate.'
+$ctx.rowLine = 0
+Require (-not (Matches-Schema $spec.components.schemas.CandidateAssertion.properties.rowContext $ctx)) 'Zero-based table citation allowed.'
 foreach ($example in $reviewBody.examples.Values) {
     Require (Matches-Schema $reviewBody.schema $example.value) 'Invalid decision request example.'
 }

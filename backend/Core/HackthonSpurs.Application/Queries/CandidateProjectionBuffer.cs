@@ -10,6 +10,15 @@ internal sealed class CandidateProjectionBuffer
 
     internal IReadOnlyList<CandidateAssertion> Assertions => assertions;
 
+    /// <summary>Append the extension only in full, preserving a previously valid legacy projection on overflow.</summary>
+    internal bool TryAppend(CandidateProjectionBuffer extension)
+    {
+        if (assertions.Count + extension.assertions.Count > Policy.MaxCandidateAssertions ||
+            characters + extension.characters > Policy.MaxCandidateEvidenceCharacters) return false;
+        Add(extension.assertions);
+        return true;
+    }
+
     /// <summary>Append assertions from one source scope or abort the entire projection when either bound is reached.</summary>
     internal void Add(IEnumerable<CandidateAssertion> scope)
     {

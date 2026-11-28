@@ -15,6 +15,10 @@ The Track A presentation (slide 8) and the participant FAQ (pp. 2 and 5) ask for
 
 ## Delivery order and exit checks
 
+The baseline above records the T1–T7 assessment. The subsequent
+[private product-proof workflow](product-proof.md) adds an explicit server-side reference and
+source/field decisions; it does not introduce automatic attribution or public release.
+
 | Order | Deliverable | How we will know it works |
 |---|---|---|
 | 1. Establish the reference case | Use one authorized product, its bill of materials (BOM), one supplier document and a dated website reference. Privately record expected values and original page, cell or row. Include a missing origin and a conflicting classification. | A reviewer can independently reproduce the expected values, distinguish missing from unreadable, and identify the records that cannot safely be joined. Keep a synthetic equivalent in public tests. |

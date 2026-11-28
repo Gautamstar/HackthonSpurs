@@ -8,12 +8,16 @@ namespace HackthonSpurs.Application.Queries;
 internal static class OcrCandidateRules
 {
     /// <summary>Inspect only bounded page fragments; leave legacy CSV and printed/native cell interpretations to their owners.</summary>
-    internal static IReadOnlyList<CandidateAssertion> Project(JsonElement fragments, CancellationToken ct)
+    internal static CandidateProjection Project(Guid id, JsonElement fragments, CancellationToken ct)
     {
         CandidateProjectionBuffer buffer = new();
+        CandidateProjectionBuffer? extension = new();
+        (int HeaderLine, IReadOnlyList<int> Ordinals)? header = null;
+        int fragmentOrdinal = 0;
         foreach (var fragment in fragments.EnumerateArray())
         {
             ct.ThrowIfCancellationRequested();
+            fragmentOrdinal++;
             if (fragment.GetProperty(WireFields.Method).GetString() != Wire.Ocr) continue;
             var location = fragment.GetProperty(WireFields.Locator);
             if (location.GetProperty(WireFields.Kind).GetString() != Wire.Page ||
@@ -28,8 +32,24 @@ internal static class OcrCandidateRules
                 ct.ThrowIfCancellationRequested();
                 buffer.Add(ReadLine(locator, line));
             }
+            if (extension is not null)
+            {
+                try
+                {
+                    var support = OcrEvidenceExtensions.Read(extension, locator, fragmentOrdinal, text, ct);
+                    if (support is not null) header = support;
+                }
+                catch (CandidateProjectionLimitException) { extension = null; }
+            }
         }
-        return buffer.Assertions;
+        int legacyCount = buffer.Assertions.Count;
+        bool omitted = extension is null || !buffer.TryAppend(extension);
+        return new(id, CandidateLexicon.Version, buffer.Assertions)
+        {
+            ExtensionOmitted = omitted,
+            OcrHeaderSupport = !omitted && header is { } firstHeader
+                ? (firstHeader.HeaderLine, firstHeader.Ordinals.Select(ordinal => ordinal + legacyCount).ToHashSet()) : null
+        };
     }
 
     /// <summary>Read explicit assignments on this line only, appending all usable or explicitly unresolved assertions.</summary>

@@ -6,6 +6,7 @@ import { isReceiptId, readingHref, receiptHref, type ReceiptLocator } from "../d
 import { t } from "../i18n/messages";
 import { getLanguage } from "../i18n/locale";
 import { DocumentReading } from "./DocumentReading";
+import { DocumentInventory } from "./DocumentInventory";
 import { DocumentUploadPanel } from "./DocumentUploadPanel";
 import { SemanticSearchPanel } from "./SemanticSearchPanel";
 import { StorageBucketPanel } from "./StorageBucketPanel";
@@ -97,6 +98,7 @@ export function Documents({ documentId, locator, canUpload, rememberReceipt }: D
         </>
         : <p className="docs__alert docs__alert--error" role="alert">{t("documents.invalidDocumentLink")}</p>)}
       {real && canUpload && <StorageBucketPanel refreshKey={refresh} />}
+      {real && !documentId && <DocumentInventory key={refresh} screen="documents" />}
     </section>
   );
 }

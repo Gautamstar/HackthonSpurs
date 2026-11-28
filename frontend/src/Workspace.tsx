@@ -11,12 +11,15 @@ import { useIntake } from "./data/intake/useIntake";
 import { sampleData } from "./data/sample";
 import { setActor } from "./data/settings";
 import { useReceiptLinks } from "./data/useReceiptLinks";
+import { isReceiptId } from "./data/receiptRoutes";
 import { BuyerAccess } from "./pages/BuyerAccess";
 import { DocumentsSearch } from "./pages/DocumentsSearch";
 import { Documents } from "./pages/Documents";
 import { Passports } from "./pages/Passports";
 import { Problems } from "./pages/Problems";
 import { ProductEvidence } from "./pages/ProductEvidence";
+import { PrivateProductLines } from "./pages/PrivateProductLines";
+import { ProductLineDetail } from "./pages/ProductLineDetail";
 import { ReviewQueue } from "./pages/ReviewQueue";
 import { ReceiptEvidencePanel } from "./pages/ReceiptEvidencePanel";
 import { ReceiptReviewQueue } from "./pages/ReceiptReviewQueue";
@@ -50,8 +53,8 @@ export function Workspace({ route, user, accountChanged, onSignOut, signingOut, 
   useEffect(() => { document.title = msg("workspace.originVault", label); }, [label]);
 
   const fixtureNotice = <p className="notice">{msg("receiptReview.fixtureOnly", demo.label)}</p>;
-  const receiptPanel = real && (id === "problems" || id === "products") ? <>
-    <ReceiptEvidencePanel receipt={route.documentId} screen={id} />
+  const receiptPanel = real && id === "problems" ? <>
+    <ReceiptEvidencePanel receipt={route.documentId} screen="problems" />
     {fixtureNotice}
   </> : undefined;
 
@@ -74,8 +77,17 @@ export function Workspace({ route, user, accountChanged, onSignOut, signingOut, 
       ) : id === "search" ? (
         <DocumentsSearch key={route.documentId} documentId={route.documentId} />
       ) : id === "products" ? (
-        <ProductEvidence product={intake.product} hs={intake.hs} origin={intake.origin} manufacturer={demo.passport.manufacturer}
-          canEdit={canManage} canDecide={canManage && !real} receiptPanel={receiptPanel} />
+        !real || route.documentId === "demo" ? <>
+          {real && <>{fixtureNotice}<p><a href="#/products">{msg("privateProduct.title")}</a></p></>}
+          <ProductEvidence product={intake.product} hs={intake.hs} origin={intake.origin} manufacturer={demo.passport.manufacturer}
+            canEdit={canManage && !real} canDecide={canManage && !real} />
+        </> : route.productLineId !== undefined ? (
+          isReceiptId(route.productLineId)
+            ? <ProductLineDetail key={route.productLineId} id={route.productLineId} canManage={canManage} />
+            : <p role="alert">{msg("privateProduct.invalidLine")}</p>
+        ) : route.documentId ? (
+          <ReceiptEvidencePanel receipt={route.documentId} screen="products" />
+        ) : <PrivateProductLines canManage={canManage} />
       ) : id === "review" ? (
         real && !fixtureQueue
           ? <ReceiptReviewQueue receipt={route.documentId} assertion={route.assertionId} canReview={canManage}

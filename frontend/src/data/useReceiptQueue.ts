@@ -41,7 +41,8 @@ export function useReceiptQueue(receipt: string, onVerified: (receipt: string) =
         return reload();
       if (result.nextOffset !== null && (result.nextOffset <= offset || result.nextOffset > 5000))
         throw new Error("invalid_review_cursor");
-      if (!controller.signal.aborted) setPage((previous) => previous && { ...result, items: [...previous.items, ...result.items] });
+      if (!controller.signal.aborted) setPage((previous) => previous && { ...result,
+        items: [...previous.items, ...result.items], extensionOmitted: previous.extensionOmitted || result.extensionOmitted });
     } catch (err) {
       if (!controller.signal.aborted) setError(err instanceof ApiError ? err.problem.code : "unknown_error");
     } finally {
@@ -66,5 +67,6 @@ export function useReceiptQueue(receipt: string, onVerified: (receipt: string) =
     });
   }
 
-  return { items: page?.items ?? [], nextOffset: page?.nextOffset ?? null, busy, error, loadMore, reload, updateHead };
+  return { items: page?.items ?? [], nextOffset: page?.nextOffset ?? null, extensionOmitted: page?.extensionOmitted,
+    busy, error, loadMore, reload, updateHead };
 }

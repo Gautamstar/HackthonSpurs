@@ -243,6 +243,10 @@
     "UnreadableRegion": {
       "code": "unreadable_region"
     },
+    "InvalidDocumentInventoryRequest": {
+      "code": "invalid_document_inventory_request",
+      "status": 400
+    },
     "InvalidReviewRequest": {
       "code": "invalid_review_request",
       "status": 400
@@ -265,6 +269,46 @@
     },
     "ReviewBodyTooLarge": {
       "code": "review_body_too_large",
+      "status": 413
+    },
+    "InvalidProductRequest": {
+      "code": "invalid_product_request",
+      "status": 400
+    },
+    "ProductLineNotFound": {
+      "code": "product_line_not_found",
+      "status": 404
+    },
+    "ProductLineExists": {
+      "code": "product_line_exists",
+      "status": 409
+    },
+    "ProductSourceUnconfirmed": {
+      "code": "product_source_unconfirmed",
+      "status": 409
+    },
+    "ProductVersionConflict": {
+      "code": "product_version_conflict",
+      "status": 409
+    },
+    "ProductOperationConflict": {
+      "code": "product_operation_conflict",
+      "status": 409
+    },
+    "ProductLinkConflict": {
+      "code": "product_link_conflict",
+      "status": 409
+    },
+    "ProductLinkLimit": {
+      "code": "product_link_limit",
+      "status": 409
+    },
+    "ProductRelianceUnavailable": {
+      "code": "product_reliance_unavailable",
+      "status": 409
+    },
+    "ProductBodyTooLarge": {
+      "code": "product_body_too_large",
       "status": 413
     },
     "HsUnavailable": {
@@ -371,8 +415,20 @@
     "MaxBoundary": 70,
     "MaxSearchBody": 16384,
     "ReviewDigestLength": 64,
+    "DefaultDocumentInventoryPage": 25,
+    "MaxDocumentInventoryPage": 50,
+    "DocumentInventoryCursorLength": 32,
     "DefaultReviewPage": 25,
     "MaxReviewPage": 50,
+    "MaxProductBody": 16384,
+    "DefaultProductPage": 20,
+    "MaxProductPage": 50,
+    "MaxProductLinks": 24,
+    "MaxProductAssertionRefs": 32,
+    "MaxProductRowClaims": 96,
+    "MaxProductBaselineValues": 16,
+    "RecentProductDecisions": 5,
+    "ProductHsDigits": 6,
     "MaxReviewBody": 8192,
     "MaxReviewAction": 10,
     "MaxReviewUnit": 32,
@@ -428,6 +484,8 @@
     "MaxWorkbookSharedText": 2097152,
     "MaxCandidateHeading": 128,
     "MaxCandidateValue": 512,
+    "MaxOcrCandidateTableColumns": 16,
+    "MaxOcrCandidateTableLine": 2048,
     "MaxCandidateHeadingColumns": 64,
     "MaxCandidateUnitColumns": 2,
     "MaxCandidateAssertions": 5000,
@@ -496,6 +554,31 @@
     "LegacyMirrorSuccess": "Mirrored document {DocumentId} to S3 bucket '{Bucket}' as {Key}.",
     "LegacyMirrorFailed": "Could not mirror document {DocumentId} to S3 bucket '{Bucket}'."
   },
+  "ProductWire": {
+    "Lines": "/api/product-lines",
+    "Links": "/{id}/links",
+    "Reliance": "/{id}/reliance",
+    "History": "/{id}/history",
+    "Field": "field",
+    "Manual": "manual",
+    "Workbook": "workbook",
+    "Match": "match",
+    "Conflict": "conflict",
+    "Insufficient": "insufficient",
+    "RelyOnSource": "rely_on_source",
+    "KeepBaseline": "keep_baseline",
+    "Unresolved": "unresolved",
+    "OriginCertificate": "origin_certificate",
+    "SupplierDeclaration": "supplier_declaration",
+    "OriginTypeUnconfirmed": "origin_type_unconfirmed",
+    "OriginValidityUnconfirmed": "origin_validity_unconfirmed",
+    "SourceExpired": "source_expired",
+    "SourceScopeConflict": "source_scope_conflict",
+    "SourceNotCurrent": "source_not_current",
+    "MetadataConflict": "metadata_conflict",
+    "HsBasisUnconfirmed": "hs_basis_unconfirmed",
+    "IsoDate": "yyyy-MM-dd"
+  },
   "Wire": {
     "Documents": "/api/documents",
     "Auth": "/api/auth",
@@ -515,6 +598,9 @@
     "Reviews": "/{id}/reviews",
     "ReviewAssertion": "/{id}/reviews/{assertionId}",
     "ReviewDecisions": "/{id}/reviews/{assertionId}/decisions",
+    "InventoryOffset": "offset",
+    "InventoryLimit": "limit",
+    "InventoryCursor": "cursor",
     "ReviewOffset": "offset",
     "ReviewAfterVersion": "afterVersion",
     "ReviewLimit": "limit",
@@ -748,6 +834,9 @@
     "Quantity": "quantity",
     "NetMass": "netMass",
     "SuggestedHs": "suggestedHs",
+    "DocumentDate": "documentDate",
+    "DocumentType": "documentType",
+    "ValidTo": "validTo",
     "Currency": "currency",
     "QuantityUnit": "quantityUnit",
     "MassUnit": "massUnit"
@@ -801,6 +890,15 @@
     "MassUnitLabel": "(?:net )?(?:mass|weight) unit|unité (?:de masse|de poids)",
     "AddressLabel": "(?:supplier|vendor|billing|shipping|return) address|address|adresse(?: du fournisseur| de facturation| de livraison)?|fournisseur adresse",
     "DescriptionLabel": "description|désignation",
+    "DocumentDateLabel": "document date|invoice date|issue date|date of issue|issued on|date issued|date (?:du document|de facturation|de (?:la )?facture|d['’]émission)|émis le",
+    "DocumentTypeLabel": "document type|type (?:de document|du document)",
+    "ValidToLabel": "valid (?:to|until|through)|expir(?:y date|ation date|es on)|date d['’]expiration|(?:valable|valide) jusqu['’]au|expire le",
+    "DocumentTypes": "bill_of_materials=bill of materials|nomenclature des matériaux|bill_of_materials;supplier_invoice=invoice|supplier invoice|facture|facture fournisseur|supplier_invoice;supplier_label=supplier label|product label|étiquette fournisseur|étiquette produit|supplier_label;origin_certificate=origin certificate|certificate of origin|certificat d'origine|certificat d’origine|origin_certificate;supplier_declaration=supplier declaration|déclaration du fournisseur|supplier_declaration",
+    "OcrTableNonRecord": "notes?|footer|remarks?|disclaimer|observations?|remarques?|examples?|exemples?",
+    "EnglishDateCulture": "en-US",
+    "FrenchDateCulture": "fr-FR",
+    "NamedDateFormats": "d MMM yyyy|d MMMM yyyy|MMM d, yyyy|MMMM d, yyyy",
+    "NumericDateFormats": "yyyy-MM-dd|yyyy/MM/dd|d/M/yyyy|M/d/yyyy",
     "NoValue": "unknown|unavailable|unreadable|unconfirmed|undetermined|not confirmed|not declared|not applicable|not available|not specified|unspecified|to be determined|tbd|n/?a|nil|null|none|inconnu(?:e)?|illisible|non (?:confirmé(?:e)?|déclaré(?:e)?|renseigné(?:e)?|précisé(?:e)?|disponible|applicable)|indéterminé(?:e)?|à déterminer|s\\s*/\\s*o|[-–—?]+",
     "UncertainPrefix": "\\A(?:not|unconfirmed|former(?:ly)?|previous(?:ly)?|maybe|possibly|potential(?:ly)?|e\\.g\\.|example|exemple|ancien(?:ne|nement)?|peut-être|possiblement|potentiel(?:le|lement)?|non confirm[ée]e?)(?:\\b|:)",
     "SupplierProse": "\\A(?:address|contact|from|for|to|location|office|website|adress[eé]|adresse|coordonn[ée]es|site web|situ[ée]e?)(?:\\b|:)",

@@ -5,7 +5,7 @@ import { workspaceFetch } from "./workspaceFetch";
 
 export type ReviewField = "productId" | "lineId" | "partId" | "lotId" | "supplier" | "supplierId" |
   "invoiceNumber" | "purchaseOrder" | "declaredOrigin" | "manufacturingOrigin" | "unitCost" |
-  "extendedCost" | "declaredValue" | "quantity" | "netMass" | "suggestedHs";
+  "extendedCost" | "declaredValue" | "quantity" | "netMass" | "suggestedHs" | "documentDate" | "documentType" | "validTo";
 export type ReviewAction = "accept" | "correct" | "reject" | "unresolved";
 
 export interface CandidateEvidence {
@@ -21,6 +21,7 @@ export interface ReviewSource {
   unit: string | null;
   status: "candidate" | "unresolved" | "conflict";
   evidence: CandidateEvidence[];
+  rowContext?: { page: number; fragmentOrdinal: number; headerLine: number; rowLine: number };
 }
 
 export interface DecisionRequest {
@@ -48,6 +49,7 @@ export interface ReviewSummary {
   source: ReviewSource;
   version: number;
   latestDecision: StoredDecision | null;
+  workbookRow?: { sheet: string; headerRow: number; firstColumn: number; row: number };
 }
 
 export interface ReviewPage {
@@ -55,6 +57,7 @@ export interface ReviewPage {
   projectionVersion: number;
   items: ReviewSummary[];
   nextOffset: number | null;
+  extensionOmitted?: boolean;
 }
 
 export interface ReviewDetail extends ReviewSummary {
@@ -91,18 +94,25 @@ export async function postReviewDecision(documentId: string, assertionId: string
   return (await response.json()) as StoredDecision;
 }
 
-/** Read all current assertion heads for one receipt, without emitting partial results. */
-export async function getReceiptReviews(documentId: string, signal: AbortSignal): Promise<ReviewSummary[]> {
+/** Read all current assertion heads for one receipt, preserving any projection limitation. */
+export async function getReceiptReviewSet(documentId: string, signal: AbortSignal) {
   const items: ReviewSummary[] = [];
   let offset = 0;
   let projectionVersion: number | undefined;
+  let extensionOmitted = false;
   for (;;) {
     const page = await getReviewPage(documentId, offset, signal);
     if (projectionVersion !== undefined && projectionVersion !== page.projectionVersion) throw new Error("review_projection_changed");
     projectionVersion = page.projectionVersion;
+    extensionOmitted ||= page.extensionOmitted === true;
     items.push(...page.items);
-    if (page.nextOffset === null) return items;
+    if (page.nextOffset === null) return { items, extensionOmitted };
     if (page.nextOffset <= offset || page.nextOffset > 5000) throw new Error("invalid_review_cursor");
     offset = page.nextOffset;
   }
+}
+
+/** Read all current assertion heads for one receipt, without emitting partial request results. */
+export async function getReceiptReviews(documentId: string, signal: AbortSignal): Promise<ReviewSummary[]> {
+  return (await getReceiptReviewSet(documentId, signal)).items;
 }

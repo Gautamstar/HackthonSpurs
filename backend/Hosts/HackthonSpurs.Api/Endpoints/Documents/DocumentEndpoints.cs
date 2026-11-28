@@ -9,6 +9,7 @@ internal static class DocumentEndpoints
     public static void Map(WebApplication app)
     {
         var documents = app.MapGroup(Wire.Documents);
+        documents.MapGet("", DocumentInventoryEndpoint.Handle).RequireAuthorization();
         documents.MapPost("", UploadEndpoint.Handle).RequireAuthorization(Wire.AdminRole);
         documents.MapGet(Wire.ById, DocumentReadEndpoints.Status);
         documents.MapGet(Wire.Result, DocumentReadEndpoints.Result);

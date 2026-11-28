@@ -1,0 +1,6 @@
+using HackthonSpurs.Application.Queries;
+
+namespace HackthonSpurs.Application.Commands;
+
+/// <summary>The operation, review justification, and exact receipt assertions for an association.</summary>
+public sealed record ProductLinkInput(Guid OperationId, string Reason, ProductSourceRef Source);

@@ -5,6 +5,7 @@ import uuid
 
 RECEIPT = "11111111-1111-4111-8111-111111111111"
 PDF = "22222222-2222-4222-8222-222222222222"
+INTERLEAVED = "99999999-9999-4999-8999-999999999999"
 ADMIN = "33333333-3333-4333-8333-333333333333"
 READER = "44444444-4444-4444-8444-444444444444"
 SHEET = "Fixture A & B #1"
@@ -133,6 +134,8 @@ class ReviewStub:
         if segments == ["api", "auth", "me"]:
             return route.fulfill(json={"id": ADMIN if role == "admin" else READER, "username": role,
                                        "displayName": "Synthetic " + role, "active": True, "role": role})
+        if segments == ["api", "documents"] and route.request.method == "GET":
+            return self.inventory(route, parse_qs(url.query))
         if len(segments) < 3 or segments[1] != "documents":
             return self.problem(route, 404, "document_not_found")
         receipt = segments[2]
@@ -171,3 +174,19 @@ class ReviewStub:
         return route.fulfill(json={**self.summary(receipt, assertion, sources[assertion]), "documentId": receipt,
                                    "projectionVersion": 1, "history": history[start:end],
                                    "nextAfterVersion": end if end < len(history) else None})
+
+    @staticmethod
+    def inventory(route, query):
+        """Insert a newer receipt after page one; offset would repeat a row but the cursor cannot."""
+        cursor = query.get("cursor", [None])[0]
+        offset = int(query.get("offset", ["0"])[0])
+        ordered = [INTERLEAVED, PDF, RECEIPT] if cursor or offset else [PDF, RECEIPT]
+        boundary = ordered.index(cursor) + 1 if cursor else offset
+        receipt = ordered[boundary]
+        media = "application/pdf" if receipt != RECEIPT else (
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        )
+        return route.fulfill(json={"items": [{"id": receipt, "mediaType": media, "state": "Completed",
+                                             "createdAt": "2026-01-01T00:00:00Z", "sendToOcr": receipt != RECEIPT}],
+                                   "nextOffset": boundary + 1 if not cursor and boundary < len(ordered) - 1 else None,
+                                   "nextCursor": receipt if boundary < len(ordered) - 1 else None})

@@ -8,4 +8,5 @@ await WorkspaceChecks.RunAsync();
 await MirrorChecks.RunAsync();
 await CandidateChecks.RunAsync();
 await ReviewChecks.RunAsync();
-Console.WriteLine("PASS: offline application commands, semantic search, leased job attempts, mirroring, evidence candidates and review decisions.");
+await ProductProofChecks.RunAsync();
+Console.WriteLine("PASS: offline application commands, semantic search, leased job attempts, mirroring, evidence candidates, review decisions and private product proof.");
