@@ -73,7 +73,7 @@ class WorkspaceCompatibilityBrowser(unittest.TestCase):
                                            displayName="Synthetic reviewer", role="admin", active=True))
         if path == "/api/search/stats":
             return route.fulfill(json=dict(embeddingsConfigured=True, model="fixture-model", totalDocuments=1,
-                                           indexedDocuments=1, totalChunks=2, visionOcrConfigured=False))
+                                           indexedDocuments=1, totalChunks=2))
         if path == "/api/search":
             return route.fulfill(json=dict(query=request.post_data_json["query"], model="fixture-model", results=[HIT]))
         if path == "/api/storage/objects":
@@ -122,6 +122,7 @@ class WorkspaceCompatibilityBrowser(unittest.TestCase):
         expect(page.locator(".topbar .search")).to_have_attribute("href", "#/search")
         page.locator("#document-file").set_input_files(dict(name="sample.csv", mimeType="text/csv", buffer=b"sample,value\n"))
         self.assertEqual(self.uploads, [])
+        expect(page.locator(".docs__metric").filter(has_text="Vision OCR")).to_contain_text("—")
 
         page.locator(".lang-toggle button").filter(has_text="ES").click()
         expect(page.locator(".user-card select")).to_have_value("es")

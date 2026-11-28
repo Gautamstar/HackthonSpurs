@@ -69,7 +69,7 @@ export function Documents({ documentId, locator, canUpload, rememberReceipt }: D
         <div className="docs__metric">
           <span className="docs__metric-label">{t("docs.visionOcr")}</span>
           <span className={`stamp ${stats?.visionOcrConfigured ? "docs__stamp--ok" : "docs__stamp--muted"}`}>
-            {stats ? (stats.visionOcrConfigured ? (stats.visionModel ?? t("docs.enabled")) : t("docs.off")) : "—"}
+            {typeof stats?.visionOcrConfigured === "boolean" ? (stats.visionOcrConfigured ? (stats.visionModel ?? t("docs.enabled")) : t("docs.off")) : "—"}
           </span>
         </div>
         <div className="docs__metric">
