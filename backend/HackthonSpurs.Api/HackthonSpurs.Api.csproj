@@ -6,6 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../HackthonSpurs.Documents/HackthonSpurs.Documents.csproj" />
+    <PackageReference Include="AWSSDK.S3" Version="3.7.415.5" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15" PrivateAssets="all" />
   </ItemGroup>
 </Project>

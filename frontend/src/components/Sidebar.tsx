@@ -1,3 +1,4 @@
+import { useLang, type MessageKey } from "../i18n";
 import type { NavItem, RouteId } from "./nav";
 import { navGroups, secondaryNav } from "./nav";
 import { UserCard, type CurrentUser } from "./UserCard";
@@ -24,10 +25,12 @@ function NavLinks({
   badges?: NavBadges;
   onNavigate: () => void;
 }) {
+  const { t } = useLang();
   return (
     <ul className="nav-list">
       {items.map(({ id, label, icon: Icon, badge: fixed }) => {
         const badge = badges?.[id] ?? fixed;
+        const translated = t(`nav.${id}` as MessageKey) || label;
         return (
         <li key={id}>
           <a
@@ -37,7 +40,7 @@ function NavLinks({
             onClick={onNavigate}
           >
             <Icon size={18} />
-            <span className="nav-link__label">{label}</span>
+            <span className="nav-link__label">{translated}</span>
             {badge ? (
               <span className="nav-link__badge">
                 {badge}
@@ -53,13 +56,14 @@ function NavLinks({
 }
 
 export function Sidebar({ active, badges, open, user, onNavigate }: SidebarProps) {
+  const { t } = useLang();
   return (
     <aside id="sidebar" className={`sidebar${open ? " sidebar--open" : ""}`} aria-label="Sections">
       <nav className="sidebar__nav" aria-label="Main">
         {navGroups.map((g) => (
           <div key={g.label} className="nav-group">
             <div className="nav-group__label" id={`nav-${g.label}`}>
-              {g.label}
+              {t(`nav.group.${g.label}` as MessageKey) || g.label}
             </div>
             <div aria-labelledby={`nav-${g.label}`} role="group">
               <NavLinks items={g.items} active={active} badges={badges} onNavigate={onNavigate} />

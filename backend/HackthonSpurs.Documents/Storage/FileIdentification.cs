@@ -9,6 +9,7 @@ public static class FileIdentification
 {
     private const string Pdf = "application/pdf";
     private const string Workbook = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+    private const string Docx = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
     private const string Csv = "text/csv";
     private const string Png = "image/png";
     private const string Jpeg = "image/jpeg";
@@ -23,7 +24,7 @@ public static class FileIdentification
         if (header[..length].StartsWith("%PDF-"u8))
             actual = length == 8 && char.IsAsciiDigit((char)header[5]) && header[6] == '.' && char.IsAsciiDigit((char)header[7]) ? Pdf : null;
         else if (header[..length].StartsWith("PK\x03\x04"u8))
-            actual = IsWorkbook(stream) ? Workbook : null;
+            actual = IdentifyOpenXml(stream);
         else if (length >= 8 && header[..8].SequenceEqual("\x89PNG\r\n\x1a\n"u8))
             actual = Png;
         else if (length >= 3 && header[0] == 0xFF && header[1] == 0xD8 && header[2] == 0xFF)
@@ -33,14 +34,14 @@ public static class FileIdentification
         return declared == "application/octet-stream" || declared == actual ? actual : null;
     }
 
-    private static bool IsWorkbook(Stream stream)
+    private static string? IdentifyOpenXml(Stream stream)
     {
         try
         {
             using var zip = new ZipArchive(stream, ZipArchiveMode.Read, leaveOpen: true);
-            if (zip.Entries.Count > 4096) return false;
+            if (zip.Entries.Count > 4096) return null;
             var types = zip.GetEntry("[Content_Types].xml");
-            if (types is null || types.Length > 262144 || zip.GetEntry("xl/workbook.xml") is null) return false;
+            if (types is null || types.Length > 262144) return null;
             using var entry = types.Open();
             using var reader = XmlReader.Create(entry, new XmlReaderSettings
             {
@@ -50,11 +51,18 @@ public static class FileIdentification
             });
             XNamespace ns = "http://schemas.openxmlformats.org/package/2006/content-types";
             var root = XDocument.Load(reader).Root;
-            return root?.Name == ns + "Types" && root.Elements(ns + "Override").Any(e =>
+            if (root?.Name != ns + "Types") return null;
+            if (zip.GetEntry("xl/workbook.xml") is not null && root.Elements(ns + "Override").Any(e =>
                 (string?)e.Attribute("PartName") == "/xl/workbook.xml" &&
-                (string?)e.Attribute("ContentType") == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml");
+                (string?)e.Attribute("ContentType") == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"))
+                return Workbook;
+            if (zip.GetEntry("word/document.xml") is not null && root.Elements(ns + "Override").Any(e =>
+                (string?)e.Attribute("PartName") == "/word/document.xml" &&
+                (string?)e.Attribute("ContentType") == "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"))
+                return Docx;
+            return null;
         }
-        catch (Exception ex) when (ex is InvalidDataException or XmlException) { return false; }
+        catch (Exception ex) when (ex is InvalidDataException or XmlException) { return null; }
     }
 
     // Validate CSV syntax without retaining rows or evaluating cell contents.

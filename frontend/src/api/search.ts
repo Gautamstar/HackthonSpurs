@@ -1,6 +1,7 @@
 import { ApiError } from "./errors";
 import type {
   DocumentDetailView,
+  HsCodeSuggestionResponse,
   IndexDocumentResponse,
   Problem,
   Receipt,
@@ -82,4 +83,25 @@ export async function reindexDocument(id: string, sourceName?: string | null): P
   });
   if (!res.ok) throw new ApiError(await readProblem(res));
   return (await res.json()) as IndexDocumentResponse;
+}
+
+export async function suggestHsCodes(
+  productId: string,
+  productName?: string,
+  query?: string,
+  language?: "en" | "fr",
+): Promise<HsCodeSuggestionResponse> {
+  const res = await fetch("/api/hs-codes/suggest", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({
+      productId,
+      productName: productName || undefined,
+      query: query || undefined,
+      language: language || undefined,
+      topK: 8,
+    }),
+  });
+  if (!res.ok) throw new ApiError(await readProblem(res));
+  return (await res.json()) as HsCodeSuggestionResponse;
 }

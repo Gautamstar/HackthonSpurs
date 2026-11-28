@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { PassportView } from "../components/PassportView";
+import { useConfirmedHsCodes } from "../data/hsStore";
 import type { Passport } from "../data/types";
 
 interface PublicPassportProps {
@@ -11,6 +12,8 @@ interface PublicPassportProps {
 
 /** The buyer-facing page behind the QR code. Shows only the fields encoded in the link. */
 export function PublicPassport({ passport, productId, share, lots }: PublicPassportProps) {
+  const { items: hsCodes } = useConfirmedHsCodes();
+
   useEffect(() => {
     document.title = `${productId} product passport`;
   }, [productId]);
@@ -22,7 +25,7 @@ export function PublicPassport({ passport, productId, share, lots }: PublicPassp
   return (
     <div style={{ minHeight: "100%", background: "var(--bg)" }}>
       <div style={{ maxWidth: 560, margin: "0 auto", minHeight: "100%" }}>
-        <PassportView passport={passport} shared={shared} showLots={lots} />
+        <PassportView passport={passport} shared={shared} showLots={lots} hsCodes={hsCodes} />
       </div>
     </div>
   );

@@ -30,6 +30,7 @@ public static class DocumentTextExtractor
             "application/pdf" => await ExtractPdfAsync(path, visionOcr, ct),
             "text/csv" => ExtractCsv(path),
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" => ExtractXlsx(path),
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document" => ExtractDocx(path),
             "image/png" or "image/jpeg" => await ExtractImageAsync(path, mediaType, visionOcr, ct),
             _ => []
         };
@@ -287,6 +288,27 @@ public static class DocumentTextExtractor
             }
         }
 
+        return chunks;
+    }
+
+    private static List<ExtractedChunk> ExtractDocx(string path)
+    {
+        var chunks = new List<ExtractedChunk>();
+        using var zip = ZipFile.OpenRead(path);
+        var entry = zip.GetEntry("word/document.xml");
+        if (entry is null) return chunks;
+
+        using var stream = entry.Open();
+        var doc = XDocument.Load(stream);
+        XNamespace w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+        var paragraphs = doc.Descendants(w + "p")
+            .Select(p => CollapseHorizontalWhitespace(string.Concat(p.Descendants(w + "t").Select(t => t.Value))))
+            .Where(t => !string.IsNullOrWhiteSpace(t))
+            .ToList();
+
+        if (paragraphs.Count == 0) return chunks;
+        var fullText = NormalizeText(string.Join("\n", paragraphs));
+        AddSplitChunks(chunks, "document", fullText);
         return chunks;
     }
 

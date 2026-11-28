@@ -3,8 +3,10 @@ import { ApiError } from "../api/errors";
 import { getSearchStats, uploadAndIndexDocument } from "../api/search";
 import { ACCEPT_ATTRIBUTE, type SearchStats } from "../api/types";
 import { FileIcon } from "../components/icons";
+import { useLang } from "../i18n";
 import { DocumentInspector } from "./DocumentInspector";
 import { SemanticSearchPanel } from "./SemanticSearchPanel";
+import { StorageBucketPanel } from "./StorageBucketPanel";
 import "../styles/ui.css";
 import "./Documents.css";
 
@@ -15,6 +17,7 @@ function formatBytes(bytes: number): string {
 }
 
 export function Documents({ documentId }: { documentId: string }) {
+  const { t } = useLang();
   const [stats, setStats] = useState<SearchStats | null>(null);
   const [statsError, setStatsError] = useState<string | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -22,6 +25,7 @@ export function Documents({ documentId }: { documentId: string }) {
   const [uploading, setUploading] = useState(false);
   const [uploadNotice, setUploadNotice] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [bucketRefresh, setBucketRefresh] = useState(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const inspectorRef = useRef<HTMLDivElement>(null);
 
@@ -73,6 +77,7 @@ export function Documents({ documentId }: { documentId: string }) {
       setSelectedFile(null);
       if (fileInputRef.current) fileInputRef.current.value = "";
       window.location.hash = "/documents/" + encodeURIComponent(receipt.id);
+      setBucketRefresh((n) => n + 1);
       await loadStats();
     } catch (err) {
       setUploadError(err instanceof ApiError ? err.problem.title : "Upload or indexing failed.");
@@ -87,37 +92,33 @@ export function Documents({ documentId }: { documentId: string }) {
     <div className="docs">
       <header className="docs__hero">
         <div>
-          <h1>Documents</h1>
-          <p className="docs__subtitle">
-            Upload evidence files, inspect receipts, and search indexed chunks with SPUR embeddings &amp; Vision OCR.
-          </p>
+          <h1>{t("docs.title")}</h1>
+          <p className="docs__subtitle">{t("docs.subtitle")}</p>
         </div>
-        <button type="button" className="btn btn--sm" onClick={() => void loadStats()}>
-          Refresh status
-        </button>
+        <button type="button" className="btn btn--sm" onClick={() => void loadStats()}>{t("docs.refresh")}</button>
       </header>
 
       <section className="docs__metrics" aria-label="Indexing status">
         <div className="docs__metric">
-          <span className="docs__metric-label">Embeddings</span>
+          <span className="docs__metric-label">{t("docs.embeddings")}</span>
           <span className={`stamp ${stats?.embeddingsConfigured ? "docs__stamp--ok" : "docs__stamp--warn"}`}>
             {stats ? (stats.embeddingsConfigured ? stats.model : "SPUR_API_KEY unset") : statsError ? "Offline" : "Connecting…"}
           </span>
         </div>
         <div className="docs__metric">
-          <span className="docs__metric-label">Vision OCR</span>
+          <span className="docs__metric-label">{t("docs.visionOcr")}</span>
           <span className={`stamp ${stats?.visionOcrConfigured ? "docs__stamp--ok" : "docs__stamp--muted"}`}>
             {stats ? (stats.visionOcrConfigured ? (stats.visionModel ?? "Enabled") : "Off") : "—"}
           </span>
         </div>
         <div className="docs__metric">
-          <span className="docs__metric-label">Indexed docs</span>
+          <span className="docs__metric-label">{t("docs.indexedDocs")}</span>
           <span className="docs__metric-value">
             {stats ? `${stats.indexedDocuments} / ${stats.totalDocuments}` : "—"}
           </span>
         </div>
         <div className="docs__metric">
-          <span className="docs__metric-label">Vector chunks</span>
+          <span className="docs__metric-label">{t("docs.vectorChunks")}</span>
           <span className="docs__metric-value">{stats ? stats.totalChunks.toLocaleString() : "—"}</span>
         </div>
       </section>
@@ -127,10 +128,10 @@ export function Documents({ documentId }: { documentId: string }) {
       <div className="docs__workspace">
         <SemanticSearchPanel onSelectDocument={openDocument} />
 
-        <section className="panel" aria-label="Upload and index document">
+        <section className="panel" aria-label={t("docs.uploadTitle")}>
           <div className="panel__head">
-            <h2>Upload &amp; Index</h2>
-            <span className="muted small">Up to 20 MiB</span>
+            <h2>{t("docs.uploadTitle")}</h2>
+            <span className="muted small">{t("docs.uploadLimit")}</span>
           </div>
 
           <form onSubmit={(e) => void onUploadSubmit(e)}>
@@ -142,8 +143,8 @@ export function Documents({ documentId }: { documentId: string }) {
               onDrop={onDrop}
             >
               <FileIcon size={24} className="docs__dropzone-icon" />
-              <span className="docs__dropzone-title">Drop a file here or click to browse</span>
-              <span className="docs__dropzone-hint">PDF, XLSX, CSV, PNG, or JPEG</span>
+              <span className="docs__dropzone-title">{t("docs.dropTitle")}</span>
+              <span className="docs__dropzone-hint">{t("docs.dropHint")}</span>
               <input
                 ref={fileInputRef}
                 id="document-file"
@@ -164,10 +165,10 @@ export function Documents({ documentId }: { documentId: string }) {
 
             <div className="docs__upload-actions">
               <button type="submit" className="btn btn--primary" disabled={!selectedFile || uploading}>
-                {uploading ? "Uploading & indexing…" : "Upload & index"}
+                {uploading ? t("docs.uploading") : t("docs.uploadBtn")}
               </button>
               {selectedFile && !uploading && (
-                <button type="button" className="btn btn--sm" onClick={() => pickFile(null)}>Clear</button>
+                <button type="button" className="btn btn--sm" onClick={() => pickFile(null)}>{t("docs.clear")}</button>
               )}
             </div>
 
@@ -191,6 +192,8 @@ export function Documents({ documentId }: { documentId: string }) {
           )}
         </div>
       )}
+
+      <StorageBucketPanel refreshKey={bucketRefresh} />
     </div>
   );
 }

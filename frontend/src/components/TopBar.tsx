@@ -1,5 +1,7 @@
 import { useEffect, useRef } from "react";
+import { useLang } from "../i18n";
 import { BellIcon, LockIcon, LogoIcon, MenuIcon, SearchIcon } from "./icons";
+import { LangToggle } from "./LangToggle";
 import { ThemeToggle } from "./ThemeToggle";
 
 interface TopBarProps {
@@ -9,6 +11,7 @@ interface TopBarProps {
 
 export function TopBar({ onToggleSidebar, sidebarOpen }: TopBarProps) {
   const searchRef = useRef<HTMLInputElement>(null);
+  const { t } = useLang();
 
   // "/" jumps to search from anywhere, unless the person is already typing in a field.
   useEffect(() => {
@@ -50,7 +53,7 @@ export function TopBar({ onToggleSidebar, sidebarOpen }: TopBarProps) {
           ref={searchRef}
           id="global-search"
           type="search"
-          placeholder="Search parts, suppliers, heats, documents"
+          placeholder={t("topbar.searchPlaceholder")}
           aria-keyshortcuts="/"
         />
         <kbd className="search__key" aria-hidden="true">
@@ -61,8 +64,9 @@ export function TopBar({ onToggleSidebar, sidebarOpen }: TopBarProps) {
       <div className="topbar__right">
         <span className="vault-status" title="Files stay in storage the company controls">
           <LockIcon size={14} />
-          <span className="vault-status__text">Local vault</span>
+          <span className="vault-status__text">{t("topbar.localVault")}</span>
         </span>
+        <LangToggle />
         <ThemeToggle />
         <button type="button" className="icon-btn" aria-label="Notifications">
           <BellIcon />

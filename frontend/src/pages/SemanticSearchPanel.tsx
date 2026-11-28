@@ -3,16 +3,26 @@ import { ApiError } from "../api/errors";
 import { semanticSearch } from "../api/search";
 import type { SemanticSearchHit } from "../api/types";
 import { FileIcon, SearchIcon } from "../components/icons";
+import { useLang } from "../i18n";
 import { SearchExcerpt } from "./SearchExcerpt";
 
-const SAMPLE_QUERIES = [
-  "CUSMA country of origin certificate",
-  "material grade and heat number",
-  "supplier invoice and tariff surcharge",
-  "ISO 9001 calibration record",
-];
+const SAMPLE_QUERIES = {
+  en: [
+    "CUSMA country of origin certificate",
+    "material grade and heat number",
+    "supplier invoice and tariff surcharge",
+    "ISO 9001 calibration record",
+  ],
+  fr: [
+    "certificat d'origine ACEUM",
+    "nuance d'alliage et numéro de coulée",
+    "facture fournisseur et surtaxe tarifaire",
+    "registre d'étalonnage ISO 9001",
+  ],
+};
 
 export function SemanticSearchPanel({ onSelectDocument }: { onSelectDocument: (id: string) => void }) {
+  const { lang, t } = useLang();
   const [query, setQuery] = useState("");
   const [topK, setTopK] = useState(8);
   const [searching, setSearching] = useState(false);
@@ -45,9 +55,9 @@ export function SemanticSearchPanel({ onSelectDocument }: { onSelectDocument: (i
   }
 
   return (
-    <section className="panel" aria-label="Semantic search">
+    <section className="panel" aria-label={t("search.title")}>
       <div className="panel__head">
-        <h2>Semantic Search</h2>
+        <h2>{t("search.title")}</h2>
         {activeModel && <span className="muted small mono">{activeModel}</span>}
       </div>
 
@@ -59,8 +69,8 @@ export function SemanticSearchPanel({ onSelectDocument }: { onSelectDocument: (i
             className="docs__search-input"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search evidence in English or French (e.g. 'steel heat 6061-T6 origin')…"
-            aria-label="Semantic search query"
+            placeholder={t("search.placeholder")}
+            aria-label={t("search.title")}
           />
         </div>
         <select
@@ -74,13 +84,13 @@ export function SemanticSearchPanel({ onSelectDocument }: { onSelectDocument: (i
           <option value={15}>Top 15</option>
         </select>
         <button type="submit" className="btn btn--primary" disabled={searching || !query.trim()}>
-          {searching ? "Searching…" : "Search"}
+          {searching ? t("search.searching") : t("search.btn")}
         </button>
       </form>
 
       <div className="docs__samples">
-        <span className="muted small">Try:</span>
-        {SAMPLE_QUERIES.map((sample) => (
+        <span className="muted small">{t("search.try")}</span>
+        {SAMPLE_QUERIES[lang].map((sample) => (
           <button
             key={sample}
             type="button"
@@ -99,13 +109,9 @@ export function SemanticSearchPanel({ onSelectDocument }: { onSelectDocument: (i
 
       <div className="docs__results">
         {hits === null ? (
-          <p className="docs__empty">
-            Search across all indexed PDFs, spreadsheets, CSVs, and scanned photos by meaning.
-          </p>
+          <p className="docs__empty">{t("search.empty")}</p>
         ) : hits.length === 0 ? (
-          <p className="docs__empty">
-            No indexed chunks matched yet. Upload and index a document on the right to populate the vector store.
-          </p>
+          <p className="docs__empty">{t("search.noHits")}</p>
         ) : (
           <>
             <div className="docs__results-meta">
@@ -136,7 +142,7 @@ export function SemanticSearchPanel({ onSelectDocument }: { onSelectDocument: (i
                         />
                       </span>
                       <span className={`chip docs__chip--score docs__chip--${tier}`}>
-                        {pct}% match
+                        {pct}{t("search.match")}
                       </span>
                     </div>
                   </div>
@@ -148,7 +154,7 @@ export function SemanticSearchPanel({ onSelectDocument }: { onSelectDocument: (i
                       className="docs__link-btn"
                       onClick={() => onSelectDocument(hit.documentId)}
                     >
-                      View document →
+                      {t("search.viewDoc")}
                     </button>
                   </div>
                 </article>

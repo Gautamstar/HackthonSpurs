@@ -8,6 +8,7 @@ internal static class SearchEndpoints
     public sealed record IndexRequest(string? SourceName, List<ChunkInput>? Chunks);
     public sealed record ChunkInput(string? Locator, string Text);
     public sealed record SearchRequest(string Query, int? TopK, Guid? DocumentId);
+    public sealed record HsSuggestRequest(string ProductId, string? ProductName, string? Query, int? TopK, string? Language);
 
     public static async Task<IResult> Index(
         string id,
@@ -94,6 +95,41 @@ internal static class SearchEndpoints
 
         var detail = await search.GetDocumentDetailAsync(documentId, ct);
         return detail is null ? ApiProblems.NotFound() : Results.Ok(detail);
+    }
+
+    public static async Task<IResult> SuggestHsCodes(
+        HttpRequest httpRequest,
+        DocumentSearchService search,
+        SpurHsCodeClient hsClient,
+        CancellationToken ct)
+    {
+        HsSuggestRequest? body;
+        try
+        {
+            body = await httpRequest.ReadFromJsonAsync<HsSuggestRequest>(ct);
+        }
+        catch (JsonException)
+        {
+            return Problem(400, "invalid_request", "Invalid JSON payload.");
+        }
+
+        if (body is null || string.IsNullOrWhiteSpace(body.ProductId))
+            return Problem(400, "invalid_request", "A non-empty productId is required.");
+
+        var searchQuery = string.IsNullOrWhiteSpace(body.Query)
+            ? $"{body.ProductId} {body.ProductName} HS code tariff material grade BOM origin"
+            : body.Query;
+
+        try
+        {
+            var hits = await search.SearchAsync(searchQuery, body.TopK ?? 8, null, ct);
+            var suggestion = await hsClient.SuggestAsync(body.ProductId.Trim(), body.ProductName?.Trim(), hits, body.Language, ct);
+            return Results.Ok(suggestion);
+        }
+        catch (SpurEmbeddingException ex)
+        {
+            return Problem(ex.StatusCode, ex.Code, ex.Message);
+        }
     }
 
     private static IResult Problem(int status, string code, string title) =>

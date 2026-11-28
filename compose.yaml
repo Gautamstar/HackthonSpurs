@@ -1,10 +1,11 @@
 services:
   postgres:
+    profiles: [local-db]
     image: pgvector/pgvector:pg18
     environment:
       POSTGRES_DB: documents
       POSTGRES_USER: documents
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a local database password}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-localdev}
     volumes:
       - database:/var/lib/postgresql
     healthcheck:
@@ -17,8 +18,10 @@ services:
       context: .
       dockerfile: backend/HackthonSpurs.Api/Dockerfile
     environment:
-      ConnectionStrings__Documents: "Host=postgres;Database=documents;Username=documents;Timeout=5;Command Timeout=10"
-      PGPASSWORD: ${POSTGRES_PASSWORD:?Set a local database password}
+      ConnectionStrings__Documents: ${DATABASE_URL_POOLED:-${DATABASE_URL:?Set DATABASE_URL in .env}}
+      ConnectionStrings__Migrations: ${DATABASE_URL:?Set DATABASE_URL in .env}
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in .env}
+      DATABASE_URL_POOLED: ${DATABASE_URL_POOLED:-}
       Storage__Root: /data/originals
       Storage__MaxFileBytes: ${UPLOAD_MAX_BYTES:-20971520}
       Spur__BaseUrl: ${SPUR_BASE_URL:-https://ai.spuric.com/v1}
@@ -27,21 +30,25 @@ services:
       Spur__VisionBaseUrl: ${SPUR_VISION_BASE_URL:-${SPUR_BASE_URL:-https://ai.spuric.com/v1}}
       Spur__VisionApiKey: ${SPUR_VISION_API_KEY:-}
       Spur__VisionModel: ${SPUR_VISION_MODEL:-}
+      Spur__ChatBaseUrl: ${SPUR_CHAT_BASE_URL:-${SPUR_VISION_BASE_URL:-${SPUR_BASE_URL:-https://ai.spuric.com/v1}}}
+      Spur__ChatApiKey: ${SPUR_CHAT_API_KEY:-${SPUR_VISION_API_KEY:-${SPUR_API_KEY:-}}}
+      Spur__ChatModel: ${SPUR_CHAT_MODEL:-${SPUR_VISION_MODEL:-}}
+      AWS_ENDPOINT_URL_S3: ${AWS_ENDPOINT_URL_S3:-}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      AWS_REGION: ${AWS_REGION:-us-east-2}
+      S3_BUCKET: ${S3_BUCKET:-originals}
     ports:
       - "127.0.0.1:${API_PORT:-5080}:8080"
     volumes:
       - originals:/data/originals
-    depends_on:
-      postgres:
-        condition: service_healthy
   worker:
     profiles: [synthetic]
     build:
       context: .
       dockerfile: backend/HackthonSpurs.Worker/Dockerfile
     environment:
-      ConnectionStrings__Documents: "Host=postgres;Database=documents;Username=documents;Timeout=5;Command Timeout=10"
-      PGPASSWORD: ${POSTGRES_PASSWORD:?Set a local database password}
+      ConnectionStrings__Documents: ${DATABASE_URL:?Set DATABASE_URL in .env}
       Storage__Root: /data/originals
       Reader__Endpoint: http://fixture-reader:8080/internal/read
     volumes:

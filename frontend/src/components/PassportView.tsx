@@ -1,27 +1,24 @@
-import type { Passport, PassportField } from "../data/types";
+import type { ConfirmedHsCode } from "../data/hsStore";
+import type { Passport } from "../data/types";
+import { useLang, type MessageKey } from "../i18n";
 import { LogoIcon } from "./icons";
 import "./PassportView.css";
-
-const STATUS_TEXT: Record<PassportField["status"], string> = {
-  verified: "Verified by manufacturer",
-  pending: "Awaiting review",
-  missing: "Not available",
-  flagged: "Under correction",
-};
 
 interface PassportViewProps {
   passport: Passport;
   /** Labels of fields the manufacturer chose to share. Undefined shows every field. */
   shared?: ReadonlySet<string>;
   showLots?: boolean;
+  hsCodes?: ConfirmedHsCode[];
 }
 
 /** What a buyer sees behind the QR code. Unknown values are shown as unknown, never as zero. */
-export function PassportView({ passport, shared, showLots = true }: PassportViewProps) {
+export function PassportView({ passport, shared, showLots = true, hsCodes = [] }: PassportViewProps) {
+  const { lang, t } = useLang();
   const fields = passport.fields.filter((f) => !shared || shared.has(f.label));
 
   return (
-    <article className="pp" lang="en">
+    <article className="pp" lang={lang}>
       <header className="pp__head">
         <div className="pp__brand">
           <LogoIcon size={16} />
@@ -29,14 +26,39 @@ export function PassportView({ passport, shared, showLots = true }: PassportView
         </div>
         <h1 className="pp__name">{passport.name}</h1>
         <div className="pp__id">
-          Digital Product Passport for <span className="mono">{passport.productId}</span>
+          {t("pp.dppFor")} <span className="mono">{passport.productId}</span>
         </div>
       </header>
 
+      {hsCodes.length > 0 && (
+        <section className="pp__section" aria-labelledby="pp-hs">
+          <h2 id="pp-hs">{t("pp.hsHeading")}</h2>
+          <dl className="pp__fields">
+            {hsCodes.map((h) => (
+              <div key={h.key} className="pp__field">
+                <dt>HS Code ({h.productId})</dt>
+                <dd>
+                  <span className="pp__value mono">{h.code}</span>
+                  <span className="small">{h.description}</span>
+                  <span className="stamp pp__status pp__status--verified">
+                    {t("hs.verified")} · {h.relation}
+                  </span>
+                  {h.documentId && h.sourceName ? (
+                    <a className="pp__source" href={`#/documents/${encodeURIComponent(h.documentId)}`}>
+                      Source: {h.sourceName}{h.locator ? `, ${h.locator}` : ""} →
+                    </a>
+                  ) : null}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
+
       <section className="pp__section" aria-labelledby="pp-fields">
-        <h2 id="pp-fields">Product data</h2>
+        <h2 id="pp-fields">{t("pp.productData")}</h2>
         {fields.length === 0 ? (
-          <p className="pp__empty">The manufacturer has not shared any fields yet.</p>
+          <p className="pp__empty">{t("pp.noFields")}</p>
         ) : (
           <dl className="pp__fields">
             {fields.map((f) => (
@@ -46,7 +68,9 @@ export function PassportView({ passport, shared, showLots = true }: PassportView
                   <span className={f.status === "missing" ? "pp__value pp__value--missing" : "pp__value"}>
                     {f.value}
                   </span>
-                  <span className={`stamp pp__status pp__status--${f.status}`}>{STATUS_TEXT[f.status]}</span>
+                  <span className={`stamp pp__status pp__status--${f.status}`}>
+                    {t(`pp.status.${f.status}` as MessageKey)}
+                  </span>
                   {f.source ? (
                     <span className="pp__source">
                       Source: {f.source.file}, {f.source.where}
@@ -61,19 +85,15 @@ export function PassportView({ passport, shared, showLots = true }: PassportView
 
       {showLots ? (
         <section className="pp__section" aria-labelledby="pp-lots">
-          <h2 id="pp-lots">Aluminium lots</h2>
+          <h2 id="pp-lots">{t("pp.lots")}</h2>
           <p className="pp__note">{passport.allocationNote}</p>
           <table className="pp__lots">
             <thead>
               <tr>
-                <th scope="col">Lot</th>
-                <th scope="col" className="num">
-                  Recycled
-                </th>
-                <th scope="col" className="num">
-                  kg CO₂e/kg
-                </th>
-                <th scope="col">Cast in</th>
+                <th scope="col">{t("pp.lot")}</th>
+                <th scope="col" className="num">{t("pp.recycled")}</th>
+                <th scope="col" className="num">kg CO₂e/kg</th>
+                <th scope="col">{t("pp.castIn")}</th>
               </tr>
             </thead>
             <tbody>
@@ -87,12 +107,12 @@ export function PassportView({ passport, shared, showLots = true }: PassportView
                     </span>
                   </th>
                   <td className="num">
-                    {l.recycledPct === undefined ? <span className="pp__unknown">Not reported</span> : `${l.recycledPct}%`}
+                    {l.recycledPct === undefined ? <span className="pp__unknown">{t("pp.notReported")}</span> : `${l.recycledPct}%`}
                   </td>
                   <td className="num">
-                    {l.co2PerKg === undefined ? <span className="pp__unknown">Not reported</span> : l.co2PerKg.toFixed(1)}
+                    {l.co2PerKg === undefined ? <span className="pp__unknown">{t("pp.notReported")}</span> : l.co2PerKg.toFixed(1)}
                   </td>
-                  <td>{l.castingCountry ?? <span className="pp__unknown">Not reported</span>}</td>
+                  <td>{l.castingCountry ?? <span className="pp__unknown">{t("pp.notReported")}</span>}</td>
                 </tr>
               ))}
             </tbody>
@@ -100,9 +120,7 @@ export function PassportView({ passport, shared, showLots = true }: PassportView
         </section>
       ) : null}
 
-      <footer className="pp__foot">
-        Data is held by the manufacturer and shared field by field. Every value names the document it came from.
-      </footer>
+      <footer className="pp__foot">{t("pp.footer")}</footer>
     </article>
   );
 }

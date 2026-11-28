@@ -1,7 +1,10 @@
 import { useMemo, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
-import type { Passport, PassportField } from "../data/types";
+import { HsCodeSuggester } from "../components/HsCodeSuggester";
 import { PassportView } from "../components/PassportView";
+import { useConfirmedHsCodes } from "../data/hsStore";
+import type { Passport, PassportField } from "../data/types";
+import { useLang, type Lang } from "../i18n";
 import "./Passports.css";
 
 /** Only values a person has approved (or honest "not available" gaps) can leave the vault. */
@@ -20,17 +23,19 @@ const STATUS_TEXT: Record<PassportField["status"], string> = {
 };
 
 /** Builds the public link. Shared fields are encoded by index so the QR changes as you toggle. */
-export function publicPassportUrl(productId: string, sharedIdx: number[], lots: boolean) {
-  const q = new URLSearchParams({ share: sharedIdx.join(","), lots: lots ? "1" : "0" });
+export function publicPassportUrl(productId: string, sharedIdx: number[], lots: boolean, lang: Lang = "en") {
+  const q = new URLSearchParams({ share: sharedIdx.join(","), lots: lots ? "1" : "0", lang });
   return `${window.location.origin}${window.location.pathname}#/p/${encodeURIComponent(productId)}?${q}`;
 }
 
 export function Passports({ passport }: { passport: Passport }) {
+  const { lang, t } = useLang();
   const [shared, setShared] = useState<Set<string>>(
     () => new Set(passport.fields.filter((f) => shareable(f)).map((f) => f.label)),
   );
   const [showLots, setShowLots] = useState(true);
   const [copied, setCopied] = useState(false);
+  const hs = useConfirmedHsCodes();
 
   const counts = useMemo(() => {
     const by = (s: PassportField["status"]) => passport.fields.filter((f) => f.status === s).length;
@@ -38,7 +43,7 @@ export function Passports({ passport }: { passport: Passport }) {
   }, [passport]);
 
   const sharedIdx = passport.fields.flatMap((f, i) => (shared.has(f.label) ? [i] : []));
-  const url = publicPassportUrl(passport.productId, sharedIdx, showLots);
+  const url = publicPassportUrl(passport.productId, sharedIdx, showLots, lang);
 
   const toggle = (label: string) =>
     setShared((prev) => {
@@ -61,7 +66,7 @@ export function Passports({ passport }: { passport: Passport }) {
   return (
     <div className="ps">
       <div className="ps__head">
-        <p className="ps__kind">Passport</p>
+        <p className="ps__kind">{t("pp.kind")}</p>
         <h1>
           <span className="ps__id">{passport.productId}</span> {passport.name}
         </h1>
@@ -81,9 +86,16 @@ export function Passports({ passport }: { passport: Passport }) {
 
       <div className="ps__grid">
         <div className="ps__controls">
+          <HsCodeSuggester
+            defaultProductId={passport.productId}
+            defaultProductName={passport.name}
+            confirmedItems={hs.items}
+            onConfirm={hs.confirm}
+            onRemove={hs.remove}
+          />
           <section className="panel panel--flush ps__section" aria-labelledby="share-title">
             <div className="ps__section-head">
-              <h2 id="share-title">Fields to share</h2>
+              <h2 id="share-title">{t("pp.fieldsToShare")}</h2>
               <span className="muted small">
                 {shared.size} of {passport.fields.length} shared. Only fields you switch on are shared.
               </span>
@@ -149,18 +161,18 @@ export function Passports({ passport }: { passport: Passport }) {
               <QRCodeSVG value={url} size={148} marginSize={2} title={`QR code for the ${passport.productId} passport`} />
             </div>
             <div className="qr-card__text">
-              <h2 id="qr-title">Buyer link</h2>
+              <h2 id="qr-title">{t("pp.buyerLink")}</h2>
 
               <div className="qr-card__actions">
                 <button type="button" className="btn btn--sm" onClick={copy}>
-                  {copied ? "Copied" : "Copy link"}
+                  {copied ? t("pp.copied") : t("pp.copyLink")}
                 </button>
                 <a className="btn btn--sm btn--primary qr-card__open" href={url} target="_blank" rel="noreferrer">
-                  Open as buyer
+                  {t("pp.openBuyer")}
                 </a>
               </div>
               <span className="visually-hidden" aria-live="polite">
-                {copied ? "Link copied" : ""}
+                {copied ? t("pp.copied") : ""}
               </span>
             </div>
           </section>
@@ -168,10 +180,10 @@ export function Passports({ passport }: { passport: Passport }) {
 
         <section className="panel panel--flush ps__preview" aria-labelledby="preview-label">
           <h2 className="ps__preview-label" id="preview-label">
-            Buyer preview
+            {t("pp.buyerPreview")}
           </h2>
           <div className="ps__preview-body">
-            <PassportView passport={passport} shared={shared} showLots={showLots} />
+            <PassportView passport={passport} shared={shared} showLots={showLots} hsCodes={hs.items} />
           </div>
         </section>
       </div>

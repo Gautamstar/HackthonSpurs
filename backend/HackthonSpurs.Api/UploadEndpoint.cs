@@ -14,6 +14,7 @@ internal static class UploadEndpoint
         Ingestion ingestion,
         EmbeddingWorkQueue embeddingQueue,
         SpurEmbeddingSettings spurSettings,
+        S3ObjectStorage s3Storage,
         CancellationToken ct)
     {
         if (!Guid.TryParseExact(request.Headers["Idempotency-Key"], "D", out var key)) return ApiProblems.Invalid();
@@ -38,8 +39,12 @@ internal static class UploadEndpoint
             file = await store.StageAsync(part.Body, ct);
             if (file.Length == 0 || await ReadPartAsync(reader, ct) is not null) return ApiProblems.Invalid();
             var receipt = await ingestion.AcceptAsync(key, file, declared, ct);
-            if (receipt.Outcome == Admission.Accepted && spurSettings.IsConfigured)
-                embeddingQueue.Enqueue(receipt.Id, displayName);
+            if (receipt.Outcome == Admission.Accepted)
+            {
+                await s3Storage.TryUploadOriginalAsync(receipt.Id, declared, ct);
+                if (spurSettings.IsConfigured)
+                    embeddingQueue.Enqueue(receipt.Id, displayName);
+            }
             return receipt.Outcome switch
             {
                 Admission.Accepted => Results.Accepted($"/api/documents/{receipt.Id:D}", new { id = receipt.Id }),
