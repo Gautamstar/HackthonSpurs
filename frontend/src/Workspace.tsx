@@ -1,6 +1,7 @@
 import { t as msg } from "./i18n/messages";
 import { useEffect } from "react";
 import type { WorkspaceUser } from "./api/auth";
+import { apiMode } from "./api/client";
 import { AppShell } from "./components/AppShell";
 import { allNav } from "./components/nav";
 import { PassportView } from "./components/PassportView";
@@ -8,6 +9,7 @@ import { useDemoData } from "./data";
 import { useIntake } from "./data/intake/useIntake";
 import { sampleData } from "./data/sample";
 import { setActor } from "./data/settings";
+import { useReceiptLinks } from "./data/useReceiptLinks";
 import { BuyerAccess } from "./pages/BuyerAccess";
 import { Documents } from "./pages/Documents";
 import { DocumentsSearch } from "./pages/DocumentsSearch";
@@ -15,6 +17,8 @@ import { Passports } from "./pages/Passports";
 import { Problems } from "./pages/Problems";
 import { ProductEvidence } from "./pages/ProductEvidence";
 import { ReviewQueue } from "./pages/ReviewQueue";
+import { ReceiptEvidencePanel } from "./pages/ReceiptEvidencePanel";
+import { ReceiptReviewQueue } from "./pages/ReceiptReviewQueue";
 import { Settings } from "./pages/Settings";
 import { Users } from "./pages/Users";
 import type { WorkspaceRoute } from "./WorkspaceGate";
@@ -28,22 +32,31 @@ interface WorkspaceProps {
   signOutProblem: string;
 }
 
-/** Render the authorized route and expose demo mutations only to the supplied administrator. */
+/** Render the authorized route, keeping persisted receipt data apart from synthetic fixture screens. */
 export function Workspace({ route, user, accountChanged, onSignOut, signingOut, signOutProblem }: WorkspaceProps) {
   const demo = useDemoData();
   const { id } = route;
   const item = allNav.find((n) => n.id === id);
   const label = item ? msg(item.label) : "";
-  const intake = useIntake(demo);
+  const real = apiMode === "http";
+  const fixtureQueue = real && id === "review" && route.documentId === "demo";
+  const intake = useIntake(demo, !real);
+  const links = useReceiptLinks(user.id, real);
   const canManage = user.role === "admin";
 
   useEffect(() => setActor(user.displayName), [user.displayName]);
   useEffect(() => { document.title = msg("workspace.originVault", label); }, [label]);
 
+  const fixtureNotice = <p className="notice">{msg("receiptReview.fixtureOnly", demo.label)}</p>;
+  const receiptPanel = real && (id === "problems" || id === "products") ? <>
+    <ReceiptEvidencePanel receipt={route.documentId} screen={id} />
+    {fixtureNotice}
+  </> : undefined;
+
   return (
-    <AppShell active={id} badges={{ review: intake.pending }} user={user} onSignOut={onSignOut} signingOut={signingOut}>
+    <AppShell active={id} badges={real ? {} : { review: intake.pending }} user={user} onSignOut={onSignOut} signingOut={signingOut}>
       {signOutProblem && <p className="notice" role="alert">{signOutProblem}</p>}
-      {id === "problems" || id === "products" || id === "review" ? (
+      {!real && (id === "problems" || id === "products" || id === "review") ? (
         <p className="notice">
           {msg("intake.demoRecords", demo.label)} {intake.approved
             ? msg(intake.approved === 1 ? "intake.oneApprovedIncluded" : "intake.approvedIncluded", intake.approved)
@@ -52,19 +65,27 @@ export function Workspace({ route, user, accountChanged, onSignOut, signingOut, 
       ) : null}
       {id === "problems" ? (
         <Problems product={intake.product} certificates={intake.certificates} unread={intake.unread.length}
-          canUpload={canManage} />
+          canUpload={canManage} receiptPanel={receiptPanel} />
       ) : id === "documents" ? (
-        <Documents documentId={route.documentId} page={route.documentPage} canUpload={canManage} />
+        <Documents documentId={route.documentId} locator={route.documentLocator} canUpload={canManage}
+          rememberReceipt={links.remember} />
       ) : id === "search" ? (
         <DocumentsSearch key={route.documentId} documentId={route.documentId} />
       ) : id === "products" ? (
-        <ProductEvidence product={intake.product} manufacturer={demo.passport.manufacturer} canEdit={canManage} />
+        <ProductEvidence product={intake.product} manufacturer={demo.passport.manufacturer} canEdit={canManage}
+          receiptPanel={receiptPanel} />
       ) : id === "review" ? (
-        <ReviewQueue key={route.documentId} items={intake.review} issues={intake.issues} unread={intake.unread}
-          openId={route.documentId} canReview={canManage} />
+        real && !fixtureQueue
+          ? <ReceiptReviewQueue receipt={route.documentId} assertion={route.assertionId} canReview={canManage}
+            bookmarks={links.ids} rememberReceipt={links.remember} />
+          : <>
+            {fixtureQueue && <>{fixtureNotice}<p><a href="#/review">{msg("receiptReview.backToReal")}</a></p></>}
+            <ReviewQueue key={route.documentId} items={intake.review} issues={intake.issues} unread={intake.unread}
+              openId={route.documentId} canReview={canManage} />
+          </>
       ) : id === "passports" ? (
         <>
-          <p className="notice">{msg("intake.passportNotice")}</p>
+          {real ? fixtureNotice : <p className="notice">{msg("intake.passportNotice")}</p>}
           {canManage
             ? <Passports passport={intake.passport} linkFields={demo.passport === sampleData.passport ? sampleData.passport.fields.length : 0} />
             : <PassportView passport={intake.passport} />}

@@ -10,17 +10,20 @@ import { certificateDates } from "./certificates";
 import { extract } from "./extract";
 import { findIssues } from "./issues";
 import { useReadings } from "./readings";
-import { useIntakeState } from "./store";
+import { useIntakeState, type UploadRecord } from "./store";
+
+const noUploads: UploadRecord[] = [];
 
 /** Drop a trailing "town, province" so findings name the company alone. */
 const shortName = (name: string) => name.replace(/, [^,]+, [A-Z]{2}$/, "");
 
 /**
- * Join uploads to the demo records: extracted values go to review, approved values update the
- * product and passport, and problems in the documents become findings.
+ * Join synthetic mock uploads to demo records when includeUploads is enabled.
+ * Never send or apply mock decisions to the persisted review path.
  */
-export function useIntake(demo: DemoData) {
-  const { documents, decisions } = useIntakeState();
+export function useIntake(demo: DemoData, includeUploads: boolean) {
+  const { documents: mockDocuments, decisions } = useIntakeState();
+  const documents = includeUploads ? mockDocuments : noUploads;
   const { secondReviewer } = useSettings();
   const readings = useReadings(documents);
   const now = useToday();

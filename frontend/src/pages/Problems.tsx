@@ -2,6 +2,7 @@ import { bucketOf, cad, neededDocument } from "../data/evidence";
 import { SOON_DAYS, type CertificateDate } from "../data/intake/certificates";
 import { sourceHref } from "../data/sourceHref";
 import { t as msg } from "../i18n/messages";
+import type { ReactNode } from "react";
 import type { ProductEvidence } from "../data/types";
 import { ProblemsDates } from "./ProblemsDates";
 import "./Problems.css";
@@ -12,12 +13,13 @@ interface Props {
   /** Uploads that have no values yet, so nothing in them has been checked. */
   unread: number;
   canUpload: boolean;
+  receiptPanel?: ReactNode;
 }
 
 const RANK = { high: 0, medium: 1 };
 
 /** Everything still open for one product: dates first, then other problems, then parts lacking proof. */
-export function Problems({ product, certificates, unread, canUpload }: Props) {
+export function Problems({ product, certificates, unread, canUpload, receiptPanel }: Props) {
   // Findings with a due date already appear in the dates table.
   const findings = product.findings.filter((f) => !f.due).sort((a, b) => RANK[a.severity] - RANK[b.severity]);
   const unproven = product.bom.filter((l) => bucketOf(l) === "unproven").sort((a, b) => b.costCad - a.costCad);
@@ -39,10 +41,12 @@ export function Problems({ product, certificates, unread, canUpload }: Props) {
     <div className="pr">
       <header>
         <h1>{msg("intake.openProblems")}</h1>
-        <p className="muted">
+        {!receiptPanel && <p className="muted">
           {product.productId} {product.description}. {msg("intake.datesFromUploads")}
-        </p>
+        </p>}
       </header>
+
+      {receiptPanel}
 
       {unread ? (
         <p className="notice" role="status">

@@ -3,6 +3,7 @@ import { t as msg } from "./i18n/messages";
 import { useState } from "react";
 import { logout, type WorkspaceUser } from "./api/auth";
 import type { RouteId } from "./components/nav";
+import type { ReceiptLocator } from "./data/receiptRoutes";
 import { SignIn } from "./pages/SignIn";
 import { useWorkspaceSession } from "./useWorkspaceSession";
 import { Workspace } from "./Workspace";
@@ -11,7 +12,8 @@ export interface WorkspaceRoute {
   kind: "app";
   id: RouteId;
   documentId: string;
-  documentPage?: number;
+  documentLocator?: ReceiptLocator;
+  assertionId?: string;
 }
 
 /** Mount the supplied private route only after the server verifies the current account. */
