@@ -38,6 +38,11 @@ services:
       AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
       AWS_REGION: ${AWS_REGION:-us-east-2}
       S3_BUCKET: ${S3_BUCKET:-originals}
+      Auth__DemoSeedEnabled: ${Auth__DemoSeedEnabled:-${AuthDemoSeedEnabled:-false}}
+      Auth__DemoAdminPassword: ${Auth__DemoAdminPassword:-${AuthDemoAdminPassword:-}}
+      Auth__DemoReaderPassword: ${Auth__DemoReaderPassword:-${AuthDemoReaderPassword:-}}
+      Auth__BootstrapUsername: ${Auth__BootstrapUsername:-${AuthBootstrapUsername:-}}
+      Auth__BootstrapPassword: ${Auth__BootstrapPassword:-${AuthBootstrapPassword:-}}
     ports:
       - "127.0.0.1:${API_PORT:-5080}:8080"
     volumes:
