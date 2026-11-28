@@ -106,7 +106,7 @@ export function numberSources(bom: BomLine[], findings: Finding[]) {
   const list: SourceRef[] = [];
   const index = new Map<string, number>();
   /** Use the supplied source's filename and locator to identify a cited position. */
-  const key = (s: SourceRef) => `${s.file}|${s.where}`;
+  const key = (s: SourceRef) => `${s.documentId ?? s.file}|${s.where}`;
   /** Assign the supplied source the next number unless its citation already exists. */
   const add = (s: SourceRef) => {
     if (!index.has(key(s))) {

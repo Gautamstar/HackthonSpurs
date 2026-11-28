@@ -11,7 +11,7 @@ The Track A presentation (slide 8) and the participant FAQ (pp. 2 and 5) ask for
 - The private gateway on port 8080 accepted a one-page **synthetic scanned PDF** submitted explicitly to SPUR. The separate public demo on 8081 uses a fixture reader and is not evidence of live OCR.
 - The upload returned 202, completed on attempt 1, and the result returned 200. The actual payload matched the [OpenAPI result schema](api/openapi.json): version `1`, the correct receipt ID, one `ocr` fragment at page 1 and no warnings. A second GET returned the same JSON.
 - Compared with the known input, the part, supplier, lot and amount including currency all matched exactly. The full text matched after normalizing whitespace and case; no country was added. The [contract harness](../tests/contract/Test-DocumentContract.ps1) separately passed 69 response examples. Neither check establishes accuracy on the private corpus, French text, multi-page scans or spreadsheet cells.
-- [Workspace routing](../frontend/src/Workspace.tsx) still supplies demo data to Product Evidence and Review. [Review decisions](../frontend/src/pages/ReviewQueue.tsx) live in React state; the [public passport](../frontend/src/App.tsx) uses the synthetic sample. No product-review or publication API is in the current contract.
+- [Workspace routing](../frontend/src/Workspace.tsx) combines sample product data with browser-interpreted uploads for Review, Problems and Product Evidence. [Review decisions](../frontend/src/data/intake/store.ts) are stored in this browser, not in PostgreSQL; the [public passport](../frontend/src/App.tsx) uses the synthetic sample. No product-review or publication API is in the current contract.
 
 ## Delivery order and exit checks
 
