@@ -23,11 +23,18 @@ function firstIn(text: string) {
     .sort((a, b) => a.at - b.at)[0]?.kind;
 }
 
+/** A saved page of a company website: named as one, or opening with its menu. */
+const WEBSITE_NAME = /\bweb ?(?:site|page)\b|\bsite web\b|\bsitio web\b/i;
+const WEBSITE_MENU = /\bHome\b.{0,100}\bAbout\b.{0,40}\bContact\b/;
+
 /** Decide what a document is from its heading words, falling back to its filename. */
 export function classify(file: string, text: string): DocKind {
   // An email can discuss a certificate without being one.
   if (/\.eml$/i.test(file)) return "other";
-  return firstIn(text.slice(0, 600)) ?? firstIn(file.replace(/[_.-]+/g, " ")) ?? firstIn(text) ?? "other";
+  const name = file.replace(/[_.-]+/g, " ");
+  // A website is company material, whatever its pages mention.
+  if (WEBSITE_NAME.test(name) || WEBSITE_MENU.test(text.slice(0, 300))) return "claims";
+  return firstIn(text.slice(0, 600)) ?? firstIn(name) ?? firstIn(text) ?? "other";
 }
 
 export const ISO_CLAIM = "ISO 9001 certified";
@@ -36,7 +43,10 @@ export const REGION_CLAIM = "North American or Canadian supply";
 const NEGATED = /(?<![\p{L}])(?:not|no|never|cannot|can't|non|pas|working toward|pursuing|in progress|planned|en cours|en proceso)(?![\p{L}])/iu;
 
 const ISO = "ISO ?9001(?::\\d{4})?";
-const ISO_PATTERN = new RegExp(`${ISO}[ -]{0,3}(?:certified|registered)|(?:certified|registered|certifiée?|certificad[oa]|enregistrée?) (?:to |selon |según |en )?(?:la norme |la norma )?${ISO}|${ISO} certified\\??:? yes`, "gi");
+/** Calling the quality system "ours" under the standard presents it as in place. */
+const OWN_SYSTEM = `our ${ISO}[ -](?:certified |registered )?quality (?:management )?system`
+  + `|notre système (?:de management de la )?qualité ${ISO}|nuestro sistema de (?:gestión de (?:la )?)?calidad ${ISO}`;
+const ISO_PATTERN = new RegExp(`${OWN_SYSTEM}|${ISO}[ -]{0,3}(?:certified|registered)|(?:certified|registered|certifiée?|certificad[oa]|enregistrée?) (?:to |selon |según |en )?(?:la norme |la norma )?${ISO}|${ISO} certified\\??:? yes`, "gi");
 const REGION_PATTERN = /100 ?% (?:north american|canadian|nord[- ]américaine?|canadien(?:ne)?|norteamericano|canadiense)[ \w-]{0,30}|made in canada|fabriqué au canada|hecho en canadá/gi;
 
 /** The first match whose own sentence does not deny it. */

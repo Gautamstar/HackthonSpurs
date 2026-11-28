@@ -3,6 +3,7 @@ import { EVIDENCE } from "../evidence";
 import type { BomLine, EvidenceType, Passport, PassportField, PassportLot, ReviewItem, SourceRef } from "../types";
 import { endDate, inForce, sourceOf, valuesOf, type Decisions } from "./accept";
 import { sameCompany } from "./company";
+import { PROOF, STRONG } from "./proof";
 import { findCountry } from "./text";
 import { word } from "./words";
 
@@ -17,15 +18,6 @@ interface PassportContext extends ApplyContext {
   /** The manufacturer and the suppliers in this product's bill of materials. */
   companies: string[];
 }
-
-/** What each kind of document can prove about origin, weakest first. */
-const PROOF: Record<string, { type: EvidenceType; rank: number }> = {
-  Invoice: { type: "invoice_states_origin", rank: 1 },
-  "Origin declaration": { type: "supplier_origin_certification", rank: 2 },
-  "CUSMA certification": { type: "supplier_origin_certification", rank: 2 },
-  "Mill certificate": { type: "lot_specific_mill_test_report", rank: 3 },
-};
-const STRONG = new Set<EvidenceType>(["supplier_origin_certification", "lot_specific_mill_test_report"]);
 
 interface Statement {
   type: EvidenceType;

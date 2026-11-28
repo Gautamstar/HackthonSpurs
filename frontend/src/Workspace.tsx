@@ -74,8 +74,8 @@ export function Workspace({ route, user, accountChanged, onSignOut, signingOut, 
       ) : id === "search" ? (
         <DocumentsSearch key={route.documentId} documentId={route.documentId} />
       ) : id === "products" ? (
-        <ProductEvidence product={intake.product} manufacturer={demo.passport.manufacturer} canEdit={canManage}
-          receiptPanel={receiptPanel} />
+        <ProductEvidence product={intake.product} hs={intake.hs} origin={intake.origin} manufacturer={demo.passport.manufacturer}
+          canEdit={canManage} canDecide={canManage && !real} receiptPanel={receiptPanel} />
       ) : id === "review" ? (
         real && !fixtureQueue
           ? <ReceiptReviewQueue receipt={route.documentId} assertion={route.assertionId} canReview={canManage}
