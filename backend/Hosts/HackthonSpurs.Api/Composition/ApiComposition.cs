@@ -9,6 +9,7 @@ using HackthonSpurs.Documents.Persistence.Queries;
 using HackthonSpurs.Documents.Storage;
 using HackthonSpurs.Resources;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace HackthonSpurs.Api.Composition;
 
@@ -18,8 +19,14 @@ internal static class ApiComposition
     /// <param name="builder">API builder supplying services, configuration and hosting settings.</param>
     internal static void Register(WebApplicationBuilder builder)
     {
-        var connection = builder.Configuration.GetConnectionString(SettingNames.DocumentConnection)
-            ?? throw new InvalidOperationException(ResourceText.ConnectionRequired);
+        var rawConnection = builder.Configuration.GetConnectionString(SettingNames.DocumentConnection);
+        if (string.IsNullOrWhiteSpace(rawConnection))
+            rawConnection = builder.Configuration["DATABASE_URL_POOLED"];
+        if (string.IsNullOrWhiteSpace(rawConnection))
+            rawConnection = builder.Configuration["DATABASE_URL"];
+        if (string.IsNullOrWhiteSpace(rawConnection))
+            throw new InvalidOperationException(ResourceText.ConnectionRequired);
+        var connection = NormalizeConnectionString(rawConnection);
         var maxBytes = string.IsNullOrEmpty(builder.Configuration[SettingNames.MaxFileBytes])
             ? Policy.MaxDocumentBytes : builder.Configuration.GetValue<long>(SettingNames.MaxFileBytes);
         var root = builder.Configuration[SettingNames.StorageRoot];
@@ -57,8 +64,88 @@ internal static class ApiComposition
     /// <param name="app">Built API with its root services, configuration and lifetime.</param>
     internal static async Task InitializeAsync(WebApplication app)
     {
+        var rawDirect = app.Configuration["DATABASE_URL"];
+        if (string.IsNullOrWhiteSpace(rawDirect))
+            rawDirect = app.Configuration.GetConnectionString("Migrations");
+
+        if (!string.IsNullOrWhiteSpace(rawDirect))
+        {
+            var migrationOptions = new DbContextOptionsBuilder<DocumentsDb>()
+                .UseNpgsql(NormalizeConnectionString(rawDirect), npgsql => npgsql.UseVector())
+                .Options;
+            await using var migrationDb = new DocumentsDb(migrationOptions);
+            await migrationDb.Database.MigrateAsync();
+        }
+        else
+        {
+            await using var migrateScope = app.Services.CreateAsyncScope();
+            await migrateScope.ServiceProvider.GetRequiredService<DocumentsDb>().Database.MigrateAsync();
+        }
+
         await using var scope = app.Services.CreateAsyncScope();
-        await scope.ServiceProvider.GetRequiredService<DocumentsDb>().Database.MigrateAsync();
         await WorkspaceBootstrap.BootstrapAsync(scope.ServiceProvider, app.Configuration, app.Lifetime.ApplicationStopping);
+    }
+
+    private static string NormalizeConnectionString(string raw)
+    {
+        var trimmed = raw.Trim().Trim('"', '\'');
+        string rest;
+        if (trimmed.StartsWith("postgresql://", StringComparison.OrdinalIgnoreCase))
+            rest = trimmed["postgresql://".Length..];
+        else if (trimmed.StartsWith("postgres://", StringComparison.OrdinalIgnoreCase))
+            rest = trimmed["postgres://".Length..];
+        else
+            return trimmed;
+
+        var at = rest.LastIndexOf('@');
+        if (at < 0)
+            throw new InvalidOperationException("DATABASE_URL is missing '@' separating credentials from host.");
+
+        var userInfo = rest[..at];
+        var hostAndPath = rest[(at + 1)..];
+        var colon = userInfo.IndexOf(':');
+        var username = colon >= 0 ? userInfo[..colon] : userInfo;
+        var password = colon >= 0 ? userInfo[(colon + 1)..] : "";
+
+        var queryIdx = hostAndPath.IndexOf('?');
+        var withoutQuery = queryIdx >= 0 ? hostAndPath[..queryIdx] : hostAndPath;
+        var slash = withoutQuery.IndexOf('/');
+        var hostPort = slash >= 0 ? withoutQuery[..slash] : withoutQuery;
+        var database = slash >= 0 ? withoutQuery[(slash + 1)..] : "postgres";
+
+        var port = 5432;
+        var host = hostPort;
+        var portColon = hostPort.LastIndexOf(':');
+        if (portColon > 0 && int.TryParse(hostPort[(portColon + 1)..], out var parsedPort))
+        {
+            host = hostPort[..portColon];
+            port = parsedPort;
+        }
+
+        var csb = new NpgsqlConnectionStringBuilder
+        {
+            Host = host,
+            Port = port,
+            Database = string.IsNullOrWhiteSpace(database) ? "postgres" : database,
+            Username = SafeUnescape(username),
+            Password = SafeUnescape(password),
+            SslMode = SslMode.Require,
+            Timeout = 15,
+            CommandTimeout = 30
+        };
+
+        if (csb.Port == 6543 || csb.Host.Contains("-pooler.", StringComparison.OrdinalIgnoreCase))
+        {
+            csb.MaxAutoPrepare = 0;
+            csb.NoResetOnClose = true;
+        }
+
+        return csb.ConnectionString;
+    }
+
+    private static string SafeUnescape(string value)
+    {
+        try { return Uri.UnescapeDataString(value); }
+        catch (UriFormatException) { return value; }
     }
 }
