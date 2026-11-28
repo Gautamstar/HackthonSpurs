@@ -1,7 +1,8 @@
+import type { WorkspaceUser } from "../api/auth";
 import { useLang, type MessageKey } from "../i18n";
 import type { NavItem, RouteId } from "./nav";
 import { navGroups, secondaryNav } from "./nav";
-import { UserCard, type CurrentUser } from "./UserCard";
+import { UserCard } from "./UserCard";
 
 /** Live counts shown next to a section, e.g. values waiting for review. */
 export type NavBadges = Partial<Record<RouteId, number>>;
@@ -10,10 +11,13 @@ interface SidebarProps {
   active: RouteId;
   badges?: NavBadges;
   open: boolean;
-  user: CurrentUser;
+  user: WorkspaceUser;
   onNavigate: () => void;
+  onSignOut: () => Promise<void>;
+  signingOut: boolean;
 }
 
+/** Render the given navigation items with active route, optional count badges, and the action to run after navigation. */
 function NavLinks({
   items,
   active,
@@ -32,30 +36,31 @@ function NavLinks({
         const badge = badges?.[id] ?? fixed;
         const translated = t(`nav.${id}` as MessageKey) || label;
         return (
-        <li key={id}>
-          <a
-            href={`#/${id}`}
-            className="nav-link"
-            aria-current={active === id ? "page" : undefined}
-            onClick={onNavigate}
-          >
-            <Icon size={18} />
-            <span className="nav-link__label">{translated}</span>
-            {badge ? (
-              <span className="nav-link__badge">
-                {badge}
-                <span className="visually-hidden"> waiting</span>
-              </span>
-            ) : null}
-          </a>
-        </li>
+          <li key={id}>
+            <a
+              href={`#/${id}`}
+              className="nav-link"
+              aria-current={active === id ? "page" : undefined}
+              onClick={onNavigate}
+            >
+              <Icon size={18} />
+              <span className="nav-link__label">{translated}</span>
+              {badge ? (
+                <span className="nav-link__badge">
+                  {badge}
+                  <span className="visually-hidden"> waiting</span>
+                </span>
+              ) : null}
+            </a>
+          </li>
         );
       })}
     </ul>
   );
 }
 
-export function Sidebar({ active, badges, open, user, onNavigate }: SidebarProps) {
+/** Show navigation and the current user; use the active route, badge counts and drawer state to render it, then invoke the navigation callback. */
+export function Sidebar({ active, badges, open, user, onNavigate, onSignOut, signingOut }: SidebarProps) {
   const { t } = useLang();
   return (
     <aside id="sidebar" className={`sidebar${open ? " sidebar--open" : ""}`} aria-label="Sections">
@@ -73,9 +78,10 @@ export function Sidebar({ active, badges, open, user, onNavigate }: SidebarProps
       </nav>
       <div className="sidebar__bottom">
         <nav aria-label="Secondary">
-          <NavLinks items={secondaryNav} active={active} onNavigate={onNavigate} />
+          <NavLinks items={secondaryNav.filter((item) => item.id !== "users" || user.role === "admin")} active={active}
+            onNavigate={onNavigate} />
         </nav>
-        <UserCard user={user} />
+        <UserCard user={user} onSignOut={onSignOut} signingOut={signingOut} />
       </div>
     </aside>
   );

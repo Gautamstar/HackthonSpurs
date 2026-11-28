@@ -2,10 +2,12 @@ import { useState, type ReactNode } from "react";
 
 const COLLAPSE_CHARS = 380;
 
+/** Escape literal query text before building the highlighting expression. */
 function escapeRegex(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+/** Highlight matches of terms inside text without inserting HTML. */
 function highlightText(text: string, terms: string[]): ReactNode {
   if (terms.length === 0) return text;
   const pattern = new RegExp(`(${terms.map(escapeRegex).join("|")})`, "gi");
@@ -26,6 +28,7 @@ type Block =
   | { kind: "text"; lines: string[] }
   | { kind: "table"; rows: string[][] };
 
+/** Group excerpt text into plain lines and pipe-delimited table rows. */
 function parseBlocks(text: string): Block[] {
   const lines = text.split("\n").map((l) => l.trim()).filter(Boolean);
   const blocks: Block[] = [];
@@ -51,6 +54,7 @@ function parseBlocks(text: string): Block[] {
   return blocks;
 }
 
+/** Display stored text with optional query highlights and an expandable preview. */
 export function SearchExcerpt({ text, query = "" }: { text: string; query?: string }) {
   const [expanded, setExpanded] = useState(false);
   const isLong = text.length > COLLAPSE_CHARS;

@@ -14,24 +14,28 @@ const STATUS_LABEL: Record<ReviewStatus, string> = {
   rejected: "Rejected",
 };
 
+/** Map the supplied technical confidence score to its UI band. */
 function confidenceLevel(c: number): "high" | "mid" | "low" {
   if (c >= 0.95) return "high";
   if (c >= 0.9) return "mid";
   return "low";
 }
 
+/** Render a review field and its current decision; expose focus and decision actions and highlight if requested. */
 export function FieldRow({
   field,
   decision,
   highlighted,
   onFocus,
   onDecide,
+  needsSecond = false,
 }: {
   field: ExtractedField;
   decision: Decision;
   highlighted: boolean;
   onFocus: () => void;
-  onDecide: (d: Decision) => void;
+  onDecide?: (d: Decision) => void;
+  needsSecond?: boolean;
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(decision.value ?? field.value);
@@ -52,7 +56,7 @@ export function FieldRow({
         </span>
       </div>
 
-      {editing ? (
+      {editing && onDecide ? (
         <form
           className="field__edit"
           onSubmit={(e) => {
@@ -90,7 +94,7 @@ export function FieldRow({
 
       <div className="field__bottom">
         <span className="muted small">{field.where}</span>
-        {decision.status === "pending" ? (
+        {!onDecide ? null : decision.status === "pending" ? (
           <div className="field__actions">
             <button type="button" className="btn btn--sm btn--ok" onClick={() => onDecide({ status: "approved" })}>
               Approve
@@ -104,7 +108,7 @@ export function FieldRow({
           </div>
         ) : (
           <div className="field__actions">
-            <span className={`stamp status status--${decision.status}`}>{STATUS_LABEL[decision.status]}</span>
+            <span className={`stamp status status--${decision.status}`}>{needsSecond && decision.status === "corrected" ? "Corrected, needs second reviewer" : STATUS_LABEL[decision.status]}</span>
             <button type="button" className="btn btn--sm btn--ghost" onClick={() => onDecide({ status: "pending" })}>
               Undo
             </button>

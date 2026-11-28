@@ -1,44 +1,57 @@
+import { getJson, toProblem } from "./client";
 import { ApiError } from "./errors";
+import { workspaceFetch } from "./workspaceFetch";
 import type {
   DocumentDetailView,
+  DocumentIndexStatus,
   HsCodeSuggestionResponse,
   IndexDocumentResponse,
-  Problem,
   Receipt,
   SearchStats,
   SemanticSearchResponse,
 } from "./types";
 
-async function readProblem(res: Response): Promise<Problem> {
-  try {
-    const body = (await res.json()) as Partial<Problem>;
-    if (typeof body.code === "string") {
-      return { status: res.status, code: body.code, title: body.title ?? "Request failed" };
-    }
-  } catch {
-    // fallback below
-  }
-  return { status: res.status, code: "request_failed", title: `Request failed (${res.status})` };
+/** Read the durable index state without initiating any work.
+ * @param id - Document receipt identifier.
+ * @param signal - Cancellation for a view that is being closed.
+ */
+export function getIndexStatus(id: string, signal?: AbortSignal): Promise<DocumentIndexStatus> {
+  return getJson(`/api/documents/${encodeURIComponent(id)}/index-status`, signal);
 }
 
-export async function getSearchStats(): Promise<SearchStats> {
-  const res = await fetch("/api/search/stats", { headers: { Accept: "application/json" } });
-  if (!res.ok) throw new ApiError(await readProblem(res));
-  return (await res.json()) as SearchStats;
+/** Read compatible index counts without contacting the provider.
+ * @param signal - Optional cancellation for the active view.
+ */
+export function getSearchStats(signal?: AbortSignal): Promise<SearchStats> {
+  return getJson("/api/search/stats", signal);
 }
 
-export async function semanticSearch(
-  query: string,
-  topK = 8,
-  documentId?: string,
-): Promise<SemanticSearchResponse> {
-  const res = await fetch("/api/search", {
+/** Search the stored OCR excerpts only when explicitly submitted.
+ * @param query - User-entered search text.
+ * @param documentId - Optional scope for the search.
+ * @param topK - Maximum number of ranked excerpts requested.
+ * @param signal - Cancellation for a view that is being closed.
+ */
+export async function semanticSearch(query: string, documentId: string, topK: number, signal?: AbortSignal): Promise<SemanticSearchResponse> {
+  const response = await workspaceFetch("/api/search", {
     method: "POST",
+    signal,
     headers: { "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({ query, topK, documentId: documentId || undefined }),
   });
-  if (!res.ok) throw new ApiError(await readProblem(res));
-  return (await res.json()) as SemanticSearchResponse;
+  if (!response.ok) throw new ApiError(await toProblem(response));
+  return (await response.json()) as SemanticSearchResponse;
+}
+
+/** Read the stored index excerpts for receipt id, cancelled by signal on navigation. */
+export function getDocumentDetail(id: string, signal?: AbortSignal): Promise<DocumentDetailView> {
+  return getJson(`/api/documents/${encodeURIComponent(id)}/chunks`, signal);
+}
+
+/** Queue embeddings from the existing transcript for receipt id; never uploads the original. */
+export async function reindexDocument(id: string) {
+  const response = await workspaceFetch(`/api/documents/${encodeURIComponent(id)}/reindex`, { method: "POST" });
+  if (!response.ok) throw new ApiError(await toProblem(response));
 }
 
 export async function uploadAndIndexDocument(file: File): Promise<{
@@ -48,41 +61,23 @@ export async function uploadAndIndexDocument(file: File): Promise<{
   const form = new FormData();
   form.append("file", file);
 
-  const uploadRes = await fetch("/api/documents", {
+  const uploadRes = await workspaceFetch("/api/documents", {
     method: "POST",
     headers: { "Idempotency-Key": crypto.randomUUID() },
     body: form,
   });
-  if (uploadRes.status !== 202) throw new ApiError(await readProblem(uploadRes));
+  if (uploadRes.status !== 202) throw new ApiError(await toProblem(uploadRes));
   const receipt = (await uploadRes.json()) as Receipt;
 
-  const indexRes = await fetch(`/api/documents/${encodeURIComponent(receipt.id)}/index`, {
+  const indexRes = await workspaceFetch(`/api/documents/${encodeURIComponent(receipt.id)}/index`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({ sourceName: file.name }),
   });
-  if (!indexRes.ok) throw new ApiError(await readProblem(indexRes));
+  if (!indexRes.ok) throw new ApiError(await toProblem(indexRes));
   const indexed = (await indexRes.json()) as IndexDocumentResponse;
 
   return { receipt, indexed };
-}
-
-export async function getDocumentDetail(id: string): Promise<DocumentDetailView> {
-  const res = await fetch(`/api/documents/${encodeURIComponent(id)}/chunks`, {
-    headers: { Accept: "application/json" },
-  });
-  if (!res.ok) throw new ApiError(await readProblem(res));
-  return (await res.json()) as DocumentDetailView;
-}
-
-export async function reindexDocument(id: string, sourceName?: string | null): Promise<IndexDocumentResponse> {
-  const res = await fetch(`/api/documents/${encodeURIComponent(id)}/index`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Accept: "application/json" },
-    body: JSON.stringify({ sourceName: sourceName || undefined }),
-  });
-  if (!res.ok) throw new ApiError(await readProblem(res));
-  return (await res.json()) as IndexDocumentResponse;
 }
 
 export async function suggestHsCodes(
@@ -91,7 +86,7 @@ export async function suggestHsCodes(
   query?: string,
   language?: "en" | "fr" | "es",
 ): Promise<HsCodeSuggestionResponse> {
-  const res = await fetch("/api/hs-codes/suggest", {
+  const res = await workspaceFetch("/api/hs-codes/suggest", {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({
@@ -102,6 +97,6 @@ export async function suggestHsCodes(
       topK: 8,
     }),
   });
-  if (!res.ok) throw new ApiError(await readProblem(res));
+  if (!res.ok) throw new ApiError(await toProblem(res));
   return (await res.json()) as HsCodeSuggestionResponse;
 }

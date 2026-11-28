@@ -1,12 +1,14 @@
 # HackthonSpurs · Track 2 architecture
 
-**Scope: local, single-user demonstration.** A user uploads a document, leaves the UI, and comes back to see what could be read and **where it appears in the original**. Finishing a reading job does not establish that a claim is true or that a product complies with a regulation.
+**Scope: local, single-workspace demonstration with administrator and reader accounts.** A user uploads a document, leaves the UI, and comes back to see what could be read and **where it appears in the original**. Finishing a reading job does not establish that a claim is true or that a product complies with a regulation.
 
-**Delivery status:** the .NET 10 API, PostgreSQL persistence, private original-file storage and the three [public operations](api/openapi.json) are implemented. The React Documents screen uses these operations through a loopback Vite proxy. Products and Review queue still display separate demo data. The opt-in synthetic Worker profile processes one exact fixture through an internal test reader; ordinary uploads remain queued. The hackathon-supplied OCR is not connected. Its interface and data boundary must be confirmed before using it. See the [local API runbook](../README.md) and [UI handoff](api/README.md).
+**Delivery status:** the .NET 10 API, PostgreSQL persistence, private original-file storage and the eight authenticated [document/search operations](api/openapi.json) are implemented. The React Documents screen uses these operations through a loopback Vite proxy. Products and Review queue still display separate demo data. The opt-in synthetic Worker profile processes one exact fixture through an internal test reader; ordinary uploads remain queued. A separate [SPUR reader](spur-ocr.md) can transcribe a caller-supplied page image using the hackathon vision model. The optional document Worker prepares PNG/JPEG inputs or renders submitted PDF/Office/text into page images. Pages that do not fit the reader budget may be split into non-overlapping bands; the UI displays the persisted transcription beside the upload form. Successful explicit OCR also schedules a separate durable semantic index job; the optional index worker writes pgvector chunks with page locators. No live OCR, live embeddings verification or data-transfer approval is implied. See the [local API runbook](../README.md) and [UI handoff](api/README.md).
+
+The [backend resource catalog and error dictionary](backend-resources.md) is shared by all hosts. Safe OCR error codes survive the Worker boundary; historical generic failures are not rewritten.
 
 ## 1. System boundaries
 
-Five target services: **React/TypeScript UI, ASP.NET Core API, .NET Worker, document reader/OCR and PostgreSQL**. The API accepts durable work; the Worker claims eligible fixture jobs from PostgreSQL and calls the reader over HTTP. The reader returns evidence, not decisions. Original files belong on a private volume, not in a sixth service.
+Five target services: **React/TypeScript UI, ASP.NET Core API, .NET Worker, document reader/OCR and PostgreSQL**. The API accepts durable work; the Worker claims eligible jobs for its configured reader from PostgreSQL and calls the reader over HTTP. The reader returns evidence, not decisions. Original files belong on a private volume, not in a sixth service.
 
 ```mermaid
 flowchart LR
@@ -15,11 +17,16 @@ flowchart LR
     A -->|"Write validated original"| F[("Private original-file volume")]
     W["Worker · .NET 10"] -->|"Claim a job; persist attempt and result"| P
     F -->|"Read by opaque key"| W
-    W -->|"Bounded stream over internal HTTP"| O["Fixture reader · hackathon OCR pending"]
+    W -->|"Bounded stream over internal HTTP"| O["Fixture reader · synthetic lane"]
     O -->|"Located fragments or a classified error"| W
+    W -->|"OCR submissions: whole page or disjoint bands"| R["Private SPUR page reader"]
+    R -->|"Authorized page image · server-side HTTPS"| S["SPUR vision gateway"]
+    I["Worker · semantic index lane"] -->|"Claim OCR index and publish vectors"| P
+    I -->|"Stored OCR excerpts only"| E["SPUR embeddings gateway"]
+    A -->|"Explicit search query only"| E
 ```
 
-The browser will use only the same-origin API. There is no API-to-Worker HTTP call, browser callback, cloud provider or automatic corpus ingestion. The reader must not receive database credentials or mount the original-file volume. Reading a result never schedules work.
+The browser will use only the same-origin API. There is no API-to-Worker HTTP call, browser callback, external provider in the default stack, or automatic corpus ingestion or legacy backfill. The reader must not receive database credentials or mount the original-file volume. Reading a result or checking index status never schedules work. The index worker has no originals mount.
 
 ## 2. Evidence driving the design
 
@@ -57,24 +64,68 @@ PostgreSQL enforces uniqueness across API instances and enables short claim tran
 
 ## 4. Projects and dependencies
 
-| Component | Responsibility |
-|---|---|
-| `backend/HackthonSpurs.Api/` | ASP.NET Core 10 host, request validation, multipart streaming, config/DI, safe HTTP errors and queries. Owns EF migrations at startup. |
-| `backend/HackthonSpurs.Documents/` | Shared .NET library for ingestion, private original-file storage, file type admission, EF Core/Npgsql mapping and migrations. No dependency on the UI or OCR. |
-| `tests/contract/`, `tests/integration/` | Offline OpenAPI examples and real HTTP/PostgreSQL acceptance tests, respectively. |
-| `frontend/` | React, TypeScript, Vite and fetch. Document upload, bookmarkable status and reading results; separate sample product/review views. Same-origin proxy; no global state manager or WebSockets required. |
-| `backend/HackthonSpurs.Worker/` | .NET BackgroundService, database claims, bounded retries and an HTTP reader client. References Documents, not the API host. |
-| `backend/reader-fixture/` | Private .NET HTTP test double for a single CSV. No OCR engine, provider SDK, database credentials, originals mount or public port. A future adapter will map the hackathon OCR to the internal boundary. |
+The backend solution is [HackthonSpurs.slnx](../backend/HackthonSpurs.slnx). Project and folder names match. Folders group code by responsibility **inside** a project; a separate project is warranted here by a deployment boundary, a shared dependency or native process isolation. The solution groups projects on disk and in Solution Explorer: **Core** (Domain, Application), **Hosts** (API, Worker), **Adapters** (Persistence), **OCR** (the SPUR reader and bilevel helper), **Testing** (the synthetic fixture reader and test harnesses) and **Shared** (Resources). The six directories under `backend/` mirror these solution groups. Test harnesses remain under the repository-level `tests/` and appear under Testing in the solution. `Infrastructure/PostgresVector/` contains Docker assets, not a .NET project. Runtime services and assembly identities are unchanged.
 
-The backend solution is `backend/HackthonSpurs.slnx`. EF Core with its PostgreSQL provider owns storage and migrations; BCL and ASP.NET Core handle streaming, hashing, ZIP/XML inspection, configuration and HTTP. Pin reader binaries, languages and licenses when that service is added.
+| Project or build asset | Where to put a change | Why this boundary exists |
+|---|---|---|
+| [HackthonSpurs.Domain](../backend/Core/HackthonSpurs.Domain) | Decisions independent of I/O: whether a submission is a replay and which changes to a workspace administrator are permitted. | Uses only the .NET base library. A domain policy is not an EF entity, worker or wire DTO. |
+| [HackthonSpurs.Application](../backend/Core/HackthonSpurs.Application) | Document commands, read projections, single-attempt processing and retry scheduling. | Owns the contracts it needs. Use cases can run with test doubles and do not know about EF, PostgreSQL, HTTP hosts, Magick or the storage volume. |
+| [HackthonSpurs.Api](../backend/Hosts/HackthonSpurs.Api) | HTTP routes, authentication and authorization, safe HTTP failures, DI and startup. | An inbound adapter. It parses the public protocol and maps application outcomes to the same OpenAPI responses. The composition root selects adapters and applies EF migrations. |
+| [HackthonSpurs.Persistence](../backend/Adapters/HackthonSpurs.Persistence) | SQL/EF projections and transactional commands, persisted entities and mapping, private original storage, vector search and provider integration. | An outer adapter shared by the hosts. Commands and Queries implement request-side ports; Processing implements reading and indexing leases and fenced writes; Database, Models, Mappings and Migrations hold the EF context, entities, mappings and schema history. Do not add new business rules here just because their inputs are stored in this database. |
+| [HackthonSpurs.Worker](../backend/Hosts/HackthonSpurs.Worker) | Polling, lane and adapter selection, rendering, private reader transport, configuration and diagnostics. | The host adapts an independently testable processing step to a long-running service. The index lane has no original-file mount or OCR client. |
+| [HackthonSpurs.Reader.Spur](../backend/OCR/HackthonSpurs.Reader.Spur) | Private page endpoint in `Endpoints/`, the transcription boundary in `Contracts/` and SPUR settings and HTTP adapter in `Provider/`. | The vision credential belongs to this HTTP service, not the document Worker or browser. No database or original-volume access. |
+| [HackthonSpurs.Reader.Fixture](../backend/Testing/HackthonSpurs.Reader.Fixture) | The private synthetic reader and its exact CSV fixture. | Remains an executable for end-to-end tests of the HTTP boundary; no external provider or credential is needed. |
+| [HackthonSpurs.Ocr.Bilevel](../backend/OCR/HackthonSpurs.Ocr.Bilevel) | Worker-side monochrome image encoding with Magick.NET. | This is a **child process**, not another network service. Its native package is shipped only in the document-OCR image; it can be terminated independently of the Worker. |
+| [HackthonSpurs.Resources](../backend/Shared/HackthonSpurs.Resources) | Authored catalog, generated bindings, bounded OCR payload helpers. | Readers, Worker and API share stable constants and limits without importing EF, provider implementations or another host. |
+| [Infrastructure/PostgresVector](../backend/Infrastructure/PostgresVector) | PostgreSQL image build and extension initialization SQL. | A Docker build asset, not a .NET project. Document schema changes still belong to EF migrations. |
+
+The fixture reader and the image helper each have a single implementation beside their entry point. They do not need the API’s folder hierarchy. Conversely, entities (stored state) and request/response shapes (transport contracts) do not belong in one global `Models` library.
+
+**Dependency direction (compile time, not network traffic):**
+
+```text
+API and Worker composition roots ──► application use cases + concrete adapters
+Document / queue / provider adapters ──► application-owned ports
+Application ──► Domain
+```
+
+Resources supplies the shared protocol vocabulary and operational constants; it does not depend on a host. ASP.NET authentication, EF mappings, Npgsql leases and native image libraries are outer-layer concerns. There is no dependency from Domain or Application to a host or adapter. Run `python -B tests/quality/test_backend_layout.py` to check project references, package boundaries and document endpoints.
+
+**Compatibility rule:** the physical folders for entities are not their EF identities. The project and directory are named `HackthonSpurs.Persistence`. Its compiled assembly remains `HackthonSpurs.Documents`; existing CLR namespaces, migration IDs and the snapshot are unchanged. Its explicit root namespace keeps newly scaffolded migrations in the historical migration namespace. This reorganization does not require a database migration or a new OpenAPI version. Compose service names, environment variables and HTTP routes are runtime contracts; do not rename them to match a source folder.
+
+The [semantic search runbook](semantic-search.md) describes the optional index worker lane, the shared server-only vector profile, and provider isolation. The pgvector integration reuses the Npgsql connection and original PR #7 vector schema without text extraction or a parallel ingestion API.
+
+### CQRS in the document backend
+
+Commands and queries use the **same** PostgreSQL database. The distinction is the right to change state, not the HTTP verb or the number of databases.
+
+| Operation | Owner of the decision | Boundary that must remain intact |
+|---|---|---|
+| Accept a staged upload | Application uses the domain replay policy: the same key, bytes and reading mode return the original receipt. A different payload or mode is a conflict. | The persistence adapter arbitrates simultaneous writers with the unique key, publishes the original and commits the job. It must not delete a published original on an ambiguous commit. Reading the winning row is part of this **command**. |
+| Inspect a receipt, result, index, chunks or statistics | Read-only application contracts return projections rather than EF entities. | Polling does not enqueue work. Semantic search is also a **query** despite using POST and embedding the explicit search text: it must not write to the receipt, index or chunks. |
+| Reindex a transcript | An explicit administrator **command**, independent of document admission. | Queues embeddings from stored OCR; never reopens the original, schedules OCR or changes the reading job. |
+| Process one OCR or index claim | Application decides whether and when a classified failure may be retried. It delegates reading, embedding and fenced publication through separate ports. | A claim is a write. PostgreSQL must check lease ownership when publishing; a stale worker cannot overwrite a later attempt. The Worker polls and composes the lane. Persistence owns the transaction; Domain does not schedule retries. |
+| Maintain workspace accounts | Listing accounts is a query. Creation, edits and session revocation mutate state. The self-lockout and last-admin rules are domain decisions. | The adapter checks the acting session and administrator count under the same writer lock as the update. The [account writer](../backend/Adapters/HackthonSpurs.Persistence/Commands/PostgresWorkspaceAccountWriter.cs) applies the change and any required session revocation in one transaction. The API authenticates each request through a [read-only session port](../backend/Core/HackthonSpurs.Application/Queries/Contracts/IWorkspaceSessionLookup.cs); the [PostgreSQL lookup](../backend/Adapters/HackthonSpurs.Persistence/Queries/PostgresWorkspaceSessionLookup.cs) returns only a public account summary. Cookie handling, sign-in/sign-out orchestration and bootstrap remain in the API. |
+
+For example, the [admission handler](../backend/Core/HackthonSpurs.Application/Commands/AcceptDocumentHandler.cs) looks up the operation key *before* inspecting a staged original. A matching retry returns immediately. For a previously unseen key the [PostgreSQL adapter](../backend/Adapters/HackthonSpurs.Persistence/Commands/PostgresDocumentAdmissions.cs) reserves the key inside a transaction; if a concurrent writer won, it returns that writer's identity to the **same** domain replay rule. This keeps race handling in the adapter without duplicating the admission rule. A filesystem move is not a PostgreSQL transaction: an ambiguous commit can leave an orphan, so the adapter must not guess that it is safe to delete.
+
+For a new read projection, start with the fields and read-only port in [Application/Queries](../backend/Core/HackthonSpurs.Application/Queries); implement it as a no-tracking projection in [Persistence/Queries](../backend/Adapters/HackthonSpurs.Persistence/Queries). Add a separate application handler only when there is orchestration (for example, checking index compatibility **before** embedding a search query). A pass-through handler or a shared `SaveChanges` method on read ports adds no value.
+
+For Worker changes, start at [one reading attempt](../backend/Core/HackthonSpurs.Application/Processing/ProcessReadingJob.cs) or [one index attempt](../backend/Core/HackthonSpurs.Application/Processing/ProcessIndexJob.cs). [RetrySchedule](../backend/Core/HackthonSpurs.Application/Processing/RetrySchedule.cs) limits retries by lane and attempt. A transient fixture or index failure can be rescheduled; a failed SPUR reading is not automatically resubmitted. [PostgresReadingJobs](../backend/Adapters/HackthonSpurs.Persistence/Processing/PostgresReadingJobs.cs) receives the digest of the Worker’s embedded fixture at composition time, not from a second fixture in Persistence. [PostgresIndexJobs](../backend/Adapters/HackthonSpurs.Persistence/Processing/PostgresIndexJobs.cs) writes the index and its ordered chunks in one transaction. Run `dotnet run --project tests/application -c Release` to exercise the decisions with in-memory ports. The [semantic integration suite](../tests/integration/test_semantic_index.py) separately checks real PostgreSQL row versions around all six read operations and counts private reader calls through replay and reindex.
+
+**Where to put an interface:** use `<owning feature>/Contracts/I<Role>.cs`, with one PascalCase interface per file. For example, [IDocumentReads](../backend/Core/HackthonSpurs.Application/Queries/Contracts/IDocumentReads.cs) exposes receipt queries and [PostgresDocumentReads](../backend/Adapters/HackthonSpurs.Persistence/Queries/PostgresDocumentReads.cs) implements them. Application command payloads, results and other data-only records/enums have individual files in the owning feature’s `Models/` folder. Concrete classes use their own type name without an interface prefix (for example `AcceptDocumentHandler.cs`). Do not mirror these interfaces in Persistence: PostgreSQL classes implement the ports owned by the consuming use cases. The API’s `Contracts/` folder describes HTTP payloads, not application ports; Worker OCR protocol types also stay in their own project. These subfolders organize source; the existing feature namespaces remain stable.
+
+**Why these interfaces?** Use a port where an external effect needs substituting, where a query must not obtain write capabilities, or where a transaction must remain indivisible. There is no generic repository, event bus, second database, or interface per class. EF entities remain persistence models; duplicating every column into an equivalent domain entity would not make any rule more independent.
 
 ## 5. Processing flow and contracts
 
 1. **Upload.** One multipart file and a client-generated UUID operation key per submission. Never trust the filename, and never use it as a path. Enforce a byte cap while streaming, check file content and reject an incompatible declared type. An intentionally repeated submission with a new key is new work.
 2. **Accept.** Write a unique temporary file in the private store, hash its bytes, validate and reserve the operation key in PostgreSQL. Atomically move the file into place before committing metadata and the queued job. Return `202 Accepted`, an ID and a relative `Location` **only after commit**. A unique index arbitrates competing API instances; a replay returns the winning ID even with a different filename. Different bytes under an accepted key yield 409.
-3. **Claim (synthetic profile).** The Worker claims an eligible job in a short transaction, increment its attempt and set an expiring lease/token. Read the original by its opaque ID and verify the hash. Do not hold a database transaction while reading or calling OCR.
-4. **Read (synthetic profile).** Internal `POST /internal/read` takes bounded bytes, media type, correlation and contract version, not arbitrary paths or URLs. Return located fragments, method and warnings or a classified error. No direct reader access to SQL. Do not invent confidence values or finalize business extraction fields here.
-5. **Persist and query.** The fixture adapter validates result identity, version, bounds and its expected locator, and commits result plus terminal state only for the current lease owner. The API already queries persisted state and results without side effects; see the [wire contract](api/openapi.json) for exact casing, errors and examples. UI must render extracted text as untrusted plain text.
+3. **Claim.** The fixture Worker selects only the known CSV; the optional SPUR Worker selects the persisted OCR mode, never an original merely because its type matches. Each claims a job in a short transaction, increments its attempt and sets an expiring lease/token. Read the original by its opaque ID and verify the hash. Do not hold a database transaction while reading or calling OCR.
+4. **Read.** Internal `POST /internal/read` takes bounded bytes, media type, correlation and contract version, not arbitrary paths or URLs. Return located fragments, method and warnings or a classified error. No direct reader access to SQL. Do not invent confidence values or finalize business extraction fields here.
+5. **Persist and query.** Each Worker validates result identity, version, bounds and its expected locator, and commits result plus terminal state only for the current lease owner. The API already queries persisted state and results without side effects; see the [wire contract](api/openapi.json) for exact casing, errors and examples. UI must render extracted text as untrusted plain text.
+
+6. **Index and search (optional).** The OCR publication commits one index row in the same statement. Zero readable text commits `Skipped`; otherwise a separate worker claims the row, sends bounded OCR excerpts to SPUR embeddings, and commits one vector generation while its lease is valid. Chunks preserve the original printed page. The independent outcomes do not change the transcript. Only newly published OCR-mode results are eligible. Searching compares current-profile vectors and returns cited excerpts.
 
 ### 5.1 First demo: from a bill of materials to a supplier certificate
 
@@ -94,24 +145,31 @@ In all three cases, `Completed` refers to the reading job, not the strength of t
 
 ## 6. Persistence, states and failure boundaries
 
-The current migration creates one `document_jobs` row per document: operation key, opaque ID (also the storage key), hash, media type, byte count, acceptance time, state, attempt, optional terminal failure code and optional JSONB reading. A unique index protects the operation key; check constraints tie the presence of the result to `Completed` and the failure code to `Failed`. The three public endpoints do not set terminal states. The additive WorkerLeases migration adds nullable ownership token, expiry and next-attempt time. Attempts are counted on the job; there is no separate history table. See the [fixture contract](reader-fixture.md).
+The current migration creates one `document_jobs` row per document: operation key, opaque ID (also the storage key), hash, media type, byte count, acceptance time, state, attempt, optional terminal failure code and optional JSONB reading. A unique index protects the operation key; check constraints tie the presence of the result to `Completed` and the failure code to `Failed`. Public endpoints do not set terminal states. The DocumentOcrRouting migration records the requested mode; only legacy images are backfilled as OCR. The additive WorkerLeases migration adds nullable ownership token, expiry and next-attempt time. Attempts are counted on the job; there is no separate history table. See the [fixture contract](reader-fixture.md). The additive DurableDocumentIndex migration preserves the upstream vector table and adds each vector's optional page plus the independent leased job table. Older vectors cannot be searched without a completed compatible job.
 
 | Event | State and behavior |
 |---|---|
 | Acceptance committed | `Queued`, attempt 0. The UI may leave. The API never acknowledges a failed save. |
-| Claim (fixture only) | `Queued → Processing`; select eligible rows in a stable order with `SKIP LOCKED`, commit the lease, then perform I/O. One active job is sufficient initially. |
-| Timeout or temporary reader outage | `Processing → Queued` with next eligible time. Three attempts total, delays of 5 s and 30 s. Do not stack another automatic HTTP retry policy. |
+| Claim (eligible jobs only) | `Queued → Processing`; select eligible rows in a stable order with `SKIP LOCKED`, commit the lease, then perform I/O. One active job is sufficient initially. |
+| Timeout or temporary reader outage (fixture) | `Processing → Queued` with next eligible time. Three attempts total, delays of 5 s and 30 s. Do not stack another automatic HTTP retry policy. |
+| Timeout, outage or expired lease (SPUR) | Fail after the single claim. Do not automatically resend a possibly billed image. |
 | Worker exits unexpectedly | Reclaim expired leases using database time, or fail an exhausted job. An expired owner cannot publish a late result or overwrite a subsequent attempt. |
 | Permanent error or attempt limit | `Failed` plus a safe failure code. The status endpoint returns 200; result lookup returns 409 with `processing_failed`. Pending results use `result_not_ready`. |
 | Successful or partial reading | Atomically publish `Completed` and the technical result. Preserve page/cell locators and warnings rather than inventing content. |
 
-The target is at-least-once execution, not exactly-once OCR. Keep one current result; bound the reader timeout below the lease duration with time left to validate and save. Keep per-attempt diagnostics out of public result payloads.
+Fixture processing can be repeated. External OCR has at most one application-level attempt per job, not an exactly-once guarantee. Keep one current result; bound the reader timeout below the lease duration with time left to validate and save. Keep per-attempt diagnostics out of public result payloads.
 
 **Files and SQL are not one transaction.** The API removes its own temporary files on normal exits and rollback paths. A crash can leave an old temporary file or a published original without a committed row. Never delete a published file after an ambiguous commit acknowledgement: replay the same key to resolve the operation. Reconcile aged orphans against committed metadata manually; do not bulk-delete the volume or source corpus.
 
 ## 7. Local execution and data control
 
-- **Today:** Default Compose runs PostgreSQL and the API; the synthetic profile adds the Worker and fixture reader. Only the API is mapped to host loopback for UI integration. The database is internal. The local Vite dev server proxies browser requests to the loopback API; the Worker and reader should stay private. This demo has no authentication: exposing it remotely requires authentication, per-document authorization and TLS first.
+- **Zero-configuration local demo:** [compose.demo.yaml](../compose.demo.yaml) combines the compiled
+  UI, API, PostgreSQL, synthetic Worker and fixture reader. The two public fixture logins are scoped
+  to this separate Compose project and its demo-only volumes. Only the web gateway has a loopback
+  host port; there is no SPUR service or provider key. Never expose this mode for remote access.
+
+- **Today:** Default Compose runs PostgreSQL and the API; the synthetic profile adds the Worker and fixture reader. Only the API is mapped to host loopback for UI integration. The database is internal. The local Vite dev server proxies browser requests to the loopback API; the Worker and reader should stay private. The [workspace access boundary](workspace-access.md) uses local accounts, revocable sessions and server-enforced roles. All readers share the same document scope. Do not expose remotely without TLS, deployment hardening and an appropriate per-document authorization model.
+- **Complete single-host demo:** The [full-stack entry point](../compose.full.yaml) composes the same API, PostgreSQL, SPUR reader and both workers with an Nginx gateway serving the compiled React application. Only the loopback web port is published; browser requests to `/api/` stay on the same origin. No changes to CQRS or the storage contracts are required. See the [startup, TLS boundary and recovery instructions](../README.md#run-the-complete-application-on-one-docker-host).
 - **Persistence:** use separate named volumes for the database and original files. The API writes originals; the Worker mounts them read-only. The reader should only have bounded, ephemeral temporary space. Never put the challenge folder in an image, container mount or build context. Restarts preserve both volumes.
 - **Startup:** Compose waits for PostgreSQL health; only the API migrates. The Worker retries its claim if the API has not finished migrating. A future real reader will need engine readiness checks. API acceptance should stay available during a reader outage if storage and SQL are reachable. Liveness is not proof of processing readiness.
 - **Configuration:** connection settings, private absolute storage path and upload cap are configured per host. The fixture endpoint is internal; polling, retries, timeouts and lease duration are bounded as documented in the fixture contract. The reader must bound pages, cells, pixels, archive expansion, execution time and output size. Run containers without unnecessary privileges, limit reader memory/CPU, and keep credentials out of Git and the browser bundle.

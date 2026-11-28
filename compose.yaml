@@ -16,7 +16,7 @@ services:
   api:
     build:
       context: .
-      dockerfile: backend/HackthonSpurs.Api/Dockerfile
+      dockerfile: backend/Hosts/HackthonSpurs.Api/Dockerfile
     environment:
       ConnectionStrings__Documents: ${DATABASE_URL_POOLED:-${DATABASE_URL:?Set DATABASE_URL in .env}}
       ConnectionStrings__Migrations: ${DATABASE_URL:?Set DATABASE_URL in .env}
@@ -46,7 +46,7 @@ services:
     profiles: [synthetic]
     build:
       context: .
-      dockerfile: backend/HackthonSpurs.Worker/Dockerfile
+      dockerfile: backend/Hosts/HackthonSpurs.Worker/Dockerfile
     environment:
       ConnectionStrings__Documents: ${DATABASE_URL:?Set DATABASE_URL in .env}
       Storage__Root: /data/originals
@@ -62,7 +62,7 @@ services:
     profiles: [synthetic]
     build:
       context: .
-      dockerfile: backend/reader-fixture/Dockerfile
+      dockerfile: backend/Testing/HackthonSpurs.Reader.Fixture/Dockerfile
     read_only: true
     tmpfs:
       - /tmp

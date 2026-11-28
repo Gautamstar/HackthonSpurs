@@ -1,4 +1,4 @@
-// Types mirroring docs/api/openapi.json (v0.1.0). The OpenAPI file is the source of truth.
+// Types mirroring docs/api/openapi.json (v0.2.0). The OpenAPI file is the source of truth.
 
 export type Uuid = string;
 
@@ -53,17 +53,23 @@ export const ACCEPTED_TYPES = [
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   "text/csv",
-  "image/png",
-  "image/jpeg",
 ] as const;
 
-export const ACCEPT_ATTRIBUTE = ".pdf,.xlsx,.docx,.csv,.png,.jpg,.jpeg";
+export const ACCEPT_ATTRIBUTE = ".pdf,.xlsx,.docx,.csv";
+
+export type IndexState = JobState | "AwaitingReading" | "NotApplicable" | "NotIndexed" | "Skipped";
+
+export interface DocumentIndexStatus {
+  id: Uuid;
+  state: IndexState;
+  attempt: number;
+  chunkCount: number;
+  failureCode?: string;
+}
 
 export interface SearchStats {
   embeddingsConfigured: boolean;
   model: string;
-  visionOcrConfigured: boolean;
-  visionModel?: string | null;
   totalDocuments: number;
   indexedDocuments: number;
   totalChunks: number;
@@ -73,8 +79,9 @@ export interface SemanticSearchHit {
   chunkId: Uuid;
   documentId: Uuid;
   chunkIndex: number;
-  sourceName?: string | null;
+  sourceName: string | null;
   locator: string;
+  pageLocator: Extract<Locator, { kind: "page" }>;
   text: string;
   model: string;
   score: number;
@@ -84,12 +91,6 @@ export interface SemanticSearchResponse {
   query: string;
   model: string;
   results: SemanticSearchHit[];
-}
-
-export interface IndexDocumentResponse {
-  documentId: Uuid;
-  chunkCount: number;
-  model: string;
 }
 
 export interface DocumentChunkView {

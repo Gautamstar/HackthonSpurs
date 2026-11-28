@@ -5,6 +5,7 @@ import { ACCEPT_ATTRIBUTE, type SearchStats } from "../api/types";
 import { FileIcon } from "../components/icons";
 import { useLang } from "../i18n";
 import { DocumentInspector } from "./DocumentInspector";
+import { DocumentReading } from "./DocumentReading";
 import { SemanticSearchPanel } from "./SemanticSearchPanel";
 import { StorageBucketPanel } from "./StorageBucketPanel";
 import "../styles/ui.css";
@@ -16,7 +17,8 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-export function Documents({ documentId }: { documentId: string }) {
+/** Upload, inspect, and semantically search workspace documents. */
+export function Documents({ documentId, page, canUpload }: { documentId: string; page?: number; canUpload: boolean }) {
   const { t } = useLang();
   const [stats, setStats] = useState<SearchStats | null>(null);
   const [statsError, setStatsError] = useState<string | null>(null);
@@ -31,12 +33,8 @@ export function Documents({ documentId }: { documentId: string }) {
 
   function openDocument(id: string) {
     const targetHash = "#/documents/" + encodeURIComponent(id);
-    if (window.location.hash !== targetHash) {
-      window.location.hash = "/documents/" + encodeURIComponent(id);
-    }
-    requestAnimationFrame(() => {
-      inspectorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-    });
+    if (window.location.hash !== targetHash) window.location.hash = "/documents/" + encodeURIComponent(id);
+    requestAnimationFrame(() => inspectorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
   }
 
   const loadStats = useCallback(async () => {
@@ -65,15 +63,13 @@ export function Documents({ documentId }: { documentId: string }) {
 
   async function onUploadSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!selectedFile || uploading) return;
+    if (!canUpload || !selectedFile || uploading) return;
     setUploading(true);
     setUploadError(null);
     setUploadNotice(null);
     try {
       const { receipt, indexed } = await uploadAndIndexDocument(selectedFile);
-      setUploadNotice(
-        `Indexed ${selectedFile.name} (${indexed.chunkCount} chunk${indexed.chunkCount === 1 ? "" : "s"} via ${indexed.model}).`,
-      );
+      setUploadNotice(`Indexed ${selectedFile.name} (${indexed.chunkCount} chunk(s) via ${indexed.model}).`);
       setSelectedFile(null);
       if (fileInputRef.current) fileInputRef.current.value = "";
       window.location.hash = "/documents/" + encodeURIComponent(receipt.id);
@@ -113,9 +109,7 @@ export function Documents({ documentId }: { documentId: string }) {
         </div>
         <div className="docs__metric">
           <span className="docs__metric-label">{t("docs.indexedDocs")}</span>
-          <span className="docs__metric-value">
-            {stats ? `${stats.indexedDocuments} / ${stats.totalDocuments}` : "—"}
-          </span>
+          <span className="docs__metric-value">{stats ? `${stats.indexedDocuments} / ${stats.totalDocuments}` : "—"}</span>
         </div>
         <div className="docs__metric">
           <span className="docs__metric-label">{t("docs.vectorChunks")}</span>
@@ -128,65 +122,68 @@ export function Documents({ documentId }: { documentId: string }) {
       <div className="docs__workspace">
         <SemanticSearchPanel onSelectDocument={openDocument} />
 
-        <section className="panel" aria-label={t("docs.uploadTitle")}>
-          <div className="panel__head">
-            <h2>{t("docs.uploadTitle")}</h2>
-            <span className="muted small">{t("docs.uploadLimit")}</span>
-          </div>
-
-          <form onSubmit={(e) => void onUploadSubmit(e)}>
-            <label
-              htmlFor="document-file"
-              className={`docs__dropzone ${dragActive ? "docs__dropzone--active" : ""}`}
-              onDragOver={(e) => { e.preventDefault(); setDragActive(true); }}
-              onDragLeave={() => setDragActive(false)}
-              onDrop={onDrop}
-            >
-              <FileIcon size={24} className="docs__dropzone-icon" />
-              <span className="docs__dropzone-title">{t("docs.dropTitle")}</span>
-              <span className="docs__dropzone-hint">{t("docs.dropHint")}</span>
-              <input
-                ref={fileInputRef}
-                id="document-file"
-                type="file"
-                className="visually-hidden"
-                accept={ACCEPT_ATTRIBUTE}
-                disabled={uploading}
-                onChange={(e) => pickFile(e.target.files?.[0] ?? null)}
-              />
-            </label>
-
-            {selectedFile && (
-              <div className="docs__selected">
-                <span className="docs__selected-name" title={selectedFile.name}>{selectedFile.name}</span>
-                <span className="muted small mono">{formatBytes(selectedFile.size)}</span>
-              </div>
-            )}
-
-            <div className="docs__upload-actions">
-              <button type="submit" className="btn btn--primary" disabled={!selectedFile || uploading}>
-                {uploading ? t("docs.uploading") : t("docs.uploadBtn")}
-              </button>
-              {selectedFile && !uploading && (
-                <button type="button" className="btn btn--sm" onClick={() => pickFile(null)}>{t("docs.clear")}</button>
-              )}
+        {canUpload && (
+          <section className="panel" aria-label={t("docs.uploadTitle")}>
+            <div className="panel__head">
+              <h2>{t("docs.uploadTitle")}</h2>
+              <span className="muted small">{t("docs.uploadLimit")}</span>
             </div>
-
-            {uploadNotice && <div className="docs__alert docs__alert--ok">{uploadNotice}</div>}
-            {uploadError && <div className="docs__alert docs__alert--error" role="alert">{uploadError}</div>}
-          </form>
-        </section>
+            <form onSubmit={(e) => void onUploadSubmit(e)}>
+              <label
+                htmlFor="document-file"
+                className={`docs__dropzone ${dragActive ? "docs__dropzone--active" : ""}`}
+                onDragOver={(e) => { e.preventDefault(); setDragActive(true); }}
+                onDragLeave={() => setDragActive(false)}
+                onDrop={onDrop}
+              >
+                <FileIcon size={24} className="docs__dropzone-icon" />
+                <span className="docs__dropzone-title">{t("docs.dropTitle")}</span>
+                <span className="docs__dropzone-hint">{t("docs.dropHint")}</span>
+                <input
+                  ref={fileInputRef}
+                  id="document-file"
+                  type="file"
+                  className="visually-hidden"
+                  accept={ACCEPT_ATTRIBUTE}
+                  disabled={uploading}
+                  onChange={(e) => pickFile(e.target.files?.[0] ?? null)}
+                />
+              </label>
+              {selectedFile && (
+                <div className="docs__selected">
+                  <span className="docs__selected-name" title={selectedFile.name}>{selectedFile.name}</span>
+                  <span className="muted small mono">{formatBytes(selectedFile.size)}</span>
+                </div>
+              )}
+              <div className="docs__upload-actions">
+                <button type="submit" className="btn btn--primary" disabled={!selectedFile || uploading}>
+                  {uploading ? t("docs.uploading") : t("docs.uploadBtn")}
+                </button>
+                {selectedFile && !uploading && (
+                  <button type="button" className="btn btn--sm" onClick={() => pickFile(null)}>{t("docs.clear")}</button>
+                )}
+              </div>
+              {uploadNotice && <div className="docs__alert docs__alert--ok">{uploadNotice}</div>}
+              {uploadError && <div className="docs__alert docs__alert--error" role="alert">{uploadError}</div>}
+            </form>
+          </section>
+        )}
       </div>
 
       {documentId && (
         <div ref={inspectorRef}>
           {validDocId ? (
-            <DocumentInspector
-              key={documentId}
-              id={documentId}
-              onClose={() => { window.location.hash = "/documents"; }}
-              onReindexed={() => void loadStats()}
-            />
+            page ? (
+              <DocumentReading key={documentId} id={documentId} page={page} canReindex={canUpload} />
+            ) : (
+              <DocumentInspector
+                key={documentId}
+                id={documentId}
+                canReindex={canUpload}
+                onClose={() => { window.location.hash = "/documents"; }}
+                onReindexed={() => void loadStats()}
+              />
+            )
           ) : (
             <div className="docs__alert docs__alert--error" role="alert">Invalid document link.</div>
           )}

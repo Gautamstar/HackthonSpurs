@@ -27,7 +27,8 @@ const SAMPLE_QUERIES = {
   ],
 };
 
-export function SemanticSearchPanel({ onSelectDocument }: { onSelectDocument: (id: string) => void }) {
+/** Search indexed documents semantically and open matching receipts. */
+export function SemanticSearchPanel({ onSelectDocument }: { onSelectDocument?: (id: string) => void }) {
   const { lang, t } = useLang();
   const [query, setQuery] = useState("");
   const [topK, setTopK] = useState(8);
@@ -43,7 +44,7 @@ export function SemanticSearchPanel({ onSelectDocument }: { onSelectDocument: (i
     setSearching(true);
     setError(null);
     try {
-      const res = await semanticSearch(trimmed, topK);
+      const res = await semanticSearch(trimmed, "", topK);
       setHits(res.results);
       setLastQuery(res.query);
       setActiveModel(res.model);
@@ -55,9 +56,9 @@ export function SemanticSearchPanel({ onSelectDocument }: { onSelectDocument: (i
     }
   }
 
-  function onSubmit(e: FormEvent) {
-    e.preventDefault();
-    void runSearch(query);
+  function handleSelect(id: string) {
+    if (onSelectDocument) onSelectDocument(id);
+    else window.location.hash = "/documents/" + encodeURIComponent(id);
   }
 
   return (
@@ -67,7 +68,7 @@ export function SemanticSearchPanel({ onSelectDocument }: { onSelectDocument: (i
         {activeModel && <span className="muted small mono">{activeModel}</span>}
       </div>
 
-      <form className="docs__search-form" onSubmit={onSubmit}>
+      <form className="docs__search-form" onSubmit={(e: FormEvent) => { e.preventDefault(); void runSearch(query); }}>
         <div className="docs__search-wrap">
           <SearchIcon size={16} className="docs__search-icon" />
           <input
@@ -79,12 +80,7 @@ export function SemanticSearchPanel({ onSelectDocument }: { onSelectDocument: (i
             aria-label={t("search.title")}
           />
         </div>
-        <select
-          className="docs__select"
-          value={topK}
-          onChange={(e) => setTopK(Number(e.target.value))}
-          aria-label="Result limit"
-        >
+        <select className="docs__select" value={topK} onChange={(e) => setTopK(Number(e.target.value))} aria-label="Result limit">
           <option value={5}>Top 5</option>
           <option value={8}>Top 8</option>
           <option value={15}>Top 15</option>
@@ -97,15 +93,7 @@ export function SemanticSearchPanel({ onSelectDocument }: { onSelectDocument: (i
       <div className="docs__samples">
         <span className="muted small">{t("search.try")}</span>
         {SAMPLE_QUERIES[lang].map((sample) => (
-          <button
-            key={sample}
-            type="button"
-            className="docs__pill"
-            onClick={() => {
-              setQuery(sample);
-              void runSearch(sample);
-            }}
-          >
+          <button key={sample} type="button" className="docs__pill" onClick={() => { setQuery(sample); void runSearch(sample); }}>
             {sample}
           </button>
         ))}
@@ -135,31 +123,20 @@ export function SemanticSearchPanel({ onSelectDocument }: { onSelectDocument: (i
                     <div className="docs__hit-meta">
                       <span className="docs__rank">#{idx + 1}</span>
                       <FileIcon size={15} className="docs__hit-icon" />
-                      <span className="docs__hit-title">
-                        {hit.sourceName ?? `Document ${hit.documentId.slice(0, 8)}`}
-                      </span>
+                      <span className="docs__hit-title">{hit.sourceName ?? `Document ${hit.documentId.slice(0, 8)}`}</span>
                       <span className="chip docs__chip--loc">{hit.locator}</span>
                     </div>
                     <div className="docs__score">
                       <span className="docs__score-bar" aria-hidden="true">
-                        <span
-                          className={`docs__score-fill docs__score-fill--${tier}`}
-                          style={{ width: `${Math.max(8, pct)}%` }}
-                        />
+                        <span className={`docs__score-fill docs__score-fill--${tier}`} style={{ width: `${Math.max(8, pct)}%` }} />
                       </span>
-                      <span className={`chip docs__chip--score docs__chip--${tier}`}>
-                        {pct}{t("search.match")}
-                      </span>
+                      <span className={`chip docs__chip--score docs__chip--${tier}`}>{pct}{t("search.match")}</span>
                     </div>
                   </div>
                   <SearchExcerpt text={hit.text} query={lastQuery} />
                   <div className="docs__hit-foot">
                     <span className="mono">{hit.documentId.slice(0, 8)}… · chunk #{hit.chunkIndex + 1}</span>
-                    <button
-                      type="button"
-                      className="docs__link-btn"
-                      onClick={() => onSelectDocument(hit.documentId)}
-                    >
+                    <button type="button" className="docs__link-btn" onClick={() => handleSelect(hit.documentId)}>
                       {t("search.viewDoc")}
                     </button>
                   </div>

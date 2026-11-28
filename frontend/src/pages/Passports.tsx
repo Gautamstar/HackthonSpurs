@@ -1,13 +1,15 @@
 import { useMemo, useState } from "react";
+import { publicPassportUrl } from "../data/passportUrl";
+import { logActivity, useSettings } from "../data/settings";
 import { QRCodeSVG } from "qrcode.react";
 import { HsCodeSuggester } from "../components/HsCodeSuggester";
 import { PassportView } from "../components/PassportView";
 import { useConfirmedHsCodes } from "../data/hsStore";
 import type { Passport, PassportField } from "../data/types";
-import { useLang, type Lang } from "../i18n";
+import { useLang } from "../i18n";
 import "./Passports.css";
 
-/** Only values a person has approved (or honest "not available" gaps) can leave the vault. */
+/** Check whether a passport field is approved or explicitly unavailable and may be included in a demo preview. */
 const shareable = (f: PassportField) => f.status === "verified" || f.status === "missing";
 
 const BLOCK_REASON: Partial<Record<PassportField["status"], string>> = {
@@ -22,22 +24,24 @@ const STATUS_TEXT: Record<PassportField["status"], string> = {
   flagged: "Needs correction",
 };
 
-/** Builds the public link. Shared fields are encoded by index so the QR changes as you toggle. */
-export function publicPassportUrl(productId: string, sharedIdx: number[], lots: boolean, lang: Lang = "en") {
-  const q = new URLSearchParams({ share: sharedIdx.join(","), lots: lots ? "1" : "0", lang });
-  return `${window.location.origin}${window.location.pathname}#/p/${encodeURIComponent(productId)}?${q}`;
-}
-
+/** Preview the supplied synthetic passport and select which allowed fields appear in the QR link. */
 export function Passports({ passport }: { passport: Passport }) {
   const { lang, t } = useLang();
+  const { defaultShared, defaultShowLots } = useSettings();
   const [shared, setShared] = useState<Set<string>>(
-    () => new Set(passport.fields.filter((f) => shareable(f)).map((f) => f.label)),
+    () =>
+      new Set(
+        passport.fields
+          .filter((f) => shareable(f) && (defaultShared === null || defaultShared.includes(f.label)))
+          .map((f) => f.label),
+      ),
   );
-  const [showLots, setShowLots] = useState(true);
+  const [showLots, setShowLots] = useState(defaultShowLots);
   const [copied, setCopied] = useState(false);
   const hs = useConfirmedHsCodes();
 
   const counts = useMemo(() => {
+    /** Count passport fields with the supplied status. */
     const by = (s: PassportField["status"]) => passport.fields.filter((f) => f.status === s).length;
     return { verified: by("verified"), flagged: by("flagged"), missing: by("missing"), pending: by("pending") };
   }, [passport]);
@@ -45,6 +49,7 @@ export function Passports({ passport }: { passport: Passport }) {
   const sharedIdx = passport.fields.flatMap((f, i) => (shared.has(f.label) ? [i] : []));
   const url = publicPassportUrl(passport.productId, sharedIdx, showLots, lang);
 
+  /** Toggle whether the field indicated by label is included in the preview. */
   const toggle = (label: string) =>
     setShared((prev) => {
       const next = new Set(prev);
@@ -53,9 +58,11 @@ export function Passports({ passport }: { passport: Passport }) {
       return next;
     });
 
+  /** Copy the current synthetic passport preview URL and show temporary confirmation. */
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(url);
+      logActivity("Copied passport link", `${passport.productId}, ${sharedIdx.length} fields shared`);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
