@@ -49,6 +49,16 @@ internal static class AdmissionChecks
             events.SequenceEqual(["find", "inspect", "reserve", "publish", "commit"]), "A new receipt must come after durable publication and commit.");
         Check.Require(journal.Pending == new PendingAdmission(key, original.Id, new(original.Sha256, false), Media.Csv, original.Length),
             "The admission adapter must receive the inspected type and stable receipt metadata.");
+
+        original.FailPublish = true;
+        events.Clear();
+        try { await handler.HandleAsync(new(key, original, Media.Csv, false), default); }
+        catch (IOException)
+        {
+            Check.Require(events.SequenceEqual(["find", "inspect", "reserve", "publish"]), "Unacknowledged storage must not commit a receipt.");
+            return;
+        }
+        throw new InvalidOperationException("Expected original publication to fail.");
     }
 
     /// <summary>Track how the handler drives a staged original without using a filesystem.</summary>
@@ -68,7 +78,13 @@ internal static class AdmissionChecks
         }
 
         /// <inheritdoc />
-        public void Publish() => events.Add("publish");
+        public Task PublishAsync(CancellationToken ct)
+        {
+            events.Add("publish");
+            return FailPublish ? Task.FromException(new IOException()) : Task.CompletedTask;
+        }
+
+        public bool FailPublish { get; set; }
 
         /// <summary>Dispose this in-memory test staged original.</summary>
         public void Dispose() { }
@@ -90,7 +106,7 @@ internal static class AdmissionChecks
         }
 
         /// <inheritdoc />
-        public Task<AcceptedSubmission?> CommitAsync(PendingAdmission pending, Action publishOriginal, CancellationToken ct)
+        public async Task<AcceptedSubmission?> CommitAsync(PendingAdmission pending, Func<CancellationToken, Task> publishOriginal, CancellationToken ct)
         {
             Pending = pending;
             if (Winner is not null)
@@ -98,10 +114,10 @@ internal static class AdmissionChecks
             else
             {
                 events.Add("reserve");
-                publishOriginal();
+                await publishOriginal(ct);
                 events.Add("commit");
             }
-            return Task.FromResult(Winner);
+            return Winner;
         }
     }
 }

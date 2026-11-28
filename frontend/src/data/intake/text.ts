@@ -12,6 +12,7 @@ export interface Section {
 /** Short citation for a position in the original. */
 export function locate(loc: Locator) {
   if (loc.kind === "page") return `p.${loc.page}`;
+  if (loc.kind === "sheet") return loc.sheet;
   if (loc.kind === "cells") return `${loc.sheet}!${loc.range}`;
   return `row ${loc.row}`;
 }

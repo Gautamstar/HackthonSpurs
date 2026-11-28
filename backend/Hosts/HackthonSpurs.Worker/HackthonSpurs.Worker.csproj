@@ -4,7 +4,6 @@
     <Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="AWSSDK.S3" Version="4.0.100.2" />
     <InternalsVisibleTo Include="WorkerContract.Tests" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="../../Adapters/HackthonSpurs.Persistence/HackthonSpurs.Persistence.csproj" />

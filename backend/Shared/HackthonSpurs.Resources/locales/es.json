@@ -2,6 +2,12 @@
   "unknown": "Se produjo un error. Vuelve a intentarlo en un momento.",
   "messages": {
     "invalid_request": "Se requiere un único archivo no vacío y una clave Idempotency-Key válida.",
+    "invalid_review_request": "Verifica la afirmación, los campos de revisión y los límites de página e inténtalo de nuevo.",
+    "review_assertion_not_found": "No se encontró esta afirmación en el documento solicitado.",
+    "review_source_unresolved": "Una fuente ausente o contradictoria no puede aceptarse ni corregirse como conocida.",
+    "review_version_conflict": "La afirmación cambió. Vuelve a cargar la última revisión antes de guardar.",
+    "review_operation_conflict": "Este ID de operación de revisión ya se utilizó para otra solicitud.",
+    "review_body_too_large": "La solicitud de revisión supera el tamaño permitido.",
     "invalid_document_id": "El identificador del documento no es válido.",
     "document_not_found": "No se encontró el documento.",
     "idempotency_conflict": "Esta clave de carga se usó para un archivo con contenido distinto.",
@@ -56,7 +62,13 @@
     "unsupported_fixture": "El lector sintético requiere el archivo CSV de prueba autorizado.",
     "ocr_page_over_budget": "No se pudo preparar esta página dentro del límite de tamaño de imagen del OCR. No se envió ninguna solicitud para esta página.",
     "ocr_json_over_budget": "La solicitud OCR serializada supera el límite de tamaño JSON configurado. Esta página no se envió.",
-    "unreadable_region": "No se pudo leer una zona. Revisa la página original."
+    "unreadable_region": "No se pudo leer una zona. Revisa la página original.",
+    "candidate_projection_over_budget": "La lectura supera los límites de extracción de campos. Revisa la lectura original.",
+    "ocr_record_boundaries_unverified": "El OCR no verificó los límites entre registros de esta página. Revisa el original antes de atribuir líneas o campos al mismo registro.",
+    "workbook_unreadable": "El libro está dañado, usa funciones no compatibles o contiene un componente activo no permitido.",
+    "workbook_over_budget": "La lectura nativa del libro supera el límite de archivo, celdas o texto.",
+    "workbook_no_values": "Esta hoja visible no contiene valores almacenados no vacíos. No se calcularon las fórmulas sin resultado almacenado.",
+    "workbook_sheet_skipped": "Esta hoja oculta no se leyó."
   },
   "uiMessages": {
     "invalid_request": "Selecciona un documento que no esté vacío y vuelve a intentarlo.",
@@ -68,6 +80,8 @@
     "unsupported_media_type": "No se pudo leer este archivo en el formato indicado. Expórtalo a PDF y vuelve a intentarlo.",
     "ocr_disabled": "El OCR está deshabilitado. Inicia los servicios locales de SPUR o usa una carga local.",
     "document_not_renderable": "No se pudo imprimir el documento. Expórtalo como PDF sin protección y vuelve a intentarlo.",
-    "too_many_pages": "Este documento supera las 20 páginas impresas. Divídelo en archivos PDF más pequeños y envíalos por separado."
+    "too_many_pages": "Este documento supera las 20 páginas impresas. Divídelo en archivos PDF más pequeños y envíalos por separado.",
+    "workbook_unreadable": "No se pudo leer el XLSX localmente. Revisa el original o exporta una copia sin componentes activos.",
+    "workbook_over_budget": "El libro es demasiado grande para la lectura local. Divídelo o revisa el original."
   }
 }

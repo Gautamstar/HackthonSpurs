@@ -7,19 +7,21 @@ namespace HackthonSpurs.Documents.Persistence.Processing;
 
 /// <summary>Apply atomic lease and publication operations for one processing lane.</summary>
 /// <param name="data">PostgreSQL connection source.</param>
-/// <param name="spur">Whether to claim only explicitly requested OCR jobs.</param>
+/// <param name="lane">Disjoint set of jobs eligible for this worker.</param>
 /// <param name="fixtureHash">SHA-256 digest allowlisted for the synthetic lane.</param>
-public sealed class PostgresReadingJobs(NpgsqlDataSource data, bool spur, string fixtureHash) : IReadingJobs
+public sealed class PostgresReadingJobs(NpgsqlDataSource data, ReadingLane lane, string fixtureHash) : IReadingJobs
 {
     // One statement: recover an expired job or take a queued one, never hold a lock during I/O.
     /// <summary>Acquire an eligible job or fail a final expired lease using database time.</summary>
     /// <param name="ct">Cancellation for the current operation.</param>
     public async Task<ReadingClaim?> ClaimAsync(CancellationToken ct)
     {
+        bool spur = lane == ReadingLane.Spur;
+        bool workbook = lane == ReadingLane.Workbook;
         await using var cmd = data.CreateCommand("""
             WITH candidate AS (
-              SELECT "Id" FROM document_jobs WHERE "SendToOcr" = $4
-                AND ($4 OR ("Sha256" = $1 AND "MediaType" = $8))
+              SELECT "Id" FROM document_jobs WHERE "SendToOcr" = $4 AND (
+                $4 OR ($9 AND "MediaType" = $10) OR (NOT $9 AND "Sha256" = $1 AND "MediaType" = $8))
               AND (("State" = 'Queued' AND ("NextAttemptAt" IS NULL OR "NextAttemptAt" <= now()))
                 OR ("State" = 'Processing' AND "LeaseUntil" <= now()))
               ORDER BY "CreatedAt", "Id" LIMIT 1 FOR UPDATE SKIP LOCKED
@@ -39,8 +41,10 @@ public sealed class PostgresReadingJobs(NpgsqlDataSource data, bool spur, string
         cmd.Parameters.AddWithValue(spur);
         cmd.Parameters.AddWithValue(Errors.LeaseExpired.Code);
         cmd.Parameters.AddWithValue(TimeSpan.FromMinutes(Policy.LeaseMinutes));
-        cmd.Parameters.AddWithValue(TimeSpan.FromSeconds(Policy.FixtureLeaseSeconds));
+        cmd.Parameters.AddWithValue(TimeSpan.FromSeconds(workbook ? Policy.WorkbookLeaseSeconds : Policy.FixtureLeaseSeconds));
         cmd.Parameters.AddWithValue(Media.Csv);
+        cmd.Parameters.AddWithValue(workbook);
+        cmd.Parameters.AddWithValue(Media.Workbook);
         await using var r = await cmd.ExecuteReaderAsync(ct);
         if (!await r.ReadAsync(ct) || r.IsDBNull(1)) return null;
         return new(r.GetGuid(0), r.GetGuid(1), r.GetInt32(2), r.GetInt64(3), r.GetString(4), r.GetString(5), spur);

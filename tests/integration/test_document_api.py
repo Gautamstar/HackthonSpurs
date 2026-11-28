@@ -11,6 +11,7 @@ import unittest
 import uuid
 from workspace_client import ADMIN, PASSWORD, REQUEST_HEADER, call, session
 from document_fixtures import form, workbook
+from printed_fixtures import pdf
 
 ROOT = Path(__file__).resolve().parents[2]
 SPEC = json.loads((ROOT / "docs/api/openapi.json").read_text(encoding="utf-8"))
@@ -23,7 +24,7 @@ ENV = dict(os.environ, Auth__DemoSeedEnabled="false", Auth__DemoAdminPassword=""
            COMPOSE_FILE=os.pathsep.join([os.environ.get("COMPOSE_FILE", "compose.yaml"),
                                          "tests/integration/compose.test-base.yaml"]))
 CSV = b'part,certificate\r\n"CAS-014","CERT-027"\r\n'
-PDF = b"%PDF-1.4\n% synthetic signature fixture; no reader is invoked\n%%EOF\n"
+PDF = pdf(1)
 
 
 def compose(*args, capture=False, stdin=None):
@@ -117,9 +118,11 @@ class DocumentsAPI(unittest.TestCase):
 
     def test_input_validation(self):
         """Verify valid fixtures are accepted and malformed, oversized or mismatched requests are rejected."""
-        for data, mime in ((PDF, "application/pdf"), (workbook(), "application/octet-stream"), (CSV, "application/octet-stream")):
-            self.assertEqual(self.upload(data=data, mime=mime)[0], 202)
+        for data, mime in ((PDF, "application/pdf"), (PDF + b"\r\n \t", "application/pdf"),
+                           (workbook(), "application/octet-stream"), (CSV, "application/octet-stream")):
+            self.assertEqual(self.upload(data=data, mime=mime, name="../untrusted.jpg")[0], 202)
         for data, mime in ((CSV, "application/pdf"), (PDF, "text/csv"), (b"PK\x03\x04truncated", "application/octet-stream"),
+                           (PDF[:-8], "application/pdf"), (b"%PDF-1.4\n%%EOF\n", "application/pdf"),
                            (b"\x00x,y", "text/csv"), (b'abc,"unfinished', "text/csv")):
             self.problem(self.upload(data=data, mime=mime), 415, "unsupported_media_type")
         self.problem(self.upload(data=b""), 400, "invalid_request")
@@ -138,7 +141,7 @@ class DocumentsAPI(unittest.TestCase):
 
     def test_query_state_matrix_and_durable_result(self):
         """Verify status and result projections are side-effect free and survive service restart."""
-        for suffix in ("", "/result"):
+        for suffix in ("", "/result", "/candidates"):
             self.problem(self.http("/api/documents/bad-id" + suffix), 400, "invalid_document_id")
             self.problem(self.http("/api/documents/" + str(uuid.uuid4()) + suffix), 404, "document_not_found")
         key = str(uuid.uuid4())
@@ -154,13 +157,24 @@ class DocumentsAPI(unittest.TestCase):
                 expected["failureCode"] = "reader_timeout"
             before = sql(snapshot)
             self.assertEqual(self.http(url)[2], expected)
-            self.problem(self.http(url + "/result"), 409, "processing_failed" if state == "Failed" else "result_not_ready")
+            for suffix in ("/result", "/candidates"):
+                self.problem(self.http(url + suffix), 409, "processing_failed" if state == "Failed" else "result_not_ready")
             self.assertEqual(sql(snapshot), before, "Queries must not change the job or lease")
         for name in ("materialsRow", "unconfirmedLink", "originNotDemonstrated", "unreadableSection", "csvCell"):
             fixture = dict(RESULT_EXAMPLES[name]["value"], documentId=doc)
             sql(f"""UPDATE document_jobs SET "State"='Completed', "FailureCode"=NULL, "ResultJson"=$fixture${json.dumps(fixture)}$fixture$ WHERE "Id"='{doc}';""")
             status, headers, result = self.http(url + "/result")
             self.assertEqual((status, headers.get_content_type(), result), (200, "application/json", fixture))
+        fixture = dict(fixture, readerVersion="spur/1:synthetic", fragments=[
+            {"method": "ocr", "locator": {"kind": "page", "page": 2}, "text": "FACTURE NO EX-0042\nOrigine : Inconnu"}])
+        sql(f"""UPDATE document_jobs SET "ResultJson"=$fixture${json.dumps(fixture)}$fixture$ WHERE "Id"='{doc}';""")
+        before = sql(snapshot)
+        self.problem(call(self.base, url + "/candidates"), 401, "authentication_required")
+        expected = SPEC["paths"]["/api/documents/{id}/candidates"]["get"]["responses"]["200"]["content"]["application/json"]["examples"]["printed"]["value"]
+        for _ in range(2):
+            status, headers, candidates = self.http(url + "/candidates")
+            self.assertEqual((status, headers.get("Cache-Control"), candidates), (200, "no-store", dict(expected, documentId=doc)))
+        self.assertEqual(sql(snapshot), before, "Candidate projection must not rewrite the stored reading or update any job field")
         compose("restart", "api", "postgres")
         self.ready()
         self.assertEqual(self.http(url)[2], {"id": doc, "state": "Completed", "attempt": 1})

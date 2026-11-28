@@ -8,5 +8,5 @@ namespace HackthonSpurs.Documents.Persistence.Migrations;
 partial class DocumentsDbModelSnapshot : ModelSnapshot
 {
     /// <inheritdoc />
-    protected override void BuildModel(ModelBuilder modelBuilder) => WorkspaceAccessTargetModel.Build(modelBuilder);
+    protected override void BuildModel(ModelBuilder modelBuilder) => CandidateReviewTargetModel.Build(modelBuilder);
 }

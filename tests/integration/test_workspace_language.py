@@ -121,12 +121,12 @@ class WorkspaceLanguage(fixture.WorkspaceBrowser):
             active.goto(self.url)
 
     def test_primary_workspace_routes_render_in_every_language(self):
-        """Render all eight private routes and their main content without exceptions or untranslated screen shells."""
+        """Render the private workspace routes and their main content without exceptions or untranslated screen shells."""
         page = self.workspace_page()
         errors = []
         page.on("pageerror", lambda error: errors.append(type(error).__name__))
         page.goto(self.url)
-        for route in ("products", "review", "documents", "search", "passports", "access", "users", "settings"):
+        for route in ("products", "review", "problems", "documents", "search", "passports", "access", "users", "settings"):
             page.goto(self.url.replace("#/documents", "#/" + route))
             active = page.locator(f'.sidebar a[href="#/{route}"]')
             expect(active).to_have_attribute("aria-current", "page")

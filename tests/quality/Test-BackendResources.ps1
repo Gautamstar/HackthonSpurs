@@ -41,7 +41,7 @@ foreach ($file in $files) {
                 if (!($codes | Where-Object { $v.Contains("'$_'") })) { continue }
             } elseif ($file -eq 'backend/Adapters/HackthonSpurs.Persistence/Database/WorkspaceWriteLock.cs' -and
                 $v -ceq 'LOCK TABLE workspace_users IN SHARE ROW EXCLUSIVE MODE') { continue }
-            elseif ($file -match '^backend/Adapters/HackthonSpurs\.Persistence/Mappings/(IndexMappings|DocumentMappings)\.cs$' -and
+            elseif ($file -match '^backend/Adapters/HackthonSpurs\.Persistence/Mappings/(IndexMappings|DocumentMappings|CandidateReviewMappings)\.cs$' -and
                 ($node.Ancestors() | Where-Object {
                     $_ -is [Microsoft.CodeAnalysis.CSharp.Syntax.InvocationExpressionSyntax] -and
                     $_.Expression.ToString() -match '\.(HasCheckConstraint|HasColumnType|HasDatabaseName|HasPostgresExtension|ToTable)$'

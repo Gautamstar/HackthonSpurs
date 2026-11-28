@@ -44,14 +44,20 @@ internal static class ApiComposition
             builder.Configuration["S3_BUCKET"] ?? "originals");
 
         builder.Services.AddSingleton(new StorageSettings(root, maxBytes));
-        builder.Services.AddSingleton(s3Settings);
-        builder.Services.AddSingleton<S3ObjectStorage>();
+        OriginalObjectStore.Register(builder.Services, builder.Configuration);
         builder.Services.AddSingleton<IOriginalStaging, OriginalStore>();
         builder.Services.AddScoped<AcceptDocumentHandler>();
         var enqueueMirror = builder.Configuration.GetValue<bool>(SettingNames.MirrorEnqueue);
         builder.Services.AddScoped<IDocumentAdmissions>(sp =>
             new PostgresDocumentAdmissions(sp.GetRequiredService<DocumentsDb>(), enqueueMirror));
         builder.Services.AddScoped<IDocumentReads, PostgresDocumentReads>();
+        builder.Services.AddScoped<ExtractEvidenceCandidates>();
+        builder.Services.AddScoped<ReviewSources>();
+        builder.Services.AddScoped<CandidateReviewQueries>();
+        builder.Services.AddScoped<ICandidateReviewReads, PostgresCandidateReviewReads>();
+        builder.Services.AddScoped<SaveCandidateReview>();
+        builder.Services.AddScoped<ICandidateReviewWriter, PostgresCandidateReviewWriter>();
+        builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddScoped<ITranscriptReindex, PostgresTranscriptReindex>();
         builder.Services.AddScoped<PostgresSemanticIndex>();
         builder.Services.AddScoped<IIndexedDocumentReads>(sp => sp.GetRequiredService<PostgresSemanticIndex>());

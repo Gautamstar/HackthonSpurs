@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Globalization;
 using HackthonSpurs.Resources;
 
 namespace HackthonSpurs.Worker.Ocr.Rendering;
@@ -10,11 +11,13 @@ internal static class LosslessPages
     private static readonly byte[] Animation = System.Text.Encoding.ASCII.GetBytes(RenderSettings.PngAnimationChunk);
     private static readonly byte[] ImageData = System.Text.Encoding.ASCII.GetBytes(RenderSettings.PngDataChunk);
 
-    /// <summary>Write verified image bytes of type media to a private copy in dir, observing ct.</summary>
-    internal static async Task<string> StageAsync(byte[] bytes, string media, string dir, CancellationToken ct)
+    /// <summary>Stage bytes and verify the declared image media in dir before any downstream request, within ct.</summary>
+    internal static async Task<string> StageAndVerifyAsync(byte[] bytes, string media, string dir, CancellationToken ct)
     {
         var path = Path.Combine(dir, media == Media.Png ? RenderSettings.ScratchPng : RenderSettings.ScratchJpeg);
         await File.WriteAllBytesAsync(path, bytes, ct);
+        await DocumentRenderer.RunAsync(RenderSettings.PythonTool, [RenderSettings.BandScript, RenderSettings.VerifyImage, path,
+            media, Policy.MaxOptimizePixels.ToString(CultureInfo.InvariantCulture)], dir, ct);
         return path;
     }
 
