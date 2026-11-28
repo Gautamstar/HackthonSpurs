@@ -1,0 +1,68 @@
+name: Mobile builds
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Build ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: android
+            runner: ubuntu-24.04
+            artifact: frontend/android/app/build/outputs/apk/debug/app-debug.apk
+          - platform: ios
+            runner: macos-26
+            artifact: frontend/OriginVault-simulator.zip
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24.18.0'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - run: npx --no-install cap sync ${{ matrix.platform }}
+      - if: matrix.platform == 'android'
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Build and check debug APK
+        if: matrix.platform == 'android'
+        run: |
+          (cd android && sh gradlew --no-daemon :app:assembleDebug)
+          apk=android/app/build/outputs/apk/debug/app-debug.apk
+          unzip -q "$apk" 'assets/public/*' -d "$RUNNER_TEMP/apk"
+          python3 ../tests/quality/check_mobile_assets.py dist "$RUNNER_TEMP/apk/assets/public"
+      - name: Build and check simulator app
+        if: matrix.platform == 'ios'
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/ios" CODE_SIGNING_ALLOWED=NO build
+          app="$RUNNER_TEMP/ios/Build/Products/Debug-iphonesimulator/App.app"
+          test -x "$app/App"
+          python3 ../tests/quality/check_mobile_assets.py dist "$app/public"
+          ditto -c -k --keepParent "$app" OriginVault-simulator.zip
+      - name: Upload test build
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: origin-vault-${{ matrix.platform }}-${{ github.sha }}
+          path: ${{ matrix.artifact }}
+          retention-days: 14
+          if-no-files-found: error
