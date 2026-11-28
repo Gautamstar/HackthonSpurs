@@ -2,6 +2,12 @@
   "unknown": "Something went wrong. Try again in a moment.",
   "messages": {
     "invalid_request": "Exactly one non-empty file and a valid Idempotency-Key are required.",
+    "invalid_review_request": "Check the assertion, review fields and page limits and try again.",
+    "review_assertion_not_found": "This assertion was not found in the requested receipt.",
+    "review_source_unresolved": "A missing or conflicting source cannot be accepted or corrected as known.",
+    "review_version_conflict": "This assertion has changed. Reload the latest review before saving.",
+    "review_operation_conflict": "This review operation ID was used for a different request.",
+    "review_body_too_large": "The review request exceeds the size limit.",
     "invalid_document_id": "Invalid document ID.",
     "document_not_found": "Document not found.",
     "idempotency_conflict": "This upload key was used for different file content.",

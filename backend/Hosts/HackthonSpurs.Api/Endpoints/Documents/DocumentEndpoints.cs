@@ -13,6 +13,9 @@ internal static class DocumentEndpoints
         documents.MapGet(Wire.ById, DocumentReadEndpoints.Status);
         documents.MapGet(Wire.Result, DocumentReadEndpoints.Result);
         documents.MapGet(Wire.Candidates, DocumentReadEndpoints.Candidates);
+        documents.MapGet(Wire.Reviews, CandidateReviewEndpoints.List);
+        documents.MapGet(Wire.ReviewAssertion, CandidateReviewEndpoints.Detail);
+        documents.MapPost(Wire.ReviewDecisions, CandidateReviewEndpoints.Save).RequireAuthorization(Wire.AdminRole);
         documents.MapGet(Wire.IndexStatus, IndexInspectionEndpoints.Status);
         documents.MapGet(Wire.Chunks, IndexInspectionEndpoints.Chunks);
         documents.MapPost(Wire.Reindex, IndexInspectionEndpoints.Reindex).RequireAuthorization(Wire.AdminRole);

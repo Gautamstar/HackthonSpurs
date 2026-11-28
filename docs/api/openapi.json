@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "HackthonSpurs Document API",
-    "version": "0.4.0",
+    "version": "0.5.0",
     "description": "Contract-first, same-origin, local authenticated single-workspace demo. Synthetic examples only. The Worker and reader are private to the backend."
   },
   "security": [{"workspaceCookie":[]}],
@@ -873,6 +873,359 @@
         }
       }
     },
+    "/api/documents/{id}/reviews": {
+      "parameters": [{"$ref":"#/components/parameters/AcceptLanguage"},{"$ref":"#/components/parameters/DocumentId"}],
+      "get": {
+        "operationId": "listCandidateReviews",
+        "summary": "List the current receipt assertions and latest review decisions",
+        "description": "Authenticated and read-only. No draft is written. This does not produce reviewed product facts.",
+        "parameters": [{"$ref":"#/components/parameters/ReviewOffset"},{"$ref":"#/components/parameters/ReviewLimit"}],
+        "responses": {
+          "200": {
+            "description": "A page of original source assertions and their current decisions.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref":"#/components/schemas/ReviewPage"},
+                "examples": {
+                  "initial": {
+                    "value": {
+                      "documentId": "10000000-0000-4000-8000-000000000002",
+                      "projectionVersion": 1,
+                      "items": [
+                        {
+                          "assertionId": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+                          "source": {
+                            "field": "unitCost",
+                            "rawValue": "12.50",
+                            "normalizedValue": "12.50",
+                            "unit": "CAD",
+                            "status": "candidate",
+                            "evidence": [
+                              {
+                                "locator": {"kind":"cells","sheet":"Example","range":"C3"},
+                                "excerpt": "12.50",
+                                "cellSource": "formulaCache"
+                              },
+                              {
+                                "locator": {"kind":"cells","sheet":"Example","range":"C2"},
+                                "excerpt": "Unit cost CAD",
+                                "cellSource": "literal"
+                              }
+                            ]
+                          },
+                          "version": 0,
+                          "latestDecision": null
+                        }
+                      ],
+                      "nextOffset": null
+                    }
+                  },
+                  "reviewed": {
+                    "value": {
+                      "documentId": "10000000-0000-4000-8000-000000000002",
+                      "projectionVersion": 1,
+                      "items": [
+                        {
+                          "assertionId": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+                          "source": {
+                            "field": "unitCost",
+                            "rawValue": "12.50",
+                            "normalizedValue": "12.50",
+                            "unit": "CAD",
+                            "status": "candidate",
+                            "evidence": [
+                              {
+                                "locator": {"kind":"cells","sheet":"Example","range":"C3"},
+                                "excerpt": "12.50",
+                                "cellSource": "formulaCache"
+                              },
+                              {
+                                "locator": {"kind":"cells","sheet":"Example","range":"C2"},
+                                "excerpt": "Unit cost CAD",
+                                "cellSource": "literal"
+                              }
+                            ]
+                          },
+                          "version": 2,
+                          "latestDecision": {
+                            "version": 2,
+                            "operationId": "30000000-0000-4000-8000-000000000002",
+                            "action": "correct",
+                            "correctedValue": "12.75",
+                            "correctedUnit": "CAD",
+                            "reason": "Confirmed the digit against the original cell.",
+                            "actorId": "40000000-0000-4000-8000-000000000001",
+                            "decidedAt": "2026-11-28T15:45:02.000001+00:00"
+                          }
+                        }
+                      ],
+                      "nextOffset": null
+                    }
+                  },
+                  "noAssertions": {
+                    "value": {
+                      "documentId": "10000000-0000-4000-8000-000000000002",
+                      "projectionVersion": 1,
+                      "items": [],
+                      "nextOffset": null
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {"$ref":"#/components/responses/InvalidReviewInput"},
+          "404": {"$ref":"#/components/responses/NotFound"},
+          "409": {"$ref":"#/components/responses/ReviewReadingUnavailable"},
+          "401": {"$ref":"#/components/responses/AuthenticationRequired"},
+          "422": {"$ref":"#/components/responses/ReviewOverBudget"},
+          "503": {"$ref":"#/components/responses/Unavailable"}
+        }
+      }
+    },
+    "/api/documents/{id}/reviews/{assertionId}": {
+      "parameters": [
+        {"$ref":"#/components/parameters/AcceptLanguage"},
+        {"$ref":"#/components/parameters/DocumentId"},
+        {"$ref":"#/components/parameters/ReviewAssertionId"}
+      ],
+      "get": {
+        "operationId": "getCandidateReview",
+        "summary": "Read an assertion's immutable source and review history",
+        "description": "Authenticated and read-only. A persisted source snapshot is readable by its original ID after a projection version change. History is ascending and bounded; latestDecision is independent of the history cursor.",
+        "parameters": [
+          {"$ref":"#/components/parameters/ReviewAfterVersion"},
+          {"$ref":"#/components/parameters/ReviewLimit"}
+        ],
+        "responses": {
+          "200": {
+            "description": "Original source and a page of its review decisions.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref":"#/components/schemas/ReviewDetail"},
+                "examples": {
+                  "unreviewed": {
+                    "value": {
+                      "documentId": "10000000-0000-4000-8000-000000000002",
+                      "projectionVersion": 1,
+                      "assertionId": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+                      "source": {
+                        "field": "unitCost",
+                        "rawValue": "12.50",
+                        "normalizedValue": "12.50",
+                        "unit": "CAD",
+                        "status": "candidate",
+                        "evidence": [
+                          {
+                            "locator": {"kind":"cells","sheet":"Example","range":"C3"},
+                            "excerpt": "12.50",
+                            "cellSource": "formulaCache"
+                          },
+                          {
+                            "locator": {"kind":"cells","sheet":"Example","range":"C2"},
+                            "excerpt": "Unit cost CAD",
+                            "cellSource": "literal"
+                          }
+                        ]
+                      },
+                      "version": 0,
+                      "latestDecision": null,
+                      "history": [],
+                      "nextAfterVersion": null
+                    }
+                  },
+                  "corrected": {
+                    "value": {
+                      "documentId": "10000000-0000-4000-8000-000000000002",
+                      "projectionVersion": 1,
+                      "assertionId": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+                      "source": {
+                        "field": "unitCost",
+                        "rawValue": "12.50",
+                        "normalizedValue": "12.50",
+                        "unit": "CAD",
+                        "status": "candidate",
+                        "evidence": [
+                          {
+                            "locator": {"kind":"cells","sheet":"Example","range":"C3"},
+                            "excerpt": "12.50",
+                            "cellSource": "formulaCache"
+                          },
+                          {
+                            "locator": {"kind":"cells","sheet":"Example","range":"C2"},
+                            "excerpt": "Unit cost CAD",
+                            "cellSource": "literal"
+                          }
+                        ]
+                      },
+                      "version": 2,
+                      "latestDecision": {
+                        "version": 2,
+                        "operationId": "30000000-0000-4000-8000-000000000002",
+                        "action": "correct",
+                        "correctedValue": "12.75",
+                        "correctedUnit": "CAD",
+                        "reason": "Confirmed the digit against the original cell.",
+                        "actorId": "40000000-0000-4000-8000-000000000001",
+                        "decidedAt": "2026-11-28T15:45:02.000001+00:00"
+                      },
+                      "history": [
+                        {
+                          "version": 1,
+                          "operationId": "30000000-0000-4000-8000-000000000001",
+                          "action": "accept",
+                          "correctedValue": null,
+                          "correctedUnit": null,
+                          "reason": null,
+                          "actorId": "40000000-0000-4000-8000-000000000001",
+                          "decidedAt": "2026-11-28T15:45:01.000001+00:00"
+                        },
+                        {
+                          "version": 2,
+                          "operationId": "30000000-0000-4000-8000-000000000002",
+                          "action": "correct",
+                          "correctedValue": "12.75",
+                          "correctedUnit": "CAD",
+                          "reason": "Confirmed the digit against the original cell.",
+                          "actorId": "40000000-0000-4000-8000-000000000001",
+                          "decidedAt": "2026-11-28T15:45:02.000001+00:00"
+                        }
+                      ],
+                      "nextAfterVersion": null
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {"$ref":"#/components/responses/InvalidReviewInput"},
+          "404": {"$ref":"#/components/responses/ReviewTargetNotFound"},
+          "409": {"$ref":"#/components/responses/ReviewReadingUnavailable"},
+          "401": {"$ref":"#/components/responses/AuthenticationRequired"},
+          "422": {"$ref":"#/components/responses/ReviewOverBudget"},
+          "503": {"$ref":"#/components/responses/Unavailable"}
+        }
+      }
+    },
+    "/api/documents/{id}/reviews/{assertionId}/decisions": {
+      "parameters": [
+        {"$ref":"#/components/parameters/AcceptLanguage"},
+        {"$ref":"#/components/parameters/DocumentId"},
+        {"$ref":"#/components/parameters/ReviewAssertionId"}
+      ],
+      "post": {
+        "operationId": "saveCandidateReviewDecision",
+        "summary": "Append an explicit decision as a workspace administrator",
+        "description": "Administrator only. No client-supplied actor or citation. Send the displayed version and a fresh operation ID for an intentional change. An exact retry by the same actor for the same assertion returns the original event, including after subsequent decisions. Missing and conflicting sources cannot become known values. Maximum request body: 8192 bytes.",
+        "parameters": [{"$ref":"#/components/parameters/WorkspaceRequest"}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {"$ref":"#/components/schemas/ReviewDecisionRequest"},
+              "examples": {
+                "accept": {
+                  "value": {"operationId":"30000000-0000-4000-8000-000000000001","expectedVersion":0,"action":"accept"}
+                },
+                "correct": {
+                  "value": {
+                    "operationId": "30000000-0000-4000-8000-000000000002",
+                    "expectedVersion": 1,
+                    "action": "correct",
+                    "correctedValue": "12.75",
+                    "correctedUnit": "CAD",
+                    "reason": "Confirmed the digit against the original cell."
+                  }
+                },
+                "reject": {
+                  "value": {
+                    "operationId": "30000000-0000-4000-8000-000000000003",
+                    "expectedVersion": 2,
+                    "action": "reject",
+                    "reason": "Not usable for the requested scope."
+                  }
+                },
+                "leaveUnresolved": {
+                  "value": {
+                    "operationId": "30000000-0000-4000-8000-000000000004",
+                    "expectedVersion": 0,
+                    "action": "unresolved"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The new decision or the original decision for an exact retry.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref":"#/components/schemas/ReviewDecision"},
+                "examples": {
+                  "accepted": {
+                    "value": {
+                      "version": 1,
+                      "operationId": "30000000-0000-4000-8000-000000000001",
+                      "action": "accept",
+                      "correctedValue": null,
+                      "correctedUnit": null,
+                      "reason": null,
+                      "actorId": "40000000-0000-4000-8000-000000000001",
+                      "decidedAt": "2026-11-28T15:45:01.000001+00:00"
+                    }
+                  },
+                  "corrected": {
+                    "value": {
+                      "version": 2,
+                      "operationId": "30000000-0000-4000-8000-000000000002",
+                      "action": "correct",
+                      "correctedValue": "12.75",
+                      "correctedUnit": "CAD",
+                      "reason": "Confirmed the digit against the original cell.",
+                      "actorId": "40000000-0000-4000-8000-000000000001",
+                      "decidedAt": "2026-11-28T15:45:02.000001+00:00"
+                    }
+                  },
+                  "rejected": {
+                    "value": {
+                      "version": 3,
+                      "operationId": "30000000-0000-4000-8000-000000000003",
+                      "action": "reject",
+                      "correctedValue": null,
+                      "correctedUnit": null,
+                      "reason": "Not usable for the requested scope.",
+                      "actorId": "40000000-0000-4000-8000-000000000001",
+                      "decidedAt": "2026-11-28T15:45:03.000001+00:00"
+                    }
+                  },
+                  "unresolved": {
+                    "value": {
+                      "version": 1,
+                      "operationId": "30000000-0000-4000-8000-000000000004",
+                      "action": "unresolved",
+                      "correctedValue": null,
+                      "correctedUnit": null,
+                      "reason": null,
+                      "actorId": "40000000-0000-4000-8000-000000000001",
+                      "decidedAt": "2026-11-28T15:45:01.000001+00:00"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {"$ref":"#/components/responses/InvalidReviewInput"},
+          "403": {"$ref":"#/components/responses/ReviewDenied"},
+          "404": {"$ref":"#/components/responses/ReviewTargetNotFound"},
+          "409": {"$ref":"#/components/responses/ReviewWriteConflict"},
+          "413": {"$ref":"#/components/responses/ReviewBodyTooLarge"},
+          "401": {"$ref":"#/components/responses/AuthenticationRequired"},
+          "422": {"$ref":"#/components/responses/ReviewOverBudget"},
+          "503": {"$ref":"#/components/responses/Unavailable"}
+        }
+      }
+    },
     "/api/documents/{id}/index-status": {
       "parameters": [{"$ref":"#/components/parameters/AcceptLanguage"},{"$ref":"#/components/parameters/DocumentId"}],
       "get": {
@@ -1172,6 +1525,25 @@
     "parameters": {
       "AcceptLanguage": {"name":"Accept-Language","in":"header","required":false,"description":"Preferred languages for public problem titles, with optional quality weights. English is the default; regional tags use a supported base language.","schema":{"type":"string","example":"fr-CA, en;q=0.5"}},
       "DocumentId": {"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}},
+      "ReviewAssertionId": {
+        "name": "assertionId",
+        "in": "path",
+        "required": true,
+        "schema": {"$ref":"#/components/schemas/ReviewAssertionId"}
+      },
+      "ReviewOffset": {
+        "name": "offset",
+        "in": "query",
+        "schema": {"type":"integer","minimum":0,"maximum":5000,"default":0},
+        "description": "Zero-based assertion ordinal."
+      },
+      "ReviewAfterVersion": {
+        "name": "afterVersion",
+        "in": "query",
+        "schema": {"type":"integer","minimum":0,"maximum":2147483647,"default":0},
+        "description": "Exclusive ascending history cursor."
+      },
+      "ReviewLimit": {"name":"limit","in":"query","schema":{"type":"integer","minimum":1,"maximum":50,"default":25}},
       "WorkspaceRequest": {
         "in": "header",
         "name": "X-Workspace-Request",
@@ -1458,6 +1830,159 @@
           }
         ]
       },
+      "ReviewAssertionId": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$",
+        "description": "Opaque identity issued for this original assertion on this receipt."
+      },
+      "ReviewDecisionRequest": {
+        "type": "object",
+        "required": ["operationId","expectedVersion","action"],
+        "additionalProperties": false,
+        "properties": {
+          "operationId": {"type":"string","format":"uuid","not":{"const":"00000000-0000-0000-0000-000000000000"}},
+          "expectedVersion": {"type":"integer","minimum":0,"maximum":2147483646},
+          "action": {"enum":["accept","correct","reject","unresolved"]},
+          "correctedValue": {
+            "type": ["string","null"],
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[^\\u0000-\\u001F\\u007F-\\u009F]*\\S[^\\u0000-\\u001F\\u007F-\\u009F]*$",
+            "description": "For a measured field, send an invariant decimal in a string without separators, with a dot as the decimal point."
+          },
+          "correctedUnit": {
+            "type": ["string","null"],
+            "minLength": 1,
+            "maxLength": 32,
+            "pattern": "^[^\\u0000-\\u001F\\u007F-\\u009F]*\\S[^\\u0000-\\u001F\\u007F-\\u009F]*$",
+            "description": "Required for a measured field; forbidden otherwise."
+          },
+          "reason": {
+            "type": ["string","null"],
+            "minLength": 1,
+            "maxLength": 500,
+            "pattern": "^[^\\u0000-\\u001F\\u007F-\\u009F]*\\S[^\\u0000-\\u001F\\u007F-\\u009F]*$",
+            "description": "Required nonblank reason for a correction; optional for other actions."
+          }
+        },
+        "allOf": [
+          {
+            "if": {"properties":{"action":{"const":"correct"}}},
+            "then": {
+              "required": ["correctedValue","reason"],
+              "properties": {"correctedValue":{"type":"string"},"reason":{"type":"string"}}
+            },
+            "else": {"properties":{"correctedValue":{"type":"null"},"correctedUnit":{"type":"null"}}}
+          }
+        ]
+      },
+      "ReviewDecision": {
+        "type": "object",
+        "required": ["version","operationId","action","correctedValue","correctedUnit","reason","actorId","decidedAt"],
+        "additionalProperties": false,
+        "properties": {
+          "version": {"type":"integer","minimum":1,"maximum":2147483647},
+          "operationId": {"type":"string","format":"uuid","not":{"const":"00000000-0000-0000-0000-000000000000"}},
+          "action": {"enum":["accept","correct","reject","unresolved"]},
+          "correctedValue": {
+            "type": ["string","null"],
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[^\\u0000-\\u001F\\u007F-\\u009F]*\\S[^\\u0000-\\u001F\\u007F-\\u009F]*$",
+            "description": "For a measured field, send an invariant decimal in a string without separators, with a dot as the decimal point."
+          },
+          "correctedUnit": {
+            "type": ["string","null"],
+            "minLength": 1,
+            "maxLength": 32,
+            "pattern": "^[^\\u0000-\\u001F\\u007F-\\u009F]*\\S[^\\u0000-\\u001F\\u007F-\\u009F]*$",
+            "description": "Required for a measured field; forbidden otherwise."
+          },
+          "reason": {
+            "type": ["string","null"],
+            "minLength": 1,
+            "maxLength": 500,
+            "pattern": "^[^\\u0000-\\u001F\\u007F-\\u009F]*\\S[^\\u0000-\\u001F\\u007F-\\u009F]*$",
+            "description": "Required nonblank reason for a correction; optional for other actions."
+          },
+          "actorId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Authenticated account UUID recorded by the server."
+          },
+          "decidedAt": {"type":"string","format":"date-time","description":"UTC timestamp set by the server."}
+        },
+        "allOf": [
+          {
+            "if": {"properties":{"action":{"const":"correct"}}},
+            "then": {
+              "required": ["correctedValue","reason"],
+              "properties": {"correctedValue":{"type":"string"},"reason":{"type":"string"}}
+            },
+            "else": {"properties":{"correctedValue":{"type":"null"},"correctedUnit":{"type":"null"}}}
+          }
+        ]
+      },
+      "ReviewSummary": {
+        "type": "object",
+        "required": ["assertionId","source","version","latestDecision"],
+        "additionalProperties": false,
+        "properties": {
+          "assertionId": {"$ref":"#/components/schemas/ReviewAssertionId"},
+          "source": {"$ref":"#/components/schemas/CandidateAssertion"},
+          "version": {"type":"integer","minimum":0,"maximum":2147483647},
+          "latestDecision": {"oneOf":[{"$ref":"#/components/schemas/ReviewDecision"},{"type":"null"}]}
+        },
+        "allOf": [
+          {
+            "if": {"properties":{"version":{"const":0}}},
+            "then": {"properties":{"latestDecision":{"type":"null"}}},
+            "else": {"properties":{"latestDecision":{"type":"object"}}}
+          }
+        ]
+      },
+      "ReviewPage": {
+        "type": "object",
+        "required": ["documentId","projectionVersion","items","nextOffset"],
+        "additionalProperties": false,
+        "properties": {
+          "documentId": {"type":"string","format":"uuid"},
+          "projectionVersion": {"type":"integer","minimum":1},
+          "items": {"type":"array","maxItems":50,"items":{"$ref":"#/components/schemas/ReviewSummary"}},
+          "nextOffset": {"oneOf":[{"type":"integer","minimum":1,"maximum":5000},{"type":"null"}]}
+        }
+      },
+      "ReviewDetail": {
+        "type": "object",
+        "required": [
+          "documentId",
+          "projectionVersion",
+          "assertionId",
+          "source",
+          "version",
+          "latestDecision",
+          "history",
+          "nextAfterVersion"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "documentId": {"type":"string","format":"uuid"},
+          "projectionVersion": {"type":"integer","minimum":1},
+          "assertionId": {"$ref":"#/components/schemas/ReviewAssertionId"},
+          "source": {"$ref":"#/components/schemas/CandidateAssertion"},
+          "version": {"type":"integer","minimum":0,"maximum":2147483647},
+          "latestDecision": {"oneOf":[{"$ref":"#/components/schemas/ReviewDecision"},{"type":"null"}]},
+          "history": {"type":"array","maxItems":50,"items":{"$ref":"#/components/schemas/ReviewDecision"}},
+          "nextAfterVersion": {"oneOf":[{"type":"integer","minimum":1,"maximum":2147483647},{"type":"null"}]}
+        },
+        "allOf": [
+          {
+            "if": {"properties":{"version":{"const":0}}},
+            "then": {"properties":{"latestDecision":{"type":"null"}}},
+            "else": {"properties":{"latestDecision":{"type":"object"}}}
+          }
+        ]
+      },
       "CandidateProjection": {
         "type":"object",
         "required":["documentId","version","assertions"],
@@ -1600,6 +2125,177 @@
       }
     },
     "responses": {
+      "InvalidReviewInput": {
+        "description": "Malformed receipt, assertion identity, pagination or review payload.",
+        "headers": {
+          "Content-Language": {"$ref":"#/components/headers/ContentLanguage"},
+          "Vary": {"$ref":"#/components/headers/VaryLanguage"}
+        },
+        "content": {
+          "application/problem+json": {
+            "schema": {"$ref":"#/components/schemas/Problem"},
+            "examples": {
+              "invalid_document_id": {
+                "value": {"status":400,"code":"invalid_document_id","title":"Invalid document ID."}
+              },
+              "invalid_review_request": {
+                "value": {
+                  "status": 400,
+                  "code": "invalid_review_request",
+                  "title": "Check the assertion, review fields and page limits and try again."
+                }
+              }
+            }
+          }
+        }
+      },
+      "ReviewTargetNotFound": {
+        "description": "No visible receipt or no matching assertion in that receipt.",
+        "headers": {
+          "Content-Language": {"$ref":"#/components/headers/ContentLanguage"},
+          "Vary": {"$ref":"#/components/headers/VaryLanguage"}
+        },
+        "content": {
+          "application/problem+json": {
+            "schema": {"$ref":"#/components/schemas/Problem"},
+            "examples": {
+              "document_not_found": {"value":{"status":404,"code":"document_not_found","title":"Document not found."}},
+              "review_assertion_not_found": {
+                "value": {
+                  "status": 404,
+                  "code": "review_assertion_not_found",
+                  "title": "This assertion was not found in the requested receipt."
+                }
+              }
+            }
+          }
+        }
+      },
+      "ReviewReadingUnavailable": {
+        "description": "A pending or terminally failed reading has no current assertion list.",
+        "headers": {
+          "Content-Language": {"$ref":"#/components/headers/ContentLanguage"},
+          "Vary": {"$ref":"#/components/headers/VaryLanguage"}
+        },
+        "content": {
+          "application/problem+json": {
+            "schema": {"$ref":"#/components/schemas/Problem"},
+            "examples": {
+              "result_not_ready": {
+                "value": {"status":409,"code":"result_not_ready","title":"Document is queued or processing."}
+              },
+              "processing_failed": {
+                "value": {"status":409,"code":"processing_failed","title":"Processing failed; no result is available."}
+              }
+            }
+          }
+        }
+      },
+      "ReviewWriteConflict": {
+        "description": "The reading is unavailable, the source cannot be established, the decision is stale, or the operation ID was reused.",
+        "headers": {
+          "Content-Language": {"$ref":"#/components/headers/ContentLanguage"},
+          "Vary": {"$ref":"#/components/headers/VaryLanguage"}
+        },
+        "content": {
+          "application/problem+json": {
+            "schema": {"$ref":"#/components/schemas/Problem"},
+            "examples": {
+              "result_not_ready": {
+                "value": {"status":409,"code":"result_not_ready","title":"Document is queued or processing."}
+              },
+              "processing_failed": {
+                "value": {"status":409,"code":"processing_failed","title":"Processing failed; no result is available."}
+              },
+              "review_source_unresolved": {
+                "value": {
+                  "status": 409,
+                  "code": "review_source_unresolved",
+                  "title": "A missing or conflicting source cannot be accepted or corrected as known."
+                }
+              },
+              "review_version_conflict": {
+                "value": {
+                  "status": 409,
+                  "code": "review_version_conflict",
+                  "title": "This assertion has changed. Reload the latest review before saving."
+                }
+              },
+              "review_operation_conflict": {
+                "value": {
+                  "status": 409,
+                  "code": "review_operation_conflict",
+                  "title": "This review operation ID was used for a different request."
+                }
+              }
+            }
+          }
+        }
+      },
+      "ReviewDenied": {
+        "description": "The acting account is not an administrator or the workspace header is missing.",
+        "headers": {
+          "Content-Language": {"$ref":"#/components/headers/ContentLanguage"},
+          "Vary": {"$ref":"#/components/headers/VaryLanguage"}
+        },
+        "content": {
+          "application/problem+json": {
+            "schema": {"$ref":"#/components/schemas/Problem"},
+            "examples": {
+              "forbidden": {"value":{"status":403,"code":"forbidden","title":"Your role does not allow this action."}},
+              "workspace_request_required": {
+                "value": {
+                  "status": 403,
+                  "code": "workspace_request_required",
+                  "title": "The workspace request header is required."
+                }
+              }
+            }
+          }
+        }
+      },
+      "ReviewBodyTooLarge": {
+        "description": "The review request body is larger than 8192 bytes.",
+        "headers": {
+          "Content-Language": {"$ref":"#/components/headers/ContentLanguage"},
+          "Vary": {"$ref":"#/components/headers/VaryLanguage"}
+        },
+        "content": {
+          "application/problem+json": {
+            "schema": {"$ref":"#/components/schemas/Problem"},
+            "examples": {
+              "review_body_too_large": {
+                "value": {
+                  "status": 413,
+                  "code": "review_body_too_large",
+                  "title": "The review request exceeds the size limit."
+                }
+              }
+            }
+          }
+        }
+      },
+      "ReviewOverBudget": {
+        "description": "The current candidate projection is over budget; no partial page or write is returned.",
+        "headers": {
+          "Content-Language": {"$ref":"#/components/headers/ContentLanguage"},
+          "Vary": {"$ref":"#/components/headers/VaryLanguage"}
+        },
+        "content": {
+          "application/problem+json": {
+            "schema": {"$ref":"#/components/schemas/Problem"},
+            "examples": {
+              "candidate_projection_over_budget": {
+                "value": {
+                  "status": 422,
+                  "code": "candidate_projection_over_budget",
+                  "title": "The reading exceeds the candidate projection limits. Review the original reading."
+                }
+              }
+            }
+          }
+        }
+      },
       "AuthenticationRequired": {
         "description": "Sign in to access the workspace.",
         "headers": {"Content-Language":{"$ref":"#/components/headers/ContentLanguage"},"Vary":{"$ref":"#/components/headers/VaryLanguage"}},

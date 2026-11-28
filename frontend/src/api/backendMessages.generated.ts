@@ -2,6 +2,12 @@
 type Row = readonly [string, string, string];
 const messages: ReadonlyMap<string, Row> = new Map<string, Row>([
   ["invalid_request", ["Select a non-empty document and try again.", "Selecciona un documento que no esté vacío y vuelve a intentarlo.", "Sélectionnez un document non vide, puis réessayez."]],
+  ["invalid_review_request", ["Check the assertion, review fields and page limits and try again.", "Verifica la afirmación, los campos de revisión y los límites de página e inténtalo de nuevo.", "Vérifiez l’assertion, les champs de révision et la taille de la page, puis réessayez."]],
+  ["review_assertion_not_found", ["This assertion was not found in the requested receipt.", "No se encontró esta afirmación en el documento solicitado.", "Cette assertion est introuvable dans le document demandé."]],
+  ["review_source_unresolved", ["A missing or conflicting source cannot be accepted or corrected as known.", "Una fuente ausente o contradictoria no puede aceptarse ni corregirse como conocida.", "Une source manquante ou contradictoire ne peut être acceptée ni corrigée comme une valeur connue."]],
+  ["review_version_conflict", ["This assertion has changed. Reload the latest review before saving.", "La afirmación cambió. Vuelve a cargar la última revisión antes de guardar.", "Cette assertion a changé. Rechargez la dernière révision avant d’enregistrer."]],
+  ["review_operation_conflict", ["This review operation ID was used for a different request.", "Este ID de operación de revisión ya se utilizó para otra solicitud.", "Cet identifiant d’opération de révision a été utilisé pour une autre requête."]],
+  ["review_body_too_large", ["The review request exceeds the size limit.", "La solicitud de revisión supera el tamaño permitido.", "La requête de révision dépasse la taille autorisée."]],
   ["invalid_document_id", ["Invalid document ID.", "El identificador del documento no es válido.", "L’identifiant du document n’est pas valide."]],
   ["document_not_found", ["This document ID is unknown.", "No se reconoce este identificador de documento.", "Cet identifiant de document est inconnu."]],
   ["idempotency_conflict", ["This upload key was already used for a different file. Upload it again as a new submission.", "Esta clave de carga ya se usó para otro archivo. Inicia una nueva carga.", "Cette clé de téléversement a déjà été utilisée pour un autre fichier. Lancez un nouveau téléversement."]],

@@ -6,7 +6,7 @@
 
 ## Workspace session
 
-Sign in (`POST /api/auth/login`), then use the same-origin HttpOnly cookie for all document and account requests. Send `X-Workspace-Request: 1` on every POST/PATCH, including login and search. A reader may search or follow a receipt but may not upload. See [workspace roles and provisioning](../workspace-access.md) and the [schema](openapi.json) for the user-management contract. Treat 401 as an expired/missing session and 403 as a refusal, not a retryable document-processing error. Unauthenticated legacy callers must sign in; document success payloads have not changed.
+Sign in (`POST /api/auth/login`), then use the same-origin HttpOnly cookie for all document and account requests. Send `X-Workspace-Request: 1` on every POST/PATCH, including login and search. A reader may search, follow a receipt or inspect its review history, but may not upload or save a decision. See [workspace roles and provisioning](../workspace-access.md) and the [schema](openapi.json) for the user-management contract. Treat 401 as an expired/missing session and 403 as a refusal, not a retryable document-processing error. Unauthenticated legacy callers must sign in; document success payloads have not changed.
 
 ## Upload → poll → read
 
@@ -74,6 +74,23 @@ Both workspace roles may use this separate GET. The response has a receipt-level
 - `200` with no assertions means no rule produced a candidate, not verified absence. `409` matches the result route's pending/failed distinction. `422/candidate_projection_over_budget` returns no partial data (5,000 assertions, 1.2 million value/excerpt UTF-16 code units, 64 recognized headings or two auxiliary headings of a given unit kind per block); the original result remains available. `503` does not mean there was no evidence. Render all excerpts as untrusted plain text.
 
 The projection reads stored JSON only. It never changes the technical result, starts OCR or embeddings, reopens originals, fetches a website, verifies a source's relevance or persists human review. A page receipt is not a dated website claim; a separately reviewed website assertion needs its captured URL and date as described in the [offline evidence reference](../evidence-reference.md).
+
+## Durable review by receipt
+
+The server API is implemented independently of the React Review and Problems screens. Those screens still use browser-local candidates and decisions; their local IDs, decisions and optional second-review toggle are not server audit data. Do not send them as accepted facts or automatically import them. Wiring those screens and the product tracker is a separate task.
+
+| Request | What the caller should do |
+|---|---|
+| `GET /api/documents/{id}/reviews?offset=0&limit=25` | Get the current projection's `items`. Keep the opaque, receipt-scoped `assertionId`, render `source` verbatim and show the latest event (or unreviewed if `version: 0`). Follow `nextOffset` until null. Never derive IDs from a value, a field name or an old browser-local ID. |
+| `GET /api/documents/{id}/reviews/{assertionId}?afterVersion=0&limit=25` | Read the original source, head `version`, `latestDecision` and ascending `history`. Follow `nextAfterVersion` until null. The head is current even when requesting only old history or a cursor beyond the head. A saved historical source can still be opened by its original ID after a projection revision that removes it from the current list. |
+| `POST /api/documents/{id}/reviews/{assertionId}/decisions` | Administrator only. Send the workspace cookie, `X-Workspace-Request: 1`, JSON with a new `operationId` (a nonzero UUID), the displayed `expectedVersion` and an explicit `action`. The server alone supplies `actorId`, `decidedAt` and the cited source. Read the new head after success; the response itself is the appended (or replayed) event. |
+
+- `accept` accepts the normalized assertion for this source; it does not approve the document or product. `correct` requires a nonblank reason and a valid value for the original field type. Send measured values as invariant numeric strings with a decimal point, no grouping separators, and a separate supported `correctedUnit`. Only non-measured fields omit the unit. Corrections are manual judgments; preserve and show the original value and citations beside them.
+- `reject` and `unresolved` record a decision but do not establish a value. Do not send corrected fields for them or for `accept`. An absent assertion has no ID to mutate. A located unresolved or conflicting assertion supports only `reject` or `unresolved`; send neither as an approved value. Independent assertions, including conflicting ones in different receipts, are never consolidated here.
+- All list and history requests default to 25 items and cap at 50. List offsets are ordinal in the current projection (0–5,000). The API inherits the candidate projection's source limits. Decision JSON is capped at 8,192 bytes; reason, value and unit are limited to 500, 512 and 32 UTF-16 code units respectively. Do not send client actor/citation or any other undeclared field. Treat evidence and reasons as untrusted plain text and avoid preserving them in browser storage or logs.
+- After a network failure or `503`, retry unchanged with the same operation ID and same authenticated actor. The original event can be returned even after a newer one exists; reload before applying anything to a tracker. `409/review_operation_conflict` means the ID was already bound to a different request (including actor); `409/review_version_conflict` requires reloading and an intentional new operation, not a blind version bump. `409/review_source_unresolved` is not retryable as an accept/correction. Respect 401 and 403; use reading-state problems for polling uploaded files and never treat a failed save as approval.
+
+See the [OpenAPI examples](openapi.json) for each action, response and machine-readable problem. See [review migration and rollback](../ARCHITECTURE.md#candidate-review-migration-and-rollback) before deploying.
 
 ## Index → search (optional SPUR overlay)
 
