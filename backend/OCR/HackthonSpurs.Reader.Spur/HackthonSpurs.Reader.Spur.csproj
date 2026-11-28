@@ -4,8 +4,13 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
-  <ItemGroup><InternalsVisibleTo Include="SpurReader.Tests" /></ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="../../Shared/HackthonSpurs.Resources/HackthonSpurs.Resources.csproj" />
+    <InternalsVisibleTo Include="SpurReader.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../HackthonSpurs.Documents/HackthonSpurs.Documents.csproj" />
+    <PackageReference Include="AWSSDK.S3" Version="3.7.415.5" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15"
+      PrivateAssets="all" />
   </ItemGroup>
 </Project>

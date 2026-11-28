@@ -1,7 +1,14 @@
 import { getJson, toProblem } from "./client";
 import { ApiError } from "./errors";
-import { workspaceFetch } from "./workspaceFetch";
-import type { DocumentDetailView, DocumentIndexStatus, SearchStats, SemanticSearchResponse } from "./types";
+import type {
+  DocumentDetailView,
+  HsCodeSuggestionResponse,
+  IndexDocumentResponse,
+  Problem,
+  Receipt,
+  SearchStats,
+  SemanticSearchResponse,
+} from "./types";
 
 /** Read the durable index state without initiating any work.
  * @param id - Document receipt identifier.
@@ -44,4 +51,25 @@ export function getDocumentDetail(id: string, signal?: AbortSignal): Promise<Doc
 export async function reindexDocument(id: string) {
   const response = await workspaceFetch(`/api/documents/${encodeURIComponent(id)}/reindex`, { method: "POST" });
   if (!response.ok) throw new ApiError(await toProblem(response));
+}
+
+export async function suggestHsCodes(
+  productId: string,
+  productName?: string,
+  query?: string,
+  language?: "en" | "fr",
+): Promise<HsCodeSuggestionResponse> {
+  const res = await fetch("/api/hs-codes/suggest", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({
+      productId,
+      productName: productName || undefined,
+      query: query || undefined,
+      language: language || undefined,
+      topK: 8,
+    }),
+  });
+  if (!res.ok) throw new ApiError(await readProblem(res));
+  return (await res.json()) as HsCodeSuggestionResponse;
 }

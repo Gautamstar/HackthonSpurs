@@ -3,8 +3,11 @@ import { useMemo, useState } from "react";
 import { publicPassportUrl } from "../data/passportUrl";
 import { logActivity, useSettings } from "../data/settings";
 import { QRCodeSVG } from "qrcode.react";
-import type { Passport, PassportField } from "../data/types";
+import { HsCodeSuggester } from "../components/HsCodeSuggester";
 import { PassportView } from "../components/PassportView";
+import { useConfirmedHsCodes } from "../data/hsStore";
+import type { Passport, PassportField } from "../data/types";
+import { useLang, type Lang } from "../i18n";
 import "./Passports.css";
 
 /** Check whether a passport field is approved or explicitly unavailable and may be included in a demo preview. */
@@ -22,12 +25,14 @@ const STATUS_TEXT: Record<PassportField["status"], MessageKey> = {
   flagged: "passports.needsCorrection",
 };
 
-/**
- * Preview the passport and select which allowed fields appear. The QR link can carry only the first
- * `linkFields` fields, which are the published sample ones; zero means no link is available.
- */
-export function Passports({ passport, linkFields }: { passport: Passport; linkFields: number }) {
-  const { defaultShared, defaultShowLots } = useSettings();
+/** Builds the public link. Shared fields are encoded by index so the QR changes as you toggle. */
+export function publicPassportUrl(productId: string, sharedIdx: number[], lots: boolean, lang: Lang = "en") {
+  const q = new URLSearchParams({ share: sharedIdx.join(","), lots: lots ? "1" : "0", lang });
+  return `${window.location.origin}${window.location.pathname}#/p/${encodeURIComponent(productId)}?${q}`;
+}
+
+export function Passports({ passport }: { passport: Passport }) {
+  const { lang, t } = useLang();
   const [shared, setShared] = useState<Set<string>>(
     () =>
       new Set(
@@ -38,6 +43,7 @@ export function Passports({ passport, linkFields }: { passport: Passport; linkFi
   );
   const [showLots, setShowLots] = useState(defaultShowLots);
   const [copied, setCopied] = useState(false);
+  const hs = useConfirmedHsCodes();
 
   const counts = useMemo(() => {
     /** Count passport fields with the supplied status. */
@@ -45,8 +51,8 @@ export function Passports({ passport, linkFields }: { passport: Passport; linkFi
     return { verified: by("verified"), flagged: by("flagged"), missing: by("missing"), pending: by("pending") };
   }, [passport]);
 
-  const sharedIdx = passport.fields.flatMap((f, i) => (i < linkFields && shared.has(f.label) ? [i] : []));
-  const url = publicPassportUrl(passport.productId, sharedIdx, showLots);
+  const sharedIdx = passport.fields.flatMap((f, i) => (shared.has(f.label) ? [i] : []));
+  const url = publicPassportUrl(passport.productId, sharedIdx, showLots, lang);
 
   /** Toggle whether the field indicated by label is included in the preview. */
   const toggle = (label: string) =>
@@ -72,7 +78,7 @@ export function Passports({ passport, linkFields }: { passport: Passport; linkFi
   return (
     <div className="ps">
       <div className="ps__head">
-        <p className="ps__kind">{msg("passports.passport")}</p>
+        <p className="ps__kind">{t("pp.kind")}</p>
         <h1>
           <span className="ps__id">{passport.productId}</span> {passport.name}
         </h1>
@@ -92,9 +98,16 @@ export function Passports({ passport, linkFields }: { passport: Passport; linkFi
 
       <div className="ps__grid">
         <div className="ps__controls">
+          <HsCodeSuggester
+            defaultProductId={passport.productId}
+            defaultProductName={passport.name}
+            confirmedItems={hs.items}
+            onConfirm={hs.confirm}
+            onRemove={hs.remove}
+          />
           <section className="panel panel--flush ps__section" aria-labelledby="share-title">
             <div className="ps__section-head">
-              <h2 id="share-title">{msg("passports.fieldsToShare")}</h2>
+              <h2 id="share-title">{t("pp.fieldsToShare")}</h2>
               <span className="muted small">
                 {shared.size} {msg("certificationDraft.of")} {passport.fields.length} {msg("passports.sharedOnlyFieldsYouSwitchOnAre")}
               </span>
@@ -155,38 +168,34 @@ export function Passports({ passport, linkFields }: { passport: Passport; linkFi
             </ul>
           </section>
 
-          {linkFields ? (
-            <section className="panel qr-card" aria-labelledby="qr-title">
-              <div className="qr-card__code">
-                <QRCodeSVG value={url} size={148} marginSize={2} title={msg("passports.qRCodeForThePassport", passport.productId)} />
-              </div>
-              <div className="qr-card__text">
-                <h2 id="qr-title">{msg("passports.buyerLink")}</h2>
+          <section className="panel qr-card" aria-labelledby="qr-title">
+            <div className="qr-card__code">
+              <QRCodeSVG value={url} size={148} marginSize={2} title={`QR code for the ${passport.productId} passport`} />
+            </div>
+            <div className="qr-card__text">
+              <h2 id="qr-title">{t("pp.buyerLink")}</h2>
 
-                <div className="qr-card__actions">
-                  <button type="button" className="btn btn--sm" onClick={copy}>
-                    {copied ? msg("passports.copied") : msg("buyerAccess.copyLink")}
-                  </button>
-                  <a className="btn btn--sm btn--primary qr-card__open" href={url} target="_blank" rel="noreferrer">
-                    {msg("passports.openAsBuyer")}
-                  </a>
-                </div>
-                <span className="visually-hidden" aria-live="polite">
-                  {copied ? msg("buyerAccess.linkCopied") : ""}
-                </span>
+              <div className="qr-card__actions">
+                <button type="button" className="btn btn--sm" onClick={copy}>
+                  {copied ? t("pp.copied") : t("pp.copyLink")}
+                </button>
+                <a className="btn btn--sm btn--primary qr-card__open" href={url} target="_blank" rel="noreferrer">
+                  {t("pp.openBuyer")}
+                </a>
               </div>
-            </section>
-          ) : (
-            <p className="notice">{msg("intake.noBuyerLink")}</p>
-          )}
+              <span className="visually-hidden" aria-live="polite">
+                {copied ? t("pp.copied") : ""}
+              </span>
+            </div>
+          </section>
         </div>
 
         <section className="panel panel--flush ps__preview" aria-labelledby="preview-label">
           <h2 className="ps__preview-label" id="preview-label">
-            {msg("passports.buyerPreview")}
+            {t("pp.buyerPreview")}
           </h2>
           <div className="ps__preview-body">
-            <PassportView passport={passport} shared={shared} showLots={showLots} />
+            <PassportView passport={passport} shared={shared} showLots={showLots} hsCodes={hs.items} />
           </div>
         </section>
       </div>

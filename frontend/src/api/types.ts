@@ -60,20 +60,11 @@ export interface Problem {
 export const ACCEPTED_TYPES = [
   "application/pdf",
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   "text/csv",
 ] as const;
 
-export const ACCEPT_ATTRIBUTE = ".pdf,.xlsx,.csv";
-
-export type IndexState = JobState | "AwaitingReading" | "NotApplicable" | "NotIndexed" | "Skipped";
-
-export interface DocumentIndexStatus {
-  id: Uuid;
-  state: IndexState;
-  attempt: number;
-  chunkCount: number;
-  failureCode?: string;
-}
+export const ACCEPT_ATTRIBUTE = ".pdf,.xlsx,.docx,.csv,.png,.jpg,.jpeg";
 
 export interface SearchStats {
   embeddingsConfigured: boolean;
@@ -117,4 +108,30 @@ export interface DocumentDetailView {
   state: string;
   createdAt: string;
   chunks: DocumentChunkView[];
+}
+
+export interface HsCodeSourceRef {
+  documentId: Uuid;
+  chunkId: Uuid;
+  sourceName: string;
+  locator: string;
+  matchScore: number;
+}
+
+export interface HsCodeSuggestion {
+  code: string;
+  description: string;
+  relation: "exact" | "broader" | "narrower" | "partial";
+  confidence: number;
+  provenance: "ai_suggested";
+  reasoning: string;
+  sources: HsCodeSourceRef[];
+}
+
+export interface HsCodeSuggestionResponse {
+  productId: string;
+  model: string;
+  retrievedChunks: number;
+  conflicts: string[];
+  suggestions: HsCodeSuggestion[];
 }
