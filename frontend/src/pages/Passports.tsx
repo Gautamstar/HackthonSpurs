@@ -7,7 +7,7 @@ import { HsCodeSuggester } from "../components/HsCodeSuggester";
 import { PassportView } from "../components/PassportView";
 import { useConfirmedHsCodes } from "../data/hsStore";
 import type { Passport, PassportField } from "../data/types";
-import { useLang, type Lang } from "../i18n";
+import { useLang } from "../i18n";
 import "./Passports.css";
 
 /** Check whether a passport field is approved or explicitly unavailable and may be included in a demo preview. */

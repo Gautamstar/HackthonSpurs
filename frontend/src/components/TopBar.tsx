@@ -12,7 +12,7 @@ interface TopBarProps {
 
 /** Render branding, the OCR search shortcut and the control for the given sidebar state and toggle action. */
 export function TopBar({ onToggleSidebar, sidebarOpen }: TopBarProps) {
-  const searchRef = useRef<HTMLInputElement>(null);
+  const searchRef = useRef<HTMLAnchorElement>(null);
   const { t } = useLang();
 
   // "/" focuses the search shortcut unless the person is already typing in a field.

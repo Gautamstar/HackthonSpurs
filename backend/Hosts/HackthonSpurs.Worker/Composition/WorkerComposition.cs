@@ -1,5 +1,7 @@
 using Amazon.Runtime;
 using Amazon.S3;
+using Amazon.Runtime;
+using Amazon.S3;
 using HackthonSpurs.Application.Embeddings;
 using HackthonSpurs.Application.Processing;
 using HackthonSpurs.Documents.Embeddings;

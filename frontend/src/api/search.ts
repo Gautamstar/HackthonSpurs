@@ -1,7 +1,9 @@
 import { getJson, toProblem } from "./client";
 import { ApiError } from "./errors";
+import { workspaceFetch } from "./workspaceFetch";
 import type {
   DocumentDetailView,
+  DocumentIndexStatus,
   HsCodeSuggestionResponse,
   Receipt,
   SearchStats,
@@ -101,7 +103,7 @@ export async function suggestHsCodes(
   query?: string,
   language?: "en" | "fr" | "es",
 ): Promise<HsCodeSuggestionResponse> {
-  const res = await fetch("/api/hs-codes/suggest", {
+  const res = await workspaceFetch("/api/hs-codes/suggest", {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({
@@ -112,6 +114,6 @@ export async function suggestHsCodes(
       topK: 8,
     }),
   });
-  if (!res.ok) throw new ApiError(await readProblem(res));
+  if (!res.ok) throw new ApiError(await toProblem(res));
   return (await res.json()) as HsCodeSuggestionResponse;
 }

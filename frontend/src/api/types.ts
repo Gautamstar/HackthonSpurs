@@ -64,7 +64,17 @@ export const ACCEPTED_TYPES = [
   "text/csv",
 ] as const;
 
-export const ACCEPT_ATTRIBUTE = ".pdf,.xlsx,.docx,.csv,.png,.jpg,.jpeg";
+export const ACCEPT_ATTRIBUTE = ".pdf,.xlsx,.docx,.csv";
+
+export type IndexState = JobState | "AwaitingReading" | "NotApplicable" | "NotIndexed" | "Skipped";
+
+export interface DocumentIndexStatus {
+  id: Uuid;
+  state: IndexState;
+  attempt: number;
+  chunkCount: number;
+  failureCode?: string;
+}
 
 export interface SearchStats {
   embeddingsConfigured: boolean;

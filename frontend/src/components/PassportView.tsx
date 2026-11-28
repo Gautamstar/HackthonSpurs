@@ -12,7 +12,7 @@ interface PassportViewProps {
   hsCodes?: ConfirmedHsCode[];
 }
 
-/** What a buyer sees behind the QR code. Unknown values are shown as unknown, never as zero. */
+/** Render the supplied passport and optionally limit fields to shared labels or omit lot details. */
 export function PassportView({ passport, shared, showLots = true, hsCodes = [] }: PassportViewProps) {
   const { lang, t } = useLang();
   const fields = passport.fields.filter((f) => !shared || shared.has(f.label));

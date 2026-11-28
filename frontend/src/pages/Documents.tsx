@@ -89,9 +89,11 @@ export function Documents({ documentId }: { documentId: string }) {
         setError(() => msg("documents.receiptNotConfirmedRetryThisSubmissionTo"));
       }
     } finally {
-      if (mounted.current) setBusy(false);
+      setUploading(false);
     }
   }
+
+  const validDocId = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(documentId);
 
   return (
     <div className="docs">

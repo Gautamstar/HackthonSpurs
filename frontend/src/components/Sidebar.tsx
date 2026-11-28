@@ -1,3 +1,5 @@
+import { t as msg } from "../i18n/messages";
+import type { WorkspaceUser } from "../api/auth";
 import { useLang, type MessageKey } from "../i18n";
 import type { NavItem, RouteId } from "./nav";
 import { navGroups, secondaryNav } from "./nav";
@@ -58,7 +60,8 @@ function NavLinks({
   );
 }
 
-export function Sidebar({ active, badges, open, user, onNavigate }: SidebarProps) {
+/** Show navigation and the current user; use the active route, badge counts and drawer state to render it, then invoke the navigation callback. */
+export function Sidebar({ active, badges, open, user, onNavigate, onSignOut, signingOut }: SidebarProps) {
   const { t } = useLang();
   return (
     <aside id="sidebar" className={`sidebar${open ? " sidebar--open" : ""}`} aria-label={msg("sidebar.sections")}>
