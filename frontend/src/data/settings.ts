@@ -1,3 +1,4 @@
+import { t as msg } from "../i18n/messages";
 import { useEffect, useSyncExternalStore } from "react";
 import type { RouteId } from "../components/nav";
 
@@ -31,7 +32,7 @@ interface State {
 }
 
 const KEY = "origin-vault:settings";
-let actor = "Unknown user";
+let actor = "";
 
 /** Name recorded on activity log entries: the signed-in account. */
 export function setActor(name: string) {
@@ -100,17 +101,17 @@ export function useActivityLog() {
 
 /** Appends to the activity log. Newest first, capped so storage stays small. */
 export function logActivity(action: string, detail: string) {
-  const entry: LogEntry = { at: new Date().toISOString(), who: actor, action, detail };
+  const entry: LogEntry = { at: new Date().toISOString(), who: actor || msg("activity.unknownActor"), action, detail };
   commit({ ...state, log: [entry, ...state.log].slice(0, 200) });
 }
 
 export function updateSettings(patch: Partial<Settings>, detail: string) {
-  const entry: LogEntry = { at: new Date().toISOString(), who: actor, action: "Changed setting", detail };
+  const entry: LogEntry = { at: new Date().toISOString(), who: actor || msg("activity.unknownActor"), action: msg("activity.changed"), detail };
   commit({ settings: { ...state.settings, ...patch }, log: [entry, ...state.log].slice(0, 200) });
 }
 
 export function resetSettings() {
-  updateSettings(DEFAULTS, "Restored default settings");
+  updateSettings(DEFAULTS, msg("activity.restored"));
 }
 
 const darkQuery = () => window.matchMedia?.("(prefers-color-scheme: dark)");

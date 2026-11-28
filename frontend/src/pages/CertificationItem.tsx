@@ -1,9 +1,10 @@
+import { t as msg, type MessageKey } from "../i18n/messages";
 import { parsePeriod, problemWith, SINGLE_SHIPMENT, statusOf, type CertContext, type Entry, type ItemSpec, type ItemStatus } from "../data/certification";
 
-const STATUS: Record<ItemStatus, { label: string; tone: string }> = {
-  ready: { label: "Filled", tone: "verified" },
-  review: { label: "Needs review", tone: "pending" },
-  missing: { label: "Missing", tone: "missing" },
+const STATUS: Record<ItemStatus, { label: MessageKey; tone: string }> = {
+  ready: { label: "certificationItem.filled", tone: "verified" },
+  review: { label: "certificationItem.needsReview", tone: "pending" },
+  missing: { label: "certificationItem.missing", tone: "missing" },
 };
 
 interface Props {
@@ -29,34 +30,34 @@ export function CertificationItem({ item, entry, ctx, source, canEdit, onChange 
   return (
     <li className="cert__item">
       <div className="cert__text">
-        <label htmlFor={id} className="strong">{item.label}</label>
-        <p className="muted small">{item.help}</p>
-        <span className={`stamp pp__status pp__status--${STATUS[status].tone}`}>{STATUS[status].label}</span>
+        <label htmlFor={id} className="strong">{msg(item.label)}</label>
+        <p className="muted small">{msg(item.help)}</p>
+        <span className={`stamp pp__status pp__status--${STATUS[status].tone}`}>{msg(STATUS[status].label)}</span>
       </div>
       <div className="cert__control">
         {item.options ? (
           <select id={id} value={entry.value} disabled={!canEdit} onChange={(e) => choose(e.target.value)}>
-            <option value="">Choose one</option>
-            {item.options.map((o) => <option key={o.value}>{o.value}</option>)}
+            <option value="">{msg("certificationItem.chooseOne")}</option>
+            {item.options.map((o) => <option key={o.value} value={o.value}>{msg(o.label)}</option>)}
           </select>
         ) : period ? (
           <>
             <select id={id} value={period.kind === "none" ? "" : period.kind} disabled={!canEdit}
               onChange={(e) => choose(e.target.value === "blanket" ? " to " : e.target.value === "single" ? SINGLE_SHIPMENT : "")}>
-              <option value="">Choose one</option>
-              <option value="single">{SINGLE_SHIPMENT}</option>
-              <option value="blanket">Blanket period</option>
+              <option value="">{msg("certificationItem.chooseOne")}</option>
+              <option value="single">{msg("certification.singleShipment")}</option>
+              <option value="blanket">{msg("certificationItem.blanketPeriod")}</option>
             </select>
             {period.kind === "single" ? (
-              <label className="cert__sub">Invoice number, if known
+              <label className="cert__sub">{msg("certificationItem.invoiceNumberIfKnown")}
                 <input value={period.invoice} disabled={!canEdit}
                   onChange={(e) => choose(e.target.value.trim() ? `${SINGLE_SHIPMENT}, invoice ${e.target.value}` : SINGLE_SHIPMENT)} />
               </label>
             ) : null}
             {period.kind === "blanket" ? (
               <div className="cert__dates">
-                <label className="cert__sub">From<input type="date" value={period.from} disabled={!canEdit} onChange={(e) => choose(`${e.target.value} to ${period.to}`)} /></label>
-                <label className="cert__sub">To<input type="date" value={period.to} disabled={!canEdit} onChange={(e) => choose(`${period.from} to ${e.target.value}`)} /></label>
+                <label className="cert__sub">{msg("certificationItem.from")}<input type="date" value={period.from} disabled={!canEdit} onChange={(e) => choose(`${e.target.value} to ${period.to}`)} /></label>
+                <label className="cert__sub">{msg("certificationItem.to")}<input type="date" value={period.to} disabled={!canEdit} onChange={(e) => choose(`${period.from} to ${e.target.value}`)} /></label>
               </div>
             ) : null}
           </>
@@ -64,13 +65,13 @@ export function CertificationItem({ item, entry, ctx, source, canEdit, onChange 
           <textarea id={id} rows={2} value={entry.value} readOnly={!canEdit}
             onChange={(e) => onChange({ value: e.target.value, confirmed: false })} />
         )}
-        {detail ? <p className="muted small">{detail}</p> : null}
-        {source ? <p className="muted small">Prefilled from the {source}.</p> : null}
+        {detail ? <p className="muted small">{msg(detail)}</p> : null}
+        {source ? <p className="muted small">{msg("certificationItem.prefilledFromThe")} {source}.</p> : null}
         {problem ? <p className="cert__problem small" role="alert">{problem}</p> : null}
         {canEdit && !item.options && !period && status === "review" ? (
           <button type="button" className="btn btn--sm btn--ok" disabled={!!problem}
             onClick={() => onChange({ ...entry, confirmed: true })}>
-            Confirm
+            {msg("certificationItem.confirm")}
           </button>
         ) : null}
       </div>

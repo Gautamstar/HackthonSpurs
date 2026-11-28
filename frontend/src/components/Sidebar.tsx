@@ -1,3 +1,4 @@
+import { t as msg } from "../i18n/messages";
 import type { WorkspaceUser } from "../api/auth";
 import type { NavItem, RouteId } from "./nav";
 import { navGroups, secondaryNav } from "./nav";
@@ -41,11 +42,11 @@ function NavLinks({
               onClick={onNavigate}
             >
               <Icon size={18} />
-              <span className="nav-link__label">{label}</span>
+              <span className="nav-link__label">{msg(label)}</span>
               {badge ? (
                 <span className="nav-link__badge">
                   {badge}
-                  <span className="visually-hidden"> waiting</span>
+                  <span className="visually-hidden"> {msg("sidebar.waiting")}</span>
                 </span>
               ) : null}
             </a>
@@ -59,12 +60,12 @@ function NavLinks({
 /** Show navigation and the current user; use the active route, badge counts and drawer state to render it, then invoke the navigation callback. */
 export function Sidebar({ active, badges, open, user, onNavigate, onSignOut, signingOut }: SidebarProps) {
   return (
-    <aside id="sidebar" className={`sidebar${open ? " sidebar--open" : ""}`} aria-label="Sections">
-      <nav className="sidebar__nav" aria-label="Main">
+    <aside id="sidebar" className={`sidebar${open ? " sidebar--open" : ""}`} aria-label={msg("sidebar.sections")}>
+      <nav className="sidebar__nav" aria-label={msg("sidebar.main")}>
         {navGroups.map((g) => (
           <div key={g.label} className="nav-group">
             <div className="nav-group__label" id={`nav-${g.label}`}>
-              {g.label}
+              {msg(g.label)}
             </div>
             <div aria-labelledby={`nav-${g.label}`} role="group">
               <NavLinks items={g.items} active={active} badges={badges} onNavigate={onNavigate} />
@@ -73,7 +74,7 @@ export function Sidebar({ active, badges, open, user, onNavigate, onSignOut, sig
         ))}
       </nav>
       <div className="sidebar__bottom">
-        <nav aria-label="Secondary">
+        <nav aria-label={msg("sidebar.secondary")}>
           <NavLinks items={secondaryNav.filter((item) => item.id !== "users" || user.role === "admin")} active={active}
             onNavigate={onNavigate} />
         </nav>

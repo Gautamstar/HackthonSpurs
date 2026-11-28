@@ -1,3 +1,5 @@
+import { decimal } from "../i18n/number";
+import { t as msg, type MessageKey } from "../i18n/messages";
 import { bucketOf } from "./evidence";
 import type { ProductEvidence } from "./types";
 
@@ -17,14 +19,16 @@ export type Draft = Record<ItemKey, Entry>;
 
 export interface Option {
   value: string;
+  /** Translated display label; value remains the stable draft representation. */
+  label: MessageKey;
   /** Plain explanation shown under the menu once chosen. */
-  detail?: string;
+  detail?: MessageKey;
 }
 
 export interface ItemSpec {
   key: ItemKey;
-  label: string;
-  help: string;
+  label: MessageKey;
+  help: MessageKey;
   options?: Option[];
 }
 
@@ -40,21 +44,21 @@ export interface CertContext {
 
 // Letters are for reference only; the treaty labels these paragraphs (a) to (d) of Article 4.2.
 export const CRITERIA: Option[] = [
-  { value: "A: wholly obtained or produced", detail: "Article 4.2(a). Wholly obtained or produced in Canada, the US or Mexico, as defined in Article 4.3, such as minerals mined or crops grown there." },
-  { value: "B: meets the product-specific rule", detail: "Article 4.2(b). Made in the region using some non-originating materials, and meets every applicable rule for its HS code in Annex 4-B." },
-  { value: "C: made only from originating materials", detail: "Article 4.2(c). Made in the region exclusively from materials that are themselves originating." },
-  { value: "D: regional value content fallback", detail: "Article 4.2(d). Not for textiles and apparel (HS chapters 61 to 63). Used when a non-originating part cannot meet the product rule only because it shares the good's HS classification. Regional value content must be at least 60% by transaction value or 50% by net cost." },
+  { value: "A: wholly obtained or produced", label: "certification.aWhollyObtainedOrProduced", detail: "certification.article42AWhollyObtainedOr" },
+  { value: "B: meets the product-specific rule", label: "certification.bMeetsTheProductSpecificRule", detail: "certification.article42BMadeInThe" },
+  { value: "C: made only from originating materials", label: "certification.cMadeOnlyFromOriginatingMaterials", detail: "certification.article42CMadeInThe" },
+  { value: "D: regional value content fallback", label: "certification.dRegionalValueContentFallback", detail: "certification.article42DNotForTextiles" },
 ];
 
 export const ITEMS: ItemSpec[] = [
-  { key: "role", label: "Who is certifying", help: "The importer, exporter or producer.", options: [{ value: "Exporter" }, { value: "Producer" }, { value: "Importer" }] },
-  { key: "certifier", label: "Certifier details", help: "Name, title, address with country, phone and email." },
-  { key: "exporter", label: "Exporter", help: "Name, address with country, phone and email. Enter Unknown if the producer certifies and does not know." },
-  { key: "producer", label: "Producer", help: "Name, address with country, phone and email. Various or Unknown are also accepted." },
-  { key: "importer", label: "Importer", help: "The importer of record, which may not be your customer. Name, address, phone and email, or Unknown." },
-  { key: "goods", label: "Description and HS code", help: "Describe the goods and include the 6-digit HS code of the finished good, for example 1234.56." },
-  { key: "criterion", label: "Origin criterion", help: "A qualified person chooses this. The app does not suggest one.", options: CRITERIA },
-  { key: "period", label: "Shipments covered", help: "One shipment, with its invoice number if known, or identical goods over up to 12 months." },
+  { key: "role", label: "certification.whoIsCertifying", help: "certification.theImporterExporterOrProducer", options: [{ value: "Exporter", label: "certification.exporter" }, { value: "Producer", label: "certification.producer" }, { value: "Importer", label: "certification.importer" }] },
+  { key: "certifier", label: "certification.certifierDetails", help: "certification.nameTitleAddressWithCountryPhoneAnd" },
+  { key: "exporter", label: "certification.exporter", help: "certification.nameAddressWithCountryPhoneAndEmail" },
+  { key: "producer", label: "certification.producer", help: "certification.nameAddressWithCountryPhoneAndEmailLabel" },
+  { key: "importer", label: "certification.importer", help: "certification.theImporterOfRecordWhichMayNot" },
+  { key: "goods", label: "certification.descriptionAndHSCode", help: "certification.describeTheGoodsAndIncludeThe6" },
+  { key: "criterion", label: "certification.originCriterion", help: "certification.aQualifiedPersonChoosesThisTheApp", options: CRITERIA },
+  { key: "period", label: "certification.shipmentsCovered", help: "certification.oneShipmentWithItsInvoiceNumberIf" },
 ];
 
 export const SINGLE_SHIPMENT = "Single shipment";
@@ -93,29 +97,29 @@ export function newDraft(product: ProductEvidence, manufacturer: string): Draft 
 
 /** Explain what blocks a value from being confirmed, or return an empty string. */
 export function problemWith(key: ItemKey, value: string, ctx: CertContext) {
-  if (!value.trim()) return "Enter a value first.";
+  if (!value.trim()) return msg("certification.enterAValueFirst");
   const isParty = key === "certifier" || key === "exporter" || key === "producer" || key === "importer";
   if (isParty && !PLACEHOLDERS.test(value.trim()) && value.trim() === ctx.prefill[key].value) {
-    return "Only a name is filled in. Add the address with country, phone and email.";
+    return msg("certification.onlyANameIsFilledInAdd");
   }
   if (key === "goods") {
     const hs = value.match(/(?:^|\D)(\d{4})\.?(\d{2})(?!\d)/);
-    if (!hs) return "Add the 6-digit HS code of the finished good.";
+    if (!hs) return msg("certification.addThe6DigitHSCodeOf");
     const part = ctx.componentHs.get(hs[1] + hs[2]);
-    if (part) return `${hs[1]}.${hs[2]} is the code listed for component ${part}. Use the code for the finished good.`;
+    if (part) return msg("certification.1IsTheCodeListedForComponent", hs[1], hs[2], part);
   }
   if (key === "criterion" && value.startsWith("C:") && ctx.unproven.ids.length) {
-    return `Criterion C needs every material to be originating, but ${ctx.unproven.ids.join(", ")} (${ctx.unproven.pct.toFixed(1)}% of material cost) has no proof of CUSMA origin.`;
+    return msg("certification.criterionCNeedsEveryMaterialToBe", ctx.unproven.ids.join(", "), decimal(ctx.unproven.pct, 1));
   }
   if (key === "period") {
     const p = parsePeriod(value);
-    if (p.kind === "none") return "Choose one shipment or a blanket period.";
+    if (p.kind === "none") return msg("certification.chooseOneShipmentOrABlanketPeriod");
     if (p.kind === "blanket") {
-      if (!p.from || !p.to) return "Choose both dates.";
-      if (p.to < p.from) return "The end date is before the start date.";
+      if (!p.from || !p.to) return msg("certification.chooseBothDates");
+      if (p.to < p.from) return msg("certification.theEndDateIsBeforeTheStart");
       const limit = new Date(`${p.from}T00:00:00Z`);
       limit.setUTCFullYear(limit.getUTCFullYear() + 1);
-      if (new Date(`${p.to}T00:00:00Z`) >= limit) return "A blanket period cannot exceed 12 months.";
+      if (new Date(`${p.to}T00:00:00Z`) >= limit) return msg("certification.aBlanketPeriodCannotExceed12Months");
     }
   }
   return "";
@@ -129,17 +133,18 @@ export function statusOf(key: ItemKey, entry: Entry, ctx: CertContext): ItemStat
 export function draftText(productId: string, draft: Draft) {
   const shown = (key: ItemKey) => {
     const v = draft[key].value;
-    if (key === "criterion") return CRITERIA.find((c) => c.value === v)?.detail?.split(". ")[0] + `, ${v}`;
-    if (key === "period" && parsePeriod(v).kind === "single" && !v.includes(", invoice ")) return `${v}, invoice number unknown`;
-    return v;
+    if (key === "period" && parsePeriod(v).kind === "single" && !v.includes(", invoice ")) return msg("certification.invoiceNumberUnknown", v);
+    const choice = ITEMS.find((item) => item.key === key)?.options?.find((option) => option.value === v);
+    if (key === "criterion" && choice?.detail) return msg(choice.detail).split(". ")[0] + ", " + msg(choice.label);
+    return choice ? msg(choice.label) : v;
   };
-  const lines = ITEMS.map((i, n) => `${n + 1}. ${i.label}\n${shown(i.key)}`);
+  const lines = ITEMS.map((i, n) => `${n + 1}. ${msg(i.label)}\n${shown(i.key)}`);
   return [
-    `DRAFT CUSMA certification of origin, ${productId}`,
-    "Not signed. Not a determination that the goods qualify.",
+    msg("certification.dRAFTCUSMACertificationOfOrigin", productId),
+    msg("certification.notSignedNotADeterminationThatThe"),
     ...lines,
-    "9. Certifying statement, signature and date\nAdd the statement required by Annex 5-A, then sign and date.",
-    "Keep this certification and its supporting records for at least five years.",
+    msg("certification.9CertifyingStatementSignatureAndDateAdd"),
+    msg("certification.keepThisCertificationAndItsSupportingRecords"),
   ].join("\n\n");
 }
 

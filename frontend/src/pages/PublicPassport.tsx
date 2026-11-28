@@ -1,4 +1,6 @@
-import { useEffect } from "react";
+import { t as msg } from "../i18n/messages";
+import { setPublicLanguage, type Language } from "../i18n/locale";
+import { useEffect, useLayoutEffect } from "react";
 import { PassportView } from "../components/PassportView";
 import type { Passport } from "../data/types";
 
@@ -7,18 +9,20 @@ interface PublicPassportProps {
   productId: string;
   share: number[];
   lots: boolean;
+  language?: Language;
 }
 
 /** Render a synthetic passport when its product matches the URL and limit output to requested eligible fields and lot visibility. */
-export function PublicPassport({ passport, productId, share, lots }: PublicPassportProps) {
+export function PublicPassport({ passport, productId, share, lots, language }: PublicPassportProps) {
+  useLayoutEffect(() => { setPublicLanguage(language); return () => setPublicLanguage(); }, [language]);
   useEffect(() => {
-    document.title = `${productId} product passport`;
-  }, [productId]);
+    document.title = msg("publicPassport.productPassport", productId);
+  }, [productId, language]);
 
   if (passport.productId !== productId) {
     return (
       <div className="theme-light" style={{ minHeight: "100%", background: "var(--bg)", color: "var(--ink)" }}>
-        <p style={{ margin: 0, padding: 24 }}>No passport is published for {productId}.</p>
+        <p style={{ margin: 0, padding: 24 }}>{msg("publicPassport.noPassportIsPublishedFor")} {productId}.</p>
       </div>
     );
   }

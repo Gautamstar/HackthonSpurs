@@ -1,13 +1,15 @@
+import { t as msg } from "../i18n/messages";
+import { getLanguage } from "../i18n/locale";
 import { useState } from "react";
 import type { LogEntry } from "../data/settings";
 
 const when = (iso: string) =>
-  new Date(iso).toLocaleString("en-CA", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  new Date(iso).toLocaleString(getLanguage(), { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
 function toCsv(rows: LogEntry[]) {
   const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
   const lines = rows.map((r) => [r.at, r.who, r.action, r.detail].map(esc).join(","));
-  return ["Time,Who,Action,Detail", ...lines].join("\n");
+  return [msg("activityLog.timeWhoActionDetail"), ...lines].join("\n");
 }
 
 export function ActivityLog({ entries }: { entries: LogEntry[] }) {
@@ -27,8 +29,8 @@ export function ActivityLog({ entries }: { entries: LogEntry[] }) {
   if (!entries.length) {
     return (
       <div className="st__empty">
-        <div className="strong">No activity yet</div>
-        <p className="muted">Approve a value in the review queue, give a buyer access or change a setting, and it shows up here.</p>
+        <div className="strong">{msg("activityLog.noActivityYet")}</div>
+        <p className="muted">{msg("activityLog.approveAValueInTheReviewQueue")}</p>
       </div>
     );
   }
@@ -36,30 +38,30 @@ export function ActivityLog({ entries }: { entries: LogEntry[] }) {
   return (
     <>
       <div className="st__bar">
-        <select className="st__select" aria-label="Filter by action" value={filter} onChange={(e) => setFilter(e.target.value)}>
-          <option value="all">All actions</option>
+        <select className="st__select" aria-label={msg("activityLog.filterByAction")} value={filter} onChange={(e) => setFilter(e.target.value)}>
+          <option value="all">{msg("activityLog.allActions")}</option>
           {actions.map((a) => (
             <option key={a} value={a}>{a}</option>
           ))}
         </select>
-        <button type="button" className="btn btn--sm" onClick={download}>Export CSV</button>
+        <button type="button" className="btn btn--sm" onClick={download}>{msg("activityLog.exportCSV")}</button>
       </div>
       <table className="st__log">
         <thead>
           <tr>
-            <th scope="col">Time</th>
-            <th scope="col">Who</th>
-            <th scope="col">Action</th>
-            <th scope="col">Detail</th>
+            <th scope="col">{msg("activityLog.time")}</th>
+            <th scope="col">{msg("activityLog.who")}</th>
+            <th scope="col">{msg("activityLog.action")}</th>
+            <th scope="col">{msg("activityLog.detail")}</th>
           </tr>
         </thead>
         <tbody>
           {shown.map((e, i) => (
             <tr key={`${e.at}-${i}`}>
-              <td data-label="Time" className="st__time">{when(e.at)}</td>
-              <td data-label="Who">{e.who}</td>
-              <td data-label="Action" className="strong">{e.action}</td>
-              <td data-label="Detail" className="st__detail">{e.detail}</td>
+              <td data-label={msg("activityLog.time")} className="st__time">{when(e.at)}</td>
+              <td data-label={msg("activityLog.who")}>{e.who}</td>
+              <td data-label={msg("activityLog.action")} className="strong">{e.action}</td>
+              <td data-label={msg("activityLog.detail")} className="st__detail">{e.detail}</td>
             </tr>
           ))}
         </tbody>

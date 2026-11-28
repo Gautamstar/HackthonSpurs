@@ -1,3 +1,5 @@
+import { useNotice } from "../i18n/useNotice";
+import { t as msg } from "../i18n/messages";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api, ApiError, apiMode, describeProblem } from "../api/client";
 import { ACCEPT_ATTRIBUTE } from "../api/types";
@@ -13,7 +15,7 @@ import { DocumentReading } from "./DocumentReading";
 export function Documents({ documentId, page, canUpload }: { documentId: string; page?: number; canUpload: boolean }) {
   const [submission, setSubmission] = useState<{ file: File; localKey: string; ocrKey: string }>();
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useNotice();
   const mounted = useRef(false);
   const form = useRef<HTMLFormElement>(null);
   useEffect(() => {
@@ -25,7 +27,7 @@ export function Documents({ documentId, page, canUpload }: { documentId: string;
   function selectFile(file?: File) {
     if (documentId) window.location.hash = "/documents";
     setSubmission(file ? { file, localKey: crypto.randomUUID(), ocrKey: crypto.randomUUID() } : undefined);
-    setError("");
+    setError(null);
   }
 
   /** Submit the selected file and navigate to its receipt without losing the retry key on network failure.
@@ -37,7 +39,7 @@ export function Documents({ documentId, page, canUpload }: { documentId: string;
     const sender = (event.nativeEvent as SubmitEvent).submitter;
     const ocr = apiMode === "http" && (!(sender instanceof HTMLButtonElement) || sender.value !== "local");
     setBusy(true);
-    setError("");
+    setError(null);
     try {
       const { id } = await api.upload(submission.file, ocr ? submission.ocrKey : submission.localKey, ocr);
       if (!mounted.current) return;
@@ -47,13 +49,13 @@ export function Documents({ documentId, page, canUpload }: { documentId: string;
     } catch (err) {
       if (!mounted.current) return;
       if (err instanceof ApiError && err.problem.code === "ocr_disabled") {
-        setError(describeProblem(err.problem.code));
+        setError(() => describeProblem(err.problem.code));
       } else if (err instanceof ApiError && err.problem.status >= 400 && err.problem.status < 500) {
-        setError(describeProblem(err.problem.code));
+        setError(() => describeProblem(err.problem.code));
         setSubmission(undefined);
         form.current?.reset();
       } else {
-        setError("Receipt not confirmed. Retry this submission to reuse the same file and key.");
+        setError(() => msg("documents.receiptNotConfirmedRetryThisSubmissionTo"));
       }
     } finally {
       if (mounted.current) setBusy(false);
@@ -62,12 +64,12 @@ export function Documents({ documentId, page, canUpload }: { documentId: string;
 
   return (
     <section className="docs">
-      <h1>Documents</h1>
+      <h1>{msg("documents.documents")}</h1>
       <p className="notice">{!canUpload
-        ? "Read-only access. Open a receipt link or search indexed OCR documents."
+        ? msg("documents.readOnlyAccessOpenAReceiptLink")
         : apiMode === "http"
-          ? "Local API · Uploads are saved privately. Send to OCR transcribes the document with SPUR, one printed page at a time. When enabled, semantic indexing uses the readable transcript. Selecting a file sends nothing."
-          : "Mock mode · Results are invented, kept in this page session and lost on reload."}</p>
+          ? msg("documents.localAPIUploadsAreSavedPrivatelySend")
+          : msg("documents.mockModeResultsAreInventedKeptIn")}</p>
       {apiMode === "http" && <SemanticSearchPanel />}
       {canUpload && <form className="panel" onSubmit={upload} ref={form}>
         <div className="docs__dropzone" onDragOver={(e) => e.preventDefault()} onDrop={(e) => {
@@ -77,27 +79,26 @@ export function Documents({ documentId, page, canUpload }: { documentId: string;
             selectFile(e.dataTransfer.files[0]);
           }
         }}>
-          <label htmlFor="document-file">Select a document</label>
+          <label htmlFor="document-file">{msg("documents.selectADocument")}</label>
           <input id="document-file" type="file" accept={apiMode === "http" ? undefined : ACCEPT_ATTRIBUTE} disabled={busy}
             onChange={(e) => selectFile(e.target.files?.[0])} />
-          <span>{submission?.file.name ?? "Or drop one file here."}</span>
+          <span>{submission?.file.name ?? msg("documents.orDropOneFileHere")}</span>
         </div>
         {apiMode === "http" && <>
-          <p>PDF, DOCX, XLSX, PPTX, UTF-8 TXT/CSV (up to 20 MiB and 20 printed pages), or PNG/JPEG (4 MiB).
-            For other formats, export to PDF first.</p>
+          <p>{msg("documents.pDFDOCXXLSXPPTXUTF8TXT")}</p>
           <button type="submit" className="btn btn--primary" value="ocr" disabled={!submission || busy}>
-            {busy ? "Uploading…" : "Send to OCR"}
+            {busy ? msg("documents.uploading") : msg("documents.sendToOCR")}
           </button>
         </>}
         {(apiMode !== "http" || !submission || /\.(pdf|xlsx|csv)$/i.test(submission.file.name)) &&
           <button type="submit" className="btn" value="local" disabled={!submission || busy}>
-            {apiMode === "http" ? "Upload document locally" : "Upload document"}
+            {apiMode === "http" ? msg("documents.uploadDocumentLocally") : msg("documents.uploadDocument")}
           </button>}
         {error && <p role="alert">{error}</p>}
       </form>}
       {documentId && (/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(documentId)
         ? <DocumentReading key={documentId} id={documentId} page={page} canReindex={canUpload} />
-        : <p role="alert">Invalid document link.</p>)}
+        : <p role="alert">{msg("documents.invalidDocumentLink")}</p>)}
     </section>
   );
 }

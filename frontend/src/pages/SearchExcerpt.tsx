@@ -1,3 +1,4 @@
+import { t as msg } from "../i18n/messages";
 import { useState, type ReactNode } from "react";
 
 const COLLAPSE_CHARS = 380;
@@ -98,7 +99,7 @@ export function SearchExcerpt({ text, query = "" }: { text: string; query?: stri
           className="docs__expand-btn"
           onClick={() => setExpanded((prev) => !prev)}
         >
-          {expanded ? "Show less" : "Show full chunk"}
+          {expanded ? msg("searchExcerpt.showLess") : msg("searchExcerpt.showFullChunk")}
         </button>
       )}
     </div>

@@ -1,18 +1,19 @@
+import { t as msg, type MessageKey } from "../i18n/messages";
 import type { ReactNode } from "react";
 import { mainNav } from "../components/nav";
 import { updateSettings, useSettings, type Density, type ThemeChoice } from "../data/settings";
 
 type RowProps = { label: string; help: string; children: ReactNode };
 
-const THEMES: { value: ThemeChoice; label: string }[] = [
-  { value: "system", label: "Match my system" },
-  { value: "light", label: "Light" },
-  { value: "dark", label: "Dark" },
+const THEMES: { value: ThemeChoice; label: MessageKey }[] = [
+  { value: "system", label: "appearanceSettings.matchMySystem" },
+  { value: "light", label: "appearanceSettings.light" },
+  { value: "dark", label: "appearanceSettings.dark" },
 ];
 
-const DENSITIES: { value: Density; label: string; help: string }[] = [
-  { value: "comfortable", label: "Comfortable", help: "More space between rows" },
-  { value: "compact", label: "Compact", help: "More rows on screen" },
+const DENSITIES: { value: Density; label: MessageKey; help: MessageKey }[] = [
+  { value: "comfortable", label: "appearanceSettings.comfortable", help: "appearanceSettings.moreSpaceBetweenRows" },
+  { value: "compact", label: "appearanceSettings.compact", help: "appearanceSettings.moreRowsOnScreen" },
 ];
 
 function Radios<T extends string>({
@@ -24,7 +25,7 @@ function Radios<T extends string>({
 }: {
   name: string;
   legend: string;
-  options: { value: T; label: string; help?: string }[];
+  options: { value: T; label: MessageKey; help?: MessageKey }[];
   value: T;
   onChange: (v: T, label: string) => void;
 }) {
@@ -33,10 +34,10 @@ function Radios<T extends string>({
       <legend className="visually-hidden">{legend}</legend>
       {options.map((o) => (
         <label key={o.value}>
-          <input type="radio" name={name} checked={value === o.value} onChange={() => onChange(o.value, o.label)} />
+          <input type="radio" name={name} checked={value === o.value} onChange={() => onChange(o.value, msg(o.label))} />
           <span>
-            {o.label}
-            {o.help ? <span className="muted small st__opt-help">{o.help}</span> : null}
+            {msg(o.label)}
+            {o.help ? <span className="muted small st__opt-help">{msg(o.help)}</span> : null}
           </span>
         </label>
       ))}
@@ -48,36 +49,36 @@ export function AppearanceSettings({ Row }: { Row: (p: RowProps) => ReactNode })
   const s = useSettings();
   return (
     <>
-      <Row label="Theme" help="Match my system follows your computer's light or dark setting. The moon and sun button in the top bar switches it too.">
+      <Row label={msg("appearanceSettings.theme")} help={msg("appearanceSettings.matchMySystemFollowsYourComputerS")}>
         <Radios
           name="theme"
-          legend="Theme"
+          legend={msg("appearanceSettings.theme")}
           options={THEMES}
           value={s.theme}
-          onChange={(v, label) => updateSettings({ theme: v }, `Theme set to ${label.toLowerCase()}`)}
+          onChange={(v, label) => updateSettings({ theme: v }, msg("appearanceSettings.themeSetTo", label.toLowerCase()))}
         />
       </Row>
-      <Row label="Density" help="Compact tightens tables, review fields and panels so long lists need less scrolling.">
+      <Row label={msg("appearanceSettings.density")} help={msg("appearanceSettings.compactTightensTablesReviewFieldsAndPanels")}>
         <Radios
           name="density"
-          legend="Density"
+          legend={msg("appearanceSettings.density")}
           options={DENSITIES}
           value={s.density}
-          onChange={(v, label) => updateSettings({ density: v }, `Density set to ${label.toLowerCase()}`)}
+          onChange={(v, label) => updateSettings({ density: v }, msg("appearanceSettings.densitySetTo", label.toLowerCase()))}
         />
       </Row>
-      <Row label="Start page" help="The screen Origin Vault opens on when you visit without a link to a specific page.">
+      <Row label={msg("appearanceSettings.startPage")} help={msg("appearanceSettings.theScreenOriginVaultOpensOnWhen")}>
         <select
           className="st__select"
-          aria-label="Start page"
+          aria-label={msg("appearanceSettings.startPage")}
           value={s.startPage}
           onChange={(e) => {
             const item = mainNav.find((n) => n.id === e.target.value);
-            if (item) updateSettings({ startPage: item.id }, `Start page set to ${item.label}`);
+            if (item) updateSettings({ startPage: item.id }, msg("appearanceSettings.startPageSetTo", msg(item.label)));
           }}
         >
           {mainNav.map((n) => (
-            <option key={n.id} value={n.id}>{n.label}</option>
+            <option key={n.id} value={n.id}>{msg(n.label)}</option>
           ))}
         </select>
       </Row>
