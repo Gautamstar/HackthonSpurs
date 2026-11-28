@@ -7,7 +7,7 @@ import { registerDocument } from "../data/intake/store";
 import { SemanticSearchPanel } from "./SemanticSearchPanel";
 import { DocumentReading } from "./DocumentReading";
 
-/** Submit a selected file for OCR or local storage, then show its receipt.
+/** Submit a selected file for OCR or local intake, then show its receipt.
  * @param props - Component inputs.
  * @param props.documentId - Receipt from the route, empty before upload.
  * @param props.page - Optional original page linked from an indexed excerpt.

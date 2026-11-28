@@ -3,6 +3,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
 
 TEXT = "Part SAMPLE-17\nQuantity: 42\n<b>literal text</b>"
+FLATTENED = "INVOICE A · Quantity: 24\nINVOICE B · Quantity: 86"
 
 
 class Stub(BaseHTTPRequestHandler):
@@ -38,6 +39,21 @@ class Stub(BaseHTTPRequestHandler):
                     result["fragments"][0]["text"] = marker
                 break
         status = 200
+        if png:
+            width = int.from_bytes(image[16:20], "big")
+            height = int.from_bytes(image[20:24], "big")
+            match page, width, height:
+                case (2, 1800, 900):
+                    result["fragments"][0]["text"] = "Two image objects plus native overlay"
+                case (3, 1170, 1800):
+                    result["fragments"][0]["text"] = FLATTENED
+                case (4, 1800, 900):
+                    result["fragments"] = []
+                    result["warnings"] = [{"code": "no_readable_text", "locator": loc}]
+                case (2, 1800, 1350):
+                    status, result = 422, {"code": "reader_request_rejected"}
+                case (1, 760, 200):
+                    result["fragments"][0]["text"] = "Band evidence"
         if png and image.endswith(b"OCR-CREDENTIAL-FAILURE"):
             status = 422
             result = {"code": "reader_credentials_rejected", "detail": "private simulated provider body"}

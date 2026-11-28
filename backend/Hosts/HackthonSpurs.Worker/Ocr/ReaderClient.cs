@@ -3,18 +3,18 @@ using HackthonSpurs.Worker.Ocr.Rendering;
 using HackthonSpurs.Application.Processing;
 using HackthonSpurs.Resources;
 using HackthonSpurs.Documents.Storage;
+using HackthonSpurs.Worker.Processing;
 using System.Net;
 using System.Net.Http.Headers;
-using System.Security.Cryptography;
 
 namespace HackthonSpurs.Worker.Ocr;
 
 /// <summary>Send verified original bytes to the private reader for this lane.</summary>
 /// <param name="http">Configured transport.</param>
 /// <param name="endpoint">Private reader endpoint.</param>
-/// <param name="root">Private originals directory.</param>
+/// <param name="original">Verified private originals loader.</param>
 /// <param name="bands">Local image and wire budget planner.</param>
-internal sealed class ReaderClient(HttpClient http, Uri endpoint, string root, BandPlanner bands) : IDocumentReader
+internal sealed class ReaderClient(HttpClient http, Uri endpoint, VerifiedOriginal original, BandPlanner bands) : IDocumentReader
 {
     /// <summary>Verify the original, call the bounded reader and validate its response.</summary>
     /// <param name="job">Claim authorizing this attempt.</param>
@@ -22,22 +22,11 @@ internal sealed class ReaderClient(HttpClient http, Uri endpoint, string root, B
     public async Task<ReadOutcome> ReadAsync(ReadingClaim job, CancellationToken stopping)
     {
         bool spur = endpoint.Host == ServiceDefaults.SpurHost;
-        byte[] bytes;
-        try
-        {
-            using var input = File.OpenRead(Path.Combine(root, job.Id.ToString("N") + Wire.OriginalSuffix));
-            if (job.ByteCount <= 0 || job.ByteCount > (spur ? OcrFormats.MaxDocumentBytes : Policy.MaxFixtureBytes) || input.Length != job.ByteCount)
-                return new(Error: Errors.OriginalMismatch.Code);
-            bytes = new byte[(int)job.ByteCount];
-            await input.ReadExactlyAsync(bytes, stopping);
-            if (Convert.ToHexStringLower(SHA256.HashData(bytes)) != (spur ? job.Hash : FixtureLane.Hash))
-                return new(Error: Errors.OriginalMismatch.Code);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        { return new(Error: Errors.OriginalUnavailable.Code, Retryable: true); }
+        var (bytes, failure) = await original.LoadAsync(job, spur ? OcrFormats.MaxDocumentBytes : Policy.MaxFixtureBytes,
+            spur ? job.Hash : FixtureLane.Hash, stopping);
+        if (bytes is null) return failure!;
 
-        if (!spur || (job.MediaType is Media.Png or Media.Jpeg && bands.Fits(bytes, job.MediaType)))
-            return await SendAsync(job.Id, bytes, job.MediaType, spur ? 1 : 0, stopping);
+        if (!spur) return await SendAsync(job.Id, bytes, job.MediaType, 0, stopping);
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(stopping);
         deadline.CancelAfter(TimeSpan.FromMinutes(Policy.DocumentMinutes));
         try
@@ -48,7 +37,7 @@ internal sealed class ReaderClient(HttpClient http, Uri endpoint, string root, B
                 bool direct = job.MediaType is Media.Png or Media.Jpeg;
                 var media = direct ? job.MediaType : Media.Png;
                 var pages = direct
-                    ? new[] { await LosslessPages.StageAsync(bytes, media, dir.FullName, deadline.Token) }
+                    ? new[] { await LosslessPages.StageAndVerifyAsync(bytes, media, dir.FullName, deadline.Token) }
                     : await DocumentRenderer.RenderAsync(bytes, media: job.MediaType, dir.FullName, deadline.Token);
                 var plan = await bands.PrepareAsync(pages, media, dir.FullName, deadline.Token);
                 var results = new List<string>();
@@ -62,9 +51,9 @@ internal sealed class ReaderClient(HttpClient http, Uri endpoint, string root, B
                         if (reading.Json is null) return reading;
                         readings.Add(reading.Json);
                     }
-                    var merged = SpurResult.MergeBands(readings, job.Id, page.Key);
-                    if (merged.Json is null) return merged;
-                    results.Add(merged.Json);
+                    var complete = SpurResult.CompletePage(readings, job.Id, page.Key);
+                    if (complete.Json is null) return complete;
+                    results.Add(complete.Json);
                 }
                 return SpurResult.Combine(results, job.Id);
             }

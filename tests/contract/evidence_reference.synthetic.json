@@ -1,0 +1,99 @@
+{
+  "version": 1,
+  "case": {"productId": "P100", "lineId": "L01", "partId": "P7", "lotId": "A1", "supplierId": "S1"},
+  "sources": {
+    "bom": {
+      "fileName": "bom.xlsx", "sha256": "9af545b39e7758f7890407ba89149a8fe9126b00771cfcd137a95705b7c91cf4",
+      "format": "xlsx", "documentType": "bill_of_materials", "relevance": "matching_line",
+      "join": {"keys": {"productId": "P100", "lineId": "L01", "partId": "P7", "lotId": "A1", "supplierId": "S1"},
+        "locator": {"sheet": "Demo", "range": "A2:E2"}, "quote": "P100 | L01 | P7 | A1 | S1"}
+    },
+    "invoice": {
+      "fileName": "invoice.pdf", "sha256": "816f7265fc4a0aa6bc8745bd2c056cf355bbf41118fae778cfac785961dc019d",
+      "format": "pdf", "documentType": "supplier_invoice", "relevance": "matching_line",
+      "join": {"keys": {"partId": "P7", "lotId": "A1", "supplierId": "S1"},
+        "locator": {"page": 1, "region": [800, 3800, 9200, 4700]}, "quote": "PART P7 LOT A1 SUP S1"}
+    },
+    "label": {
+      "fileName": "label.png", "sha256": "d14814240aa3f284b8f553eb47504fc09b7599a11a52728af7409d59b2d1e3a8",
+      "format": "png", "documentType": "supplier_label", "relevance": "matching_line",
+      "join": {"keys": {"partId": "P7", "lotId": "A1", "supplierId": "S1"},
+        "locator": {"page": 1, "region": [250, 500, 9600, 3100]}, "quote": "PART P7 LOT A1 SUP S1"}
+    },
+    "other_lot": {
+      "fileName": "other-lot.pdf", "sha256": "7af2b1e43d44469f0dfa23630df659dad0631a1c2ec54a34e4b47fa506d2ee65",
+      "format": "pdf", "documentType": "supplier_invoice", "relevance": "different_line",
+      "join": {"keys": {"partId": "P7", "lotId": "Z9", "supplierId": "S1"},
+        "locator": {"page": 1, "region": [800, 3800, 9200, 4700]}, "quote": "PART P7 LOT Z9 SUP S1"}
+    },
+    "irrelevant": {
+      "fileName": "irrelevant.pdf", "sha256": "c30a7199faa84d700ba41d5abc2033926b97d29c814b691ed616d17f2c57e572",
+      "format": "pdf", "documentType": "page_numbering_sample", "relevance": "irrelevant", "join": null
+    },
+    "website": {
+      "fileName": "supplier-web.html", "sha256": "521434904bbbb0cbfae4fb671d1af2e17f497da065a16b843a710bcae584ea7e",
+      "format": "html", "documentType": "supplier_web_snapshot", "relevance": "matching_line",
+      "snapshot": {"url": "https://supplier.example.invalid/p7", "observedOn": "2026-11-28"},
+      "join": {"keys": {"partId": "P7", "lotId": "A1", "supplierId": "S1"},
+        "locator": {"line": 3}, "quote": "PART P7 LOT A1 SUP S1"}
+    }
+  },
+  "expectations": [
+    {
+      "id": "bom-mass", "field": "line.netMass", "status": "supports",
+      "expected": {"value": "0.125", "unit": "kg"}, "reason": "The amount and its unit are in separate native cells.",
+      "evidence": [{"source": "bom", "locator": {"sheet": "Demo", "range": "F2:G2"},
+        "quote": "0.125 | kg", "observed": {"value": "0.125", "unit": "kg"}}]
+    },
+    {
+      "id": "invoice-unit-cost", "field": "line.unitCost", "status": "supports",
+      "expected": {"value": "12.50", "unit": "EUR"}, "reason": "The matching lot's invoice explicitly provides a unit price.",
+      "evidence": [{"source": "invoice", "locator": {"page": 1, "region": [800, 5200, 9200, 6050]},
+        "quote": "UNIT COST EUR 12.50", "observed": {"value": "12.50", "unit": "EUR"}}]
+    },
+    {
+      "id": "hs-disagreement", "field": "line.suggestedHs", "status": "conflict",
+      "expected": null, "reason": "Two joined sources make competing suggestions; neither is an adjudication.",
+      "evidence": [
+        {"source": "invoice", "locator": {"page": 2, "region": [800, 3800, 9200, 4700]},
+          "quote": "SUGGESTED HS 7318.15", "observed": {"value": "7318.15", "unit": null}},
+        {"source": "label", "locator": {"page": 1, "region": [250, 3500, 9600, 6300]},
+          "quote": "HS 7326.90", "observed": {"value": "7326.90", "unit": null}}
+      ]
+    },
+    {
+      "id": "invoice-origin", "field": "line.manufacturingOrigin", "status": "absent",
+      "expected": null, "reason": "The two legible pages were inspected; the supplier address is not origin.",
+      "evidence": [
+        {"source": "invoice", "locator": {"page": 1}, "quote": null, "observed": null},
+        {"source": "invoice", "locator": {"page": 2}, "quote": "SUPPLIER ADDRESS: DEMO CITY, CA", "observed": null}
+      ]
+    },
+    {
+      "id": "label-origin", "field": "line.manufacturingOrigin", "status": "unreadable",
+      "expected": null, "reason": "There is a visible origin heading; the value area is obliterated.",
+      "evidence": [{"source": "label", "locator": {"page": 1, "region": [250, 6500, 6000, 9400]},
+        "quote": "ORIGIN", "observed": null}]
+    },
+    {
+      "id": "website-origin", "field": "line.manufacturingOrigin", "status": "unknown",
+      "expected": null, "reason": "The saved supplier statement explicitly says unknown.",
+      "evidence": [{"source": "website", "locator": {"line": 4}, "quote": "ORIGIN: UNKNOWN", "observed": null}]
+    },
+    {
+      "id": "label-invoice-number", "field": "line.invoiceNumber", "status": "not_applicable",
+      "expected": null, "reason": "A supplier label is not an invoice and this check does not apply to it.",
+      "evidence": [{"source": "label", "locator": {"page": 1}, "quote": null, "observed": null}]
+    },
+    {
+      "id": "irrelevant-product-fact", "field": "line.unitCost", "status": "not_applicable",
+      "expected": null, "reason": "This valid PDF is an unrelated numbering sample.",
+      "evidence": [{"source": "irrelevant", "locator": {"page": 1}, "quote": "SPUR OCR DEMO", "observed": null}]
+    },
+    {
+      "id": "wrong-lot-unit-cost", "field": "line.unitCost", "status": "not_applicable",
+      "expected": null, "reason": "The invoice refers to a different lot and must not generate a line cost.",
+      "evidence": [{"source": "other_lot", "locator": {"page": 1}, "quote": "PART P7 LOT Z9 SUP S1", "observed": null}]
+    }
+  ]
+}

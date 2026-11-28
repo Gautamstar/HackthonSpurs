@@ -8,6 +8,7 @@ using HackthonSpurs.Worker.Mirroring;
 using HackthonSpurs.Worker.Ocr;
 using HackthonSpurs.Worker.Ocr.Rendering;
 using HackthonSpurs.Worker.Processing;
+using HackthonSpurs.Worker.Workbooks;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -17,7 +18,7 @@ namespace HackthonSpurs.Worker.Composition;
 
 internal static class WorkerComposition
 {
-    /// <summary>Register shared persistence and exactly one of the document and index lanes.</summary>
+    /// <summary>Register shared persistence and exactly one document or index lane.</summary>
     /// <param name="builder">Worker builder supplying services, configuration and hosting settings.</param>
     /// <returns>True when the index lane was selected and needs a provider validation at startup.</returns>
     internal static bool Register(HostApplicationBuilder builder)
@@ -62,6 +63,16 @@ internal static class WorkerComposition
     {
         var root = config[SettingNames.StorageRoot] ?? "";
         if (!Path.IsPathFullyQualified(root)) throw new InvalidOperationException(ResourceText.RequireRoot);
+        services.AddSingleton(new VerifiedOriginal(root));
+        services.AddSingleton<ProcessReadingJob>();
+        services.AddHostedService<DocumentWorker>();
+        if (config.GetValue<bool>(SettingNames.WorkbookWorker))
+        {
+            services.AddSingleton<IReadingJobs>(sp =>
+                new PostgresReadingJobs(sp.GetRequiredService<NpgsqlDataSource>(), ReadingLane.Workbook, string.Empty));
+            services.AddSingleton<IDocumentReader, NativeWorkbookReader>();
+            return;
+        }
 
         // Restrict each worker to its private reader and disjoint queue filter.
         var endpoint = new Uri(config[SettingNames.ReaderEndpoint] ?? throw new InvalidOperationException(ResourceText.RequireReader));
@@ -69,7 +80,7 @@ internal static class WorkerComposition
         if (!spur && endpoint != new Uri(ServiceDefaults.FixtureReader))
             throw new InvalidOperationException(ResourceText.UnsupportedReader);
         services.AddSingleton<IReadingJobs>(sp =>
-            new PostgresReadingJobs(sp.GetRequiredService<NpgsqlDataSource>(), spur, FixtureLane.Hash));
+            new PostgresReadingJobs(sp.GetRequiredService<NpgsqlDataSource>(), spur ? ReadingLane.Spur : ReadingLane.Fixture, FixtureLane.Hash));
         services.AddSingleton(_ => new HttpClient(new SocketsHttpHandler
         {
             AllowAutoRedirect = false,
@@ -81,8 +92,7 @@ internal static class WorkerComposition
         var bands = new BandPlanner(target, OcrBudgets.JsonLimit(config[SettingNames.OcrJsonLimit]),
             config[SettingNames.VisionModelEnv] ?? (spur ? throw new InvalidOperationException(ResourceText.InvalidVisionModel) : string.Empty),
             config.GetValue(SettingNames.OcrAdaptiveMonochrome, true));
-        services.AddSingleton<IDocumentReader>(sp => new ReaderClient(sp.GetRequiredService<HttpClient>(), endpoint, root, bands));
-        services.AddSingleton<ProcessReadingJob>();
-        services.AddHostedService<DocumentWorker>();
+        services.AddSingleton<IDocumentReader>(sp =>
+            new ReaderClient(sp.GetRequiredService<HttpClient>(), endpoint, sp.GetRequiredService<VerifiedOriginal>(), bands));
     }
 }

@@ -19,6 +19,7 @@ internal static class DocumentRenderer
     internal static async Task<string[]> RenderAsync(byte[] bytes, string media, string dir, CancellationToken ct)
     {
         var ext = OcrFormats.Extension(media) ?? throw new RenderFailure(Errors.UnsupportedDocument.Code);
+        if (media is Media.Word or Media.Workbook or Media.Slides) OfficePreflight.RequireSafe(bytes, media, ct);
         var source = Path.Combine(dir, RenderSettings.SourceStem + ext);
         await File.WriteAllBytesAsync(source, bytes, ct);
         var pdf = Path.Combine(dir, RenderSettings.SourceStem + RenderSettings.PdfSuffix);
@@ -36,16 +37,36 @@ internal static class DocumentRenderer
         }
         if (!File.Exists(pdf)) throw new RenderFailure(Errors.DocumentNotRenderable.Code);
         var info = await RunAsync(RenderSettings.PdfInfoTool, [pdf], dir, ct);
-        var pages = info.Split('\n').FirstOrDefault(l => l.StartsWith(RenderSettings.PageCountPrefix, StringComparison.Ordinal));
+        var fields = info.Split('\n');
+        var encrypted = fields.FirstOrDefault(l => l.StartsWith(RenderSettings.PdfEncryptionPrefix, StringComparison.Ordinal));
+        if (encrypted?[RenderSettings.PdfEncryptionPrefix.Length..].Trim() != RenderSettings.PdfUnencrypted)
+            throw new RenderFailure(Errors.DocumentNotRenderable.Code);
+        var pages = fields.FirstOrDefault(l => l.StartsWith(RenderSettings.PageCountPrefix, StringComparison.Ordinal));
         if (pages == null || !int.TryParse(pages[RenderSettings.PageCountPrefix.Length..].Trim(), CultureInfo.InvariantCulture, out int count) || count < 1)
             throw new RenderFailure(Errors.DocumentNotRenderable.Code);
         if (count > OcrFormats.MaxPages) throw new RenderFailure(Errors.TooManyPages.Code);
         var prefix = Path.Combine(dir, RenderSettings.PageStem);
-        await RunAsync(RenderSettings.RasterTool, [RenderSettings.PngFlag, RenderSettings.ScaleFlag, RenderSettings.RasterScale, pdf, prefix], dir, ct);
-        var paths = Directory.GetFiles(dir, RenderSettings.RasterFiles)
-            .OrderBy(path => int.Parse(Path.GetFileNameWithoutExtension(path)[(RenderSettings.PageStem.Length + 1)..], CultureInfo.InvariantCulture)).ToArray();
-        if (paths.Length != count || paths.Any(path => new FileInfo(path).Length <= 0))
+        await RunAsync(RenderSettings.RasterTool,
+            [RenderSettings.PngFlag, RenderSettings.CropBoxFlag, RenderSettings.ScaleFlag, RenderSettings.RasterScale, pdf, prefix], dir, ct);
+        return OrderRasterPages(Directory.GetFiles(dir, RenderSettings.RasterFiles), count);
+    }
+
+    /// <summary>Require each one-based Poppler page suffix exactly once and return paths in physical page order.</summary>
+    /// <param name="files">Scratch PNGs produced by Poppler.</param>
+    /// <param name="count">Verified number of physical pages in the rendered PDF.</param>
+    internal static string[] OrderRasterPages(string[] files, int count)
+    {
+        if (files.Length != count)
             throw new RenderFailure(Errors.DocumentNotRenderable.Code);
+        var paths = new string[count];
+        foreach (string path in files)
+        {
+            var suffix = Path.GetFileNameWithoutExtension(path).AsSpan(RenderSettings.PageStem.Length + 1);
+            if (!int.TryParse(suffix, NumberStyles.None, CultureInfo.InvariantCulture, out int page) || page < 1 ||
+                page > count || paths[page - 1] is not null || new FileInfo(path).Length <= 0)
+                throw new RenderFailure(Errors.DocumentNotRenderable.Code);
+            paths[page - 1] = path;
+        }
         return paths;
     }
 

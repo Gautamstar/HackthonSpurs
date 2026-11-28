@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { api, ApiError, apiMode, describeProblem } from "../api/client";
 import { getKnownBackendMessage } from "../api/backendMessages.generated";
 import { getLanguage } from "../i18n/locale";
+import { WorkbookReading } from "./WorkbookReading";
 import { DocumentInspector } from "./DocumentInspector";
 import { DocumentIndex } from "./DocumentIndex";
 import type { DocumentStatus, Locator, ReadResult, ReadWarning } from "../api/types";
@@ -17,6 +18,7 @@ const STATE_KEYS = { Queued: "receipt.stateQueued", Processing: "receipt.statePr
 function locationText(loc: Locator) {
   switch (loc.kind) {
     case "page": return msg("documentReading.page") + loc.page;
+    case "sheet": return loc.sheet;
     case "cells": return loc.sheet + " · " + loc.range;
     case "csvCell": return msg("documentReading.row") + loc.row + msg("documentReading.column") + loc.column;
   }
@@ -109,16 +111,16 @@ export function DocumentReading({ id, page, canReindex }: { id: string; page?: n
       </>}
       {result && <>
         <h3>{msg("documentReading.reading")} {result.readerVersion}</h3>
+        {result.warnings.length > 0 && <><h3>{msg("documentReading.readingWarnings")}</h3><ul>{result.warnings.map((w, i) =>
+          <ReadingWarning key={i} warning={w} />)}</ul></>}
         {!result.fragments.length && <p>{msg("documentReading.noReadableFragmentsWereReturned")}</p>}
-        {result.fragments.map((f, i) => result.readerVersion.startsWith("spur/1:") && f.method === "ocr"
+        {result.workbook ? <WorkbookReading sheets={result.workbook.sheets} fragments={result.fragments} /> : result.fragments.map((f, i) => result.readerVersion.startsWith("spur/1:") && f.method === "ocr"
           ? <div key={i}>
             <label htmlFor={"ocr-transcript-page-" + (f.locator.kind === "page" ? f.locator.page : i)}><strong>{msg("documentReading.oCRTranscript")}</strong> · {locationText(f.locator)}</label>
             <textarea id={"ocr-transcript-page-" + (f.locator.kind === "page" ? f.locator.page : i)} readOnly rows={8} value={f.text}
               style={{ width: "100%", boxSizing: "border-box" }} />
           </div>
           : <p key={i}><strong>{locationText(f.locator)}</strong> ({f.method}): {f.text}</p>)}
-        {result.warnings.length > 0 && <><h3>{msg("documentReading.readingWarnings")}</h3><ul>{result.warnings.map((w, i) =>
-          <ReadingWarning key={i} warning={w} />)}</ul></>}
       </>}
     </section>
   );

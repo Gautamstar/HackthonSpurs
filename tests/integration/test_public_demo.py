@@ -33,7 +33,7 @@ class PublicDemo(unittest.TestCase):
         self.assertEqual(set(cfg["volumes"]), {"demo-originals", "demo-database"})
         for vol in cfg["volumes"].values():
             self.assertTrue(vol["name"].startswith(project + "_"))
-        self.assertEqual(set(cfg["services"]), {"web", "api", "postgres", "worker", "fixture-reader"})
+        self.assertEqual(set(cfg["services"]), {"web", "api", "postgres", "worker", "fixture-reader", "workbook-worker"})
         for name, settings in cfg["services"].items():
             ports = settings.get("ports", [])
             self.assertEqual([p["host_ip"] for p in ports], ["127.0.0.1"] if name == "web" else [])
