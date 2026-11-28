@@ -68,6 +68,12 @@ public static class Errors
     public static readonly BackendError OcrPageOverBudget = new("ocr_page_over_budget", "This page could not be prepared within the OCR image budget. No request was sent for this page.", 413, true);
     public static readonly BackendError OcrJsonOverBudget = new("ocr_json_over_budget", "The serialized OCR request exceeds the configured JSON budget. This page was not sent.", 413, true);
     public static readonly BackendError UnreadableRegion = new("unreadable_region", "An area could not be read. Inspect the original page.", null, false);
+    public static readonly BackendError InvalidReviewRequest = new("invalid_review_request", "Check the assertion, review fields and page limits and try again.", 400, false);
+    public static readonly BackendError ReviewAssertionNotFound = new("review_assertion_not_found", "This assertion was not found in the requested receipt.", 404, false);
+    public static readonly BackendError ReviewSourceUnresolved = new("review_source_unresolved", "A missing or conflicting source cannot be accepted or corrected as known.", 409, false);
+    public static readonly BackendError ReviewVersionConflict = new("review_version_conflict", "This assertion has changed. Reload the latest review before saving.", 409, false);
+    public static readonly BackendError ReviewOperationConflict = new("review_operation_conflict", "This review operation ID was used for a different request.", 409, false);
+    public static readonly BackendError ReviewBodyTooLarge = new("review_body_too_large", "The review request exceeds the size limit.", 413, false);
 
     public static readonly FrozenDictionary<string, BackendError> ByCode =
         new BackendError[]
@@ -87,7 +93,8 @@ public static class Errors
             IndexLeaseExpired, IndexSourceInvalid, NoReadableText, OcrRecordBoundariesUnverified,
             WorkbookUnreadable, WorkbookOverBudget, WorkbookNoValues, WorkbookSheetSkipped,
             FixtureMismatch, InvalidFixtureRequest, UnsupportedFixture, OcrPageOverBudget,
-            OcrJsonOverBudget, UnreadableRegion,
+            OcrJsonOverBudget, UnreadableRegion, InvalidReviewRequest, ReviewAssertionNotFound,
+            ReviewSourceUnresolved, ReviewVersionConflict, ReviewOperationConflict, ReviewBodyTooLarge,
         }.ToFrozenDictionary(error => error.Code, StringComparer.Ordinal);
 }
 
@@ -156,6 +163,13 @@ public static class Policy
     public const int MultipartOverhead = 65536;
     public const int MaxBoundary = 70;
     public const int MaxSearchBody = 16384;
+    public const int ReviewDigestLength = 64;
+    public const int DefaultReviewPage = 25;
+    public const int MaxReviewPage = 50;
+    public const int MaxReviewBody = 8192;
+    public const int MaxReviewAction = 10;
+    public const int MaxReviewUnit = 32;
+    public const int MaxReviewReason = 500;
     public const int MaxAuthBody = 4096;
     public const int MinUsernameLength = 3;
     public const int MaxUsernameLength = 64;
@@ -291,6 +305,12 @@ public static class Wire
     public const string ById = "/{id}";
     public const string Result = "/{id}/result";
     public const string Candidates = "/{id}/candidates";
+    public const string Reviews = "/{id}/reviews";
+    public const string ReviewAssertion = "/{id}/reviews/{assertionId}";
+    public const string ReviewDecisions = "/{id}/reviews/{assertionId}/decisions";
+    public const string ReviewOffset = "offset";
+    public const string ReviewAfterVersion = "afterVersion";
+    public const string ReviewLimit = "limit";
     public const string Chunks = "/{id}/chunks";
     public const string Reindex = "/{id}/reindex";
     public const string IndexStatus = "/{id}/index-status";
@@ -589,6 +609,15 @@ public static class CandidateLexicon
     public const string OtherUnit = "ea|each|pc(?:s)?|pièces?|unit(?:s)?|unité(?:s)?|un|u|m|cm|mm|km|in|ft|m[²³23]|l|ml|litres?|pairs?|paires?|sets?|ensembles?|kits?|rolls?|rouleaux?";
     public const string UnitAliases = "CAD=CAD|CAD$|CA$|C$;USD=USD|USD$|US$;EUR=EUR|EUR€|€;MXN=MXN|MXN$|MX$;kg=kg|kilogram|kilograms|kilogramme|kilogrammes;g=g|gram|grams|gramme|grammes;lb=lb|lbs|pound|pounds|livre|livres;oz=oz|ounce|ounces;t=t|tonne|tonnes;ea=ea|each|pc|pcs|pièce|pièces|unit|units|unité|unités|un|u;l=l|litre|litres;pair=pair|pairs|paire|paires;set=set|sets|ensemble|ensembles;kit=kit|kits;roll=roll|rolls|rouleau|rouleaux;m2=m2|m²;m3=m3|m³";
     public const string Countries = "CA=CA|CAN|Canada;MX=MX|MEX|Mexico|Mexique|México;US=US|USA|United States|United States of America|États-Unis|États-Unis d’Amérique|États-Unis d'Amérique|U.S.|U.S.A.;FR=FR|FRA|France;DE=DE|DEU|Germany|Allemagne;GB=GB|GBR|UK|United Kingdom|Royaume-Uni;CN=CN|CHN|China|Chine;JP=JP|JPN|Japan|Japon;IT=IT|ITA|Italy|Italie;ES=ES|ESP|Spain|Espagne;IN=IN|IND|India|Inde;TW=TW|TWN|Taiwan|Taïwan;CH=CH|CHE|Switzerland|Suisse;BR=BR|BRA|Brazil|Brésil;PL=PL|POL|Poland|Pologne;KR=KR|KOR|South Korea|Corée du Sud;VN=VN|VNM|Vietnam|Viet Nam|Viêt Nam;TH=TH|THA|Thailand|Thaïlande;AU=AU|AUS|Australia|Australie;BE=BE|BEL|Belgium|Belgique;NL=NL|NLD|Netherlands|Pays-Bas;SE=SE|SWE|Sweden|Suède;PT=PT|PRT|Portugal;IE=IE|IRL|Ireland|Irlande;AT=AT|AUT|Austria|Autriche;CZ=CZ|CZE|Czechia|Czech Republic|Tchéquie|République tchèque;MA=MA|MAR|Morocco|Maroc;TN=TN|TUN|Tunisia|Tunisie;TR=TR|TUR|Turkey|Türkiye|Turquie";
+}
+
+public static class ReviewLexicon
+{
+    public const string Accept = "accept";
+    public const string Correct = "correct";
+    public const string Reject = "reject";
+    public const string Unresolved = "unresolved";
+    public const string InvariantAmount = "[+\\-]?(?:[0-9]+(?:\\.[0-9]+)?|\\.[0-9]+)(?:[eE][+\\-]?[0-9]{1,3})?";
 }
 
 public static class FileFormat

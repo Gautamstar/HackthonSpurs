@@ -2,6 +2,12 @@
   "unknown": "Se produjo un error. Vuelve a intentarlo en un momento.",
   "messages": {
     "invalid_request": "Se requiere un único archivo no vacío y una clave Idempotency-Key válida.",
+    "invalid_review_request": "Verifica la afirmación, los campos de revisión y los límites de página e inténtalo de nuevo.",
+    "review_assertion_not_found": "No se encontró esta afirmación en el documento solicitado.",
+    "review_source_unresolved": "Una fuente ausente o contradictoria no puede aceptarse ni corregirse como conocida.",
+    "review_version_conflict": "La afirmación cambió. Vuelve a cargar la última revisión antes de guardar.",
+    "review_operation_conflict": "Este ID de operación de revisión ya se utilizó para otra solicitud.",
+    "review_body_too_large": "La solicitud de revisión supera el tamaño permitido.",
     "invalid_document_id": "El identificador del documento no es válido.",
     "document_not_found": "No se encontró el documento.",
     "idempotency_conflict": "Esta clave de carga se usó para un archivo con contenido distinto.",
