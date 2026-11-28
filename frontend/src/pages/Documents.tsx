@@ -66,9 +66,11 @@ export function Documents({ documentId }: { documentId: string }) {
     setBusy(true);
     setError(null);
     try {
-      const { receipt, indexed } = await uploadAndIndexDocument(selectedFile);
+      const { receipt, ocrRequested } = await uploadAndIndexDocument(selectedFile);
       setUploadNotice(
-        `Indexed ${selectedFile.name} (${indexed.chunkCount} chunk${indexed.chunkCount === 1 ? "" : "s"} via ${indexed.model}).`,
+        ocrRequested
+          ? `Uploaded ${selectedFile.name} (${receipt.id.slice(0, 8)}…) and queued for SPUR OCR & indexing.`
+          : `Uploaded ${selectedFile.name} (${receipt.id.slice(0, 8)}…) to document storage.`,
       );
       setSelectedFile(null);
       if (fileInputRef.current) fileInputRef.current.value = "";
