@@ -716,6 +716,23 @@
                       ]
                     }
                   },
+                  "ocrUnverifiedRecordBoundaries": {
+                    "value": {
+                      "documentId": "10000000-0000-4000-8000-000000000003",
+                      "version": "1",
+                      "readerVersion": "spur/1:offline-test",
+                      "fragments": [
+                        {"method":"ocr","locator":{"kind":"page","page":3},"text":"INVOICE A\nINVOICE B"}
+                      ],
+                      "warnings": [
+                        {
+                          "code": "ocr_record_boundaries_unverified",
+                          "message": "OCR did not verify record boundaries on this page. Review the original before treating any lines or fields as part of the same record.",
+                          "locator": {"kind":"page","page":3}
+                        }
+                      ]
+                    }
+                  },
                   "csvCell": {
                     "value": {
                       "documentId": "10000000-0000-4000-8000-000000000001",
@@ -1258,7 +1275,7 @@
           "fragments": {"type":"array","items":{"$ref":"#/components/schemas/Fragment"}},
           "warnings": {"type":"array","items":{"$ref":"#/components/schemas/Warning"}}
         },
-        "description": "Technical reading, not an origin claim. Empty fragments are allowed when nothing was readable; include a located warning in that case.",
+        "description": "Technical reading, not an origin claim or record grouping. A physical page locator does not identify one record or distinguish multiple documents on the same page. Empty fragments are allowed when nothing was readable; include a located warning in that case.",
         "if": {"properties":{"fragments":{"maxItems":0}}},
         "then": {"properties":{"warnings":{"minItems":1}}}
       },

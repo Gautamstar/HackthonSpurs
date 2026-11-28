@@ -19,10 +19,15 @@ def pdf(count, page_lines=None):
         objects += [f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 260] /Contents {5 + 2 * i} 0 R "
                     "/Resources << /Font << /F1 3 0 R >> >> >>",
                     f"<< /Length {len(stream)} >>\nstream\n{stream}\nendstream"]
+    return pdf_objects(objects)
+
+
+def pdf_objects(objects):
+    """Frame the ordered ASCII or binary PDF objects with a byte-accurate cross-reference table."""
     data, offsets = bytearray(b"%PDF-1.4\n"), [0]
     for n, obj in enumerate(objects, 1):
         offsets.append(len(data))
-        data.extend(f"{n} 0 obj\n{obj}\nendobj\n".encode())
+        data.extend(f"{n} 0 obj\n".encode() + (obj.encode() if isinstance(obj, str) else obj) + b"\nendobj\n")
     start = len(data)
     data.extend(f"xref\n0 {len(offsets)}\n0000000000 65535 f \n".encode())
     for pos in offsets[1:]:

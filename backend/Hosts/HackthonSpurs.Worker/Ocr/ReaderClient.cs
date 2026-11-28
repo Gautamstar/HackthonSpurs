@@ -61,9 +61,9 @@ internal sealed class ReaderClient(HttpClient http, Uri endpoint, string root, B
                         if (reading.Json is null) return reading;
                         readings.Add(reading.Json);
                     }
-                    var merged = SpurResult.MergeBands(readings, job.Id, page.Key);
-                    if (merged.Json is null) return merged;
-                    results.Add(merged.Json);
+                    var complete = SpurResult.CompletePage(readings, job.Id, page.Key);
+                    if (complete.Json is null) return complete;
+                    results.Add(complete.Json);
                 }
                 return SpurResult.Combine(results, job.Id);
             }

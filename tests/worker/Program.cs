@@ -64,19 +64,23 @@ Console.WriteLine("PASS: matching SPUR page, plain text, bounded projection and 
 await EmbeddingReview.RunAsync();
 await ReaderProblemChecks.RunAsync();
 IntakeChecks.Run();
+PageOrderChecks.Run();
 
-var repeated = SpurResult.MergeBands([pageGood.Json!, pageGood.Json!], id, 1);
+var repeated = SpurResult.CompletePage([pageGood.Json!, pageGood.Json!], id, 1);
 using (var merged = System.Text.Json.JsonDocument.Parse(repeated.Json!))
 {
     var fragments = merged.RootElement.GetProperty("fragments");
+    var warning = merged.RootElement.GetProperty("warnings")[0];
     var source = pageResult.fragments[0].text;
-    if (fragments.GetArrayLength() != 1 || fragments[0].GetProperty("text").GetString() != source + "\n" + source)
+    if (fragments.GetArrayLength() != 1 || fragments[0].GetProperty("text").GetString() != source + "\n" + source ||
+        warning.GetProperty("code").GetString() != "ocr_record_boundaries_unverified" ||
+        warning.GetProperty("locator").GetProperty("page").GetInt32() != 1)
         throw new Exception("Repeated evidence or original page grouping lost.");
 }
 var blank = SpurResult.Validate(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(empty), id).Json!;
-if (SpurResult.MergeBands([blank, pageGood.Json!], id, 1).Json != null ||
-    SpurResult.MergeBands([blank, blank], id, 1).Json != blank ||
-    SpurResult.MergeBands([pageGood.Json!, pageGood.Json!.Replace("spur/1:offline", "spur/1:other")], id, 1).Json != null)
+if (SpurResult.CompletePage([blank, pageGood.Json!], id, 1).Json != null ||
+    SpurResult.CompletePage([blank, blank], id, 1).Json != blank ||
+    SpurResult.CompletePage([pageGood.Json!, pageGood.Json!.Replace("spur/1:offline", "spur/1:other")], id, 1).Json != null)
     throw new Exception("Unsafe partial, blank or mixed-version band assembly.");
 Console.WriteLine("PASS: band assembly, repeated rows, all blank, partial and mixed-version rejection.");
 

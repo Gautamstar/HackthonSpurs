@@ -43,7 +43,7 @@ The [official repository](https://github.com/lokomurdok89/HackthonSpurs) was emp
 
 | Observed format | Reading strategy and original locator | Scope |
 |---|---|---|
-| PDF (91) | Explicit OCR rasterizes printed pages. Useful native text and page-aware selection are a future reading strategy. Preserve original page number, method and warnings. | Local and explicit OCR admission. |
+| PDF (91) | Explicit OCR rasterizes composite physical pages in source order. Useful native text selection and reliable record-region attribution are future strategies. Preserve original page number, method and warnings; never attribute lines from a page or its transport bands to one record automatically. | Local and explicit OCR admission. |
 | XLSX (27), CSV (3) | Explicit OCR yields printed pages; native worksheet or CSV cell evidence is a separate reading strategy. Do not recalculate formulas, execute macros or resolve links. Missing is not zero. | Local and explicit OCR admission. |
 | JPG (20), PNG (3) | OCR a label when needed; keep its source image. | Explicit OCR only. |
 | DOCX (24), TXT (2), PPTX | Explicit OCR yields printed pages; TXT is printed literally. | Explicit OCR only. |

@@ -9,10 +9,11 @@ import test_document_api as api
 from ocr_stub import TEXT
 from printed_fixtures import pdf, office, budget_png, grayscale_sheet
 from intake_fixtures import PNG
+from ocr_geometry_checks import GeometryChecks
 from test_document_worker import wait_state
 
 
-class ImageTranscript(ui.DocumentBrowser):
+class ImageTranscript(GeometryChecks, ui.DocumentBrowser):
     @classmethod
     def setUpClass(cls):
         """Substitute a private offline image reader before starting the browser suite."""
@@ -145,6 +146,7 @@ class ImageTranscript(ui.DocumentBrowser):
             "Idempotency-Key": str(uuid.uuid4()), "X-OCR-Provider": "spur"})[2]
         status = wait_state(receipt["id"], "Failed", 1)
         self.assertEqual(status["failureCode"], "too_many_pages")
+        self.assertEqual(self.reader_pages(receipt["id"]), [])
 
 
 if __name__ == "__main__":

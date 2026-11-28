@@ -29,15 +29,29 @@ def verify(source, media, limit):
 
 
 def choose_cut(image):
-    """Find the nearest quiet gutter in the middle half of image, tolerating thin table rules."""
+    """Find the nearest quiet gutter; allow only thin rules continuing through the surrounding rows."""
     gray = image.convert("RGBA")
     paper = Image.new("RGB", image.size, "white")
     paper.paste(gray, mask=gray.getchannel("A"))
     ink = paper.convert("L").point(lambda value: 255 if value < 200 else 0)
-    rows = ink.resize((1, image.height), Image.Resampling.BOX).tobytes()
+    stride = (image.width + 7) // 8
+    binary = ink.convert("1").tobytes()
+    rows = [int.from_bytes(binary[i:i + stride], "big") for i in range(0, len(binary), stride)]
+    rule_window = 16
+    rule_pixel_limit = image.width // 100
+
+    def quiet(y):
+        """Require a clear gutter at y or sparse vertical strokes uninterrupted across a wider window."""
+        crossings = rows[y - 2] | rows[y - 1] | rows[y] | rows[y + 1]
+        if not crossings:
+            return True
+        if crossings.bit_count() > rule_pixel_limit or y < rule_window or y + rule_window > image.height:
+            return False
+        return all(row & crossings == crossings for row in rows[y - rule_window:y + rule_window])
+
     mid = image.height // 2
     choices = (y for y in range(max(2, mid // 2), min(image.height - 1, mid + mid // 2 + 1))
-               if max(rows[y - 2:y + 2]) <= 2)
+               if quiet(y))
     return min(choices, key=lambda y: abs(mid - y), default=None)
 
 

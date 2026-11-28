@@ -259,6 +259,10 @@
       "code": "no_readable_text",
       "message": "No text was returned for this page. Review the original."
     },
+    "OcrRecordBoundariesUnverified": {
+      "code": "ocr_record_boundaries_unverified",
+      "message": "OCR did not verify record boundaries on this page. Review the original before treating any lines or fields as part of the same record."
+    },
     "FixtureMismatch": {
       "code": "fixture_mismatch",
       "message": "The supplied bytes do not match the synthetic fixture.",
@@ -530,6 +534,7 @@
     "OutDir": "--outdir",
     "JpegFlag": "-jpeg",
     "ScaleFlag": "-scale-to",
+    "CropBoxFlag": "-cropbox",
     "OfficeSecurityProfile": "<oor:items xmlns:oor=\"http://openoffice.org/2001/registry\">\n  <item oor:path=\"/org.openoffice.Office.Common/Security/Scripting\">\n    <prop oor:name=\"DisableMacrosExecution\" oor:op=\"fuse\"><value>true</value></prop>\n    <prop oor:name=\"DisableActiveContent\" oor:op=\"fuse\"><value>true</value></prop>\n    <prop oor:name=\"BlockUntrustedRefererLinks\" oor:op=\"fuse\"><value>true</value></prop>\n  </item>\n</oor:items>",
     "BilevelTool": "/app/bilevel/OcrBilevel",
     "BilevelBitDepth": "bit-depth",

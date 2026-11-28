@@ -56,6 +56,7 @@ public static class Errors
     public static readonly BackendError IndexLeaseExpired = new("index_lease_expired", "The final index lease expired.", null, false);
     public static readonly BackendError IndexSourceInvalid = new("index_source_invalid", "The stored reading cannot be indexed.", null, false);
     public static readonly BackendError NoReadableText = new("no_readable_text", "No text was returned for this page. Review the original.", null, false);
+    public static readonly BackendError OcrRecordBoundariesUnverified = new("ocr_record_boundaries_unverified", "OCR did not verify record boundaries on this page. Review the original before treating any lines or fields as part of the same record.", null, false);
     public static readonly BackendError FixtureMismatch = new("fixture_mismatch", "The supplied bytes do not match the synthetic fixture.", 422, false);
     public static readonly BackendError InvalidFixtureRequest = new("invalid_fixture_request", "The synthetic reader request headers are invalid.", 400, false);
     public static readonly BackendError UnsupportedFixture = new("unsupported_fixture", "The synthetic reader requires its allowlisted CSV fixture.", 415, false);
@@ -77,8 +78,8 @@ public static class Errors
             ReaderTimeout, ReaderUnavailable, ReaderRejected, OriginalMismatch,
             OriginalUnavailable, DocumentTimeout, UnsupportedDocument, DocumentNotRenderable,
             TooManyPages, RendererUnavailable, LeaseExpired, IndexLeaseExpired,
-            IndexSourceInvalid, NoReadableText, FixtureMismatch, InvalidFixtureRequest,
-            UnsupportedFixture, OcrPageOverBudget, OcrJsonOverBudget,
+            IndexSourceInvalid, NoReadableText, OcrRecordBoundariesUnverified, FixtureMismatch,
+            InvalidFixtureRequest, UnsupportedFixture, OcrPageOverBudget, OcrJsonOverBudget,
         }.ToFrozenDictionary(error => error.Code, StringComparer.Ordinal);
 }
 
@@ -338,6 +339,7 @@ public static class RenderSettings
     public const string OutDir = "--outdir";
     public const string JpegFlag = "-jpeg";
     public const string ScaleFlag = "-scale-to";
+    public const string CropBoxFlag = "-cropbox";
     public const string OfficeSecurityProfile = "<oor:items xmlns:oor=\"http://openoffice.org/2001/registry\">\n  <item oor:path=\"/org.openoffice.Office.Common/Security/Scripting\">\n    <prop oor:name=\"DisableMacrosExecution\" oor:op=\"fuse\"><value>true</value></prop>\n    <prop oor:name=\"DisableActiveContent\" oor:op=\"fuse\"><value>true</value></prop>\n    <prop oor:name=\"BlockUntrustedRefererLinks\" oor:op=\"fuse\"><value>true</value></prop>\n  </item>\n</oor:items>";
     public const string BilevelTool = "/app/bilevel/OcrBilevel";
     public const string BilevelBitDepth = "bit-depth";

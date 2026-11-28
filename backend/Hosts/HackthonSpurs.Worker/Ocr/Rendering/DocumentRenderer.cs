@@ -46,11 +46,27 @@ internal static class DocumentRenderer
             throw new RenderFailure(Errors.DocumentNotRenderable.Code);
         if (count > OcrFormats.MaxPages) throw new RenderFailure(Errors.TooManyPages.Code);
         var prefix = Path.Combine(dir, RenderSettings.PageStem);
-        await RunAsync(RenderSettings.RasterTool, [RenderSettings.PngFlag, RenderSettings.ScaleFlag, RenderSettings.RasterScale, pdf, prefix], dir, ct);
-        var paths = Directory.GetFiles(dir, RenderSettings.RasterFiles)
-            .OrderBy(path => int.Parse(Path.GetFileNameWithoutExtension(path)[(RenderSettings.PageStem.Length + 1)..], CultureInfo.InvariantCulture)).ToArray();
-        if (paths.Length != count || paths.Any(path => new FileInfo(path).Length <= 0))
+        await RunAsync(RenderSettings.RasterTool,
+            [RenderSettings.PngFlag, RenderSettings.CropBoxFlag, RenderSettings.ScaleFlag, RenderSettings.RasterScale, pdf, prefix], dir, ct);
+        return OrderRasterPages(Directory.GetFiles(dir, RenderSettings.RasterFiles), count);
+    }
+
+    /// <summary>Require each one-based Poppler page suffix exactly once and return paths in physical page order.</summary>
+    /// <param name="files">Scratch PNGs produced by Poppler.</param>
+    /// <param name="count">Verified number of physical pages in the rendered PDF.</param>
+    internal static string[] OrderRasterPages(string[] files, int count)
+    {
+        if (files.Length != count)
             throw new RenderFailure(Errors.DocumentNotRenderable.Code);
+        var paths = new string[count];
+        foreach (string path in files)
+        {
+            var suffix = Path.GetFileNameWithoutExtension(path).AsSpan(RenderSettings.PageStem.Length + 1);
+            if (!int.TryParse(suffix, NumberStyles.None, CultureInfo.InvariantCulture, out int page) || page < 1 ||
+                page > count || paths[page - 1] is not null || new FileInfo(path).Length <= 0)
+                throw new RenderFailure(Errors.DocumentNotRenderable.Code);
+            paths[page - 1] = path;
+        }
         return paths;
     }
 

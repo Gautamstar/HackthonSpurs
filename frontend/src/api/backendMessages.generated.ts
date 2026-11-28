@@ -50,6 +50,7 @@ export const backendMessages: ReadonlyMap<string, string> = new Map([
   ["index_lease_expired", "The final index lease expired."],
   ["index_source_invalid", "The stored reading cannot be indexed."],
   ["no_readable_text", "No text was returned for this page. Review the original."],
+  ["ocr_record_boundaries_unverified", "OCR did not verify record boundaries on this page. Review the original before treating any lines or fields as part of the same record."],
   ["fixture_mismatch", "The supplied bytes do not match the synthetic fixture."],
   ["invalid_fixture_request", "The synthetic reader request headers are invalid."],
   ["unsupported_fixture", "The synthetic reader requires its allowlisted CSV fixture."],

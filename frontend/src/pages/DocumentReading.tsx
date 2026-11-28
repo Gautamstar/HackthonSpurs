@@ -84,6 +84,8 @@ export function DocumentReading({ id, page, canReindex }: { id: string; page?: n
       </>}
       {result && <>
         <h3>Reading · {result.readerVersion}</h3>
+        {result.warnings.length > 0 && <><h3>Reading warnings</h3><ul>{result.warnings.map((w, i) =>
+          <li key={i}><strong>{locationText(w.locator)}</strong>: {w.message}</li>)}</ul></>}
         {!result.fragments.length && <p>No readable fragments were returned.</p>}
         {result.fragments.map((f, i) => result.readerVersion.startsWith("spur/1:") && f.method === "ocr"
           ? <div key={i}>
@@ -92,8 +94,6 @@ export function DocumentReading({ id, page, canReindex }: { id: string; page?: n
               style={{ width: "100%", boxSizing: "border-box" }} />
           </div>
           : <p key={i}><strong>{locationText(f.locator)}</strong> ({f.method}): {f.text}</p>)}
-        {result.warnings.length > 0 && <><h3>Reading warnings</h3><ul>{result.warnings.map((w, i) =>
-          <li key={i}><strong>{locationText(w.locator)}</strong>: {w.message}</li>)}</ul></>}
       </>}
     </section>
   );
