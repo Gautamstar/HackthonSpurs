@@ -30,10 +30,21 @@ export function Highlighted({ text, quote }: { text: string; quote?: string }) {
   return <>{text.slice(0, at.start)}<mark className="cited__mark">{text.slice(at.start, at.end)}</mark>{text.slice(at.end)}</>;
 }
 
-/** Select the cited words inside a read-only transcript box and scroll them into view. */
-function selectInTranscript(id: string, quote: string) {
-  const box = document.getElementById(id);
-  if (!(box instanceof HTMLTextAreaElement)) return;
+/**
+ * Bring the cited words into view. Older OCR readings sit in a read-only transcript box, where the
+ * words are selected; newer ones show each page as a paragraph with the words already marked.
+ */
+function selectInTranscript(page: number, quote: string) {
+  const box = document.getElementById("ocr-transcript-page-" + page);
+  if (!(box instanceof HTMLTextAreaElement)) {
+    const paragraph = document.getElementById("reading-page-" + page);
+    // The callout repeats the marked words, so its own mark is skipped.
+    const mark = paragraph?.querySelector("mark.cited__mark")
+      ?? [...document.querySelectorAll("mark.cited__mark")].find((m) => !m.closest(".cited"));
+    paragraph?.focus({ preventScroll: true });
+    mark?.scrollIntoView({ block: "center" });
+    return;
+  }
   const at = findQuote(box.value, quote);
   if (!at) return;
   box.focus({ preventScroll: true });
@@ -53,11 +64,11 @@ export function CitedQuote({ quote, result, page }: { quote: string; result: Rea
   // Prefer the cited page, then any fragment that contains the words.
   const hit = fragments.find(({ f }) => (page === undefined || (f.locator.kind === "page" && f.locator.page === page))
     && findQuote(f.text, quote)) ?? fragments.find(({ f }) => findQuote(f.text, quote));
-  const boxId = hit ? "ocr-transcript-page-" + (hit.f.locator.kind === "page" ? hit.f.locator.page : hit.index) : "";
+  const target = hit ? (hit.f.locator.kind === "page" ? hit.f.locator.page : hit.index) : undefined;
 
   useEffect(() => {
-    if (boxId) selectInTranscript(boxId, quote);
-  }, [boxId, quote]);
+    if (target !== undefined) selectInTranscript(target, quote);
+  }, [target, quote]);
 
   if (!hit) {
     return <div className="cited cited--missing" role="status">
@@ -74,7 +85,7 @@ export function CitedQuote({ quote, result, page }: { quote: string; result: Rea
   return <div className="cited" role="status">
     <p className="cited__label">{msg("cited.title")} · {locationText(hit.f.locator)}</p>
     <p className="cited__quote"><Highlighted text={line} quote={quote} /></p>
-    {boxId && <button type="button" className="btn btn--sm" onClick={() => selectInTranscript(boxId, quote)}>
+    {target !== undefined && <button type="button" className="btn btn--sm" onClick={() => selectInTranscript(target, quote)}>
       {msg("cited.show")}
     </button>}
   </div>;

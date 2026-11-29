@@ -128,6 +128,8 @@ export interface ReviewItem {
   supplier: string;
   language: "en" | "fr";
   method: "native" | "ocr";
+  /** True when the reading came from worksheet or CSV cells, which the text rules are not written for. */
+  spreadsheet?: boolean;
   /** Lines shown in the source preview; `hit` marks the field it supports. */
   previewLines: { text: string; hit?: string }[];
   fields: ExtractedField[];
