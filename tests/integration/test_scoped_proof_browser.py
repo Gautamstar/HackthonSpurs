@@ -133,12 +133,9 @@ class ScopedProofBrowser(WorkspaceBrowser):
                                          correctedValue="CN", reason="Invented competing correction on physical L2"))
         self.coverage(0)
         page.reload()
-        warning = page.get_by_role("region", name="Conflicting reviewed origins")
-        expect(warning).to_be_visible()
-        for cell, country in [("E2", "MX"), ("L2", "CN")]:
-            item = warning.get_by_role("listitem").filter(has=page.get_by_role("link", name=re.compile(cell + "$")))
-            expect(item).to_contain_text("Current reviewed value: " + country)
-        expect(warning.get_by_role("listitem")).to_have_count(2)
+        expected = [("E2", "E1", "Declared origin", "MX", 3, claim["assertionId"]),
+                    ("L2", "L1", "Manufacturing origin", "CN", 1, other["assertionId"])]
+        self.inspect_conflict(page, expected)
         self.commit_action(page, "rely", "Record reliance decision")
         self.coverage(0)
         page.get_by_text("Recent decisions for this input", exact=True).click()
@@ -153,8 +150,30 @@ class ScopedProofBrowser(WorkspaceBrowser):
         self.open_pair(read_only)
         expect(read_only.get_by_text("You can inspect this case.", exact=False)).to_be_visible()
         expect(read_only.get_by_role("form", name="Record a decision")).to_have_count(0)
-        expect(read_only.get_by_role("region", name="Conflicting reviewed origins")).to_be_visible()
+        self.inspect_conflict(read_only, expected)
         self.assertEqual(len(request(self.reader, path)["events"]), 5)
+
+    def inspect_conflict(self, page, expected):
+        """Follow both disputed value citations, distinguish headers and verify each review's exact live version."""
+        case_url = page.url
+        warning = page.get_by_role("region", name="Conflicting reviewed origins")
+        expect(warning).to_contain_text("cannot support documentary coverage")
+        expect(warning.get_by_role("listitem")).to_have_count(len(expected))
+        for cell, header, field, country, version, assertion in expected:
+            link = page.get_by_role("link", name=re.compile(cell + "$"))
+            item = warning.get_by_role("listitem").filter(has=link)
+            expect(item).to_contain_text("Current reviewed value: " + country)
+            expect(item).to_contain_text("Supporting citations: " + CERTIFICATE_SHEET + " · " + header)
+            item.get_by_role("link").press("Enter")
+            expect(page).to_have_url(re.compile("/assertion/" + re.escape(assertion) + "$"))
+            detail = page.get_by_role("region", name=field, exact=True)
+            expect(detail).to_contain_text(f"Version {version}")
+            expect(detail.locator("[data-reviewed-value]")).to_have_text(country)
+            original = page.get_by_role("region", name=field + " · Original source")
+            expect(original.get_by_role("link", name=re.compile(cell + "$"))).to_be_visible()
+            page.go_back()
+            expect(page).to_have_url(case_url)
+            expect(warning).to_be_visible()
 
 
 if __name__ == "__main__":

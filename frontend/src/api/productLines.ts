@@ -51,6 +51,7 @@ export interface ProductLine {
 }
 
 export interface ProductLink {
+  location?: { sheet?: string; row?: number; headerRow?: number; page?: number } | null;
   reviewedBlanketSupplier?: boolean;
   uniquePartHsOnly?: boolean;
   id: string;

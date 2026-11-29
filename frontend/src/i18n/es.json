@@ -1,6 +1,8 @@
 {
   "proof.originConflict": "Orígenes revisados en conflicto",
-  "proof.originConflictHelp": "Una declaración vinculada indica orígenes distintos para el mismo insumo. Mientras persista la discrepancia, no puede respaldar la cobertura documental. Consulta las revisiones citadas antes de registrar otra decisión.",
+  "proof.originConflictHelp": "Los orígenes revisados de este insumo no coinciden. Las pruebas contradictorias no pueden respaldar la cobertura documental. Consulta las revisiones citadas antes de registrar otra decisión.",
+  "proof.reviewConflictField": "Consultar la revisión de {0}",
+  "proof.reviewConflictContext": "Citas de contexto: {0}",
   "proof.reviewConflictAt": "Consultar la revisión en {0}",
   "proof.invalid": "Esta solicitud no identifica un insumo exacto ni su declaración opcional. Vuelve a abrir la fila original.",
   "proof.readOnly": "Puedes consultar este expediente. Solo un administrador puede registrar decisiones.",
