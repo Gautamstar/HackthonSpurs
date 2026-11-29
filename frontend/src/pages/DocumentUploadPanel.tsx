@@ -4,25 +4,22 @@ import { ACCEPT_ATTRIBUTE } from "../api/types";
 import { FileIcon } from "../components/icons";
 import { registerDocument } from "../data/intake/store";
 import { t } from "../i18n/messages";
-import { decimal } from "../i18n/number";
 import { useNotice } from "../i18n/useNotice";
+import { formatSize } from "./fileSize";
+import { UploadQueue } from "./UploadQueue";
 
 interface UploadPanelProps {
   onSelect: () => void;
   onAccepted: (receipt: string) => void;
-}
-
-/** Show file size in the current UI language using the inspector's shared units. */
-function formatSize(bytes: number): string {
-  if (bytes < 1024) return t("documentInspector.b", bytes);
-  if (bytes < 1024 * 1024) return t("documentInspector.kB", decimal(bytes / 1024, 1));
-  return t("documentInspector.mB", decimal(bytes / (1024 * 1024), 1));
+  /** Remember a receipt from a multi-file upload without leaving the page. */
+  onQueued: (receipt: string) => void;
 }
 
 /** Submit one selected file in the chosen mode; notify onSelect before sending and onAccepted after a durable receipt. */
-export function DocumentUploadPanel({ onSelect, onAccepted }: UploadPanelProps) {
+export function DocumentUploadPanel({ onSelect, onAccepted, onQueued }: UploadPanelProps) {
   const [submission, setSubmission] = useState<{ file: File; localKey: string; ocrKey: string }>();
   const [accepted, setAccepted] = useState<{ name: string; id: string; ocr: boolean }>();
+  const [queue, setQueue] = useState<File[]>();
   const [dragActive, setDragActive] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useNotice();
@@ -38,6 +35,19 @@ export function DocumentUploadPanel({ onSelect, onAccepted }: UploadPanelProps) 
     mounted.current = true;
     return () => { mounted.current = false; };
   }, []);
+
+  /** One file keeps the single-file form; several open the queue, where each still gets its own decision. */
+  function selectFiles(list?: FileList | null) {
+    if (real && list && list.length > 1) {
+      onSelect();
+      setSubmission(undefined);
+      setAccepted(undefined);
+      setError(null);
+      setQueue(Array.from(list));
+      return;
+    }
+    selectFile(list?.[0]);
+  }
 
   /** Keep distinct retry keys for this file's OCR and local submissions without uploading it yet. */
   function selectFile(file?: File) {
@@ -95,43 +105,49 @@ export function DocumentUploadPanel({ onSelect, onAccepted }: UploadPanelProps) 
           onDrop={(event) => {
             event.preventDefault();
             setDragActive(false);
-            if (!busy && event.dataTransfer.files.length === 1) {
+            if (!busy && !queue && event.dataTransfer.files.length) {
               form.current?.reset();
-              selectFile(event.dataTransfer.files[0]);
+              selectFiles(event.dataTransfer.files);
             }
           }}>
           <FileIcon size={24} className="docs__dropzone-icon" />
           <span className="docs__dropzone-title">{t("docs.dropTitle")}</span>
           <span className="docs__dropzone-hint">{t("docs.dropHint")}</span>
           <input id="document-file" type="file" className="visually-hidden"
-            accept={real ? undefined : ACCEPT_ATTRIBUTE} disabled={busy}
-            onChange={(event) => selectFile(event.target.files?.[0])} />
+            accept={real ? undefined : ACCEPT_ATTRIBUTE} disabled={busy || !!queue} multiple={real}
+            onChange={(event) => selectFiles(event.target.files)} />
         </label>
+        {queue && <UploadQueue files={queue} onAccepted={onQueued} onClose={() => {
+          form.current?.reset();
+          setQueue(undefined);
+        }} />}
         {submission && <div className="docs__selected">
           <span className="docs__selected-name" title={submission.file.name}>{submission.file.name}</span>
           <span className="muted small mono">{formatSize(submission.file.size)}</span>
         </div>}
-        {real && <p className="muted small">{t("hybrid.localFormats")}</p>}
-        {workbook && <p id="upload-workbook-hint" className="docs__hint small">{t("documents.spreadsheetUploadHint")}</p>}
-        <div className="docs__upload-actions">
-          <button className="btn btn--primary" type="submit" value="local"
-            disabled={!submission || busy || (real && !/\.(pdf|xlsx|csv)$/i.test(name))}>
-            {t(real ? "documents.uploadDocumentLocally" : "documents.uploadDocument")}
-          </button>
-          {real && submission && <div className="docs__external">
-            <p id="external-processing">{t("hybrid.consent", name)}</p>
-            <button className="btn" type="button" value="ocr" disabled={busy}
-              aria-describedby="external-processing" onClick={(e) => void upload(e, true)}>{t("documents.sendToOCR")}</button>
+        {queue ? null : <>
+          {real && <p className="muted small">{t("hybrid.localFormats")}</p>}
+          {workbook && <p id="upload-workbook-hint" className="docs__hint small">{t("documents.spreadsheetUploadHint")}</p>}
+          <div className="docs__upload-actions">
+            <button className="btn btn--primary" type="submit" value="local"
+              disabled={!submission || busy || (real && !/\.(pdf|xlsx|csv)$/i.test(name))}>
+              {t(real ? "documents.uploadDocumentLocally" : "documents.uploadDocument")}
+            </button>
+            {real && submission && <div className="docs__external">
+              <p id="external-processing">{t("hybrid.consent", name)}</p>
+              <button className="btn" type="button" value="ocr" disabled={busy}
+                aria-describedby="external-processing" onClick={(e) => void upload(e, true)}>{t("documents.sendToOCR")}</button>
+            </div>}
+            {submission && !busy && <button type="button" className="btn btn--sm" onClick={() => {
+              form.current?.reset();
+              selectFile();
+            }}>{t("docs.clear")}</button>}
+          </div>
+          {accepted && <div className="docs__alert docs__alert--ok" role="status">
+            {t(accepted.ocr ? "docs.uploadAcceptedOcr" : "docs.uploadAcceptedLocal", accepted.name, accepted.id.slice(0, 8))}
           </div>}
-          {submission && !busy && <button type="button" className="btn btn--sm" onClick={() => {
-            form.current?.reset();
-            selectFile();
-          }}>{t("docs.clear")}</button>}
-        </div>
-        {accepted && <div className="docs__alert docs__alert--ok" role="status">
-          {t(accepted.ocr ? "docs.uploadAcceptedOcr" : "docs.uploadAcceptedLocal", accepted.name, accepted.id.slice(0, 8))}
-        </div>}
-        {error && <div className="docs__alert docs__alert--error" role="alert">{error}</div>}
+          {error && <div className="docs__alert docs__alert--error" role="alert">{error}</div>}
+        </>}
       </form>
     </section>
   );
