@@ -38,16 +38,12 @@ If you intentionally change a reserved account's role, disable the seed before r
 
 ## One-click demo sign-in
 
-A public demo can show a **Sign in as demo admin** button. Build the web image with
-`VITE_DEMO_ADMIN_PASSWORD` set to the same value as `Auth__DemoAdminPassword` (on Railway, add it
-as a variable of the web service and redeploy). The button is absent when the variable is empty,
-which is the default.
-
-This publishes the administrator password: it is readable in the site's JavaScript, and every
-visitor can upload documents for OCR, read everything in the workspace and manage users, including
-changing the demo password. Use it only on a separate demo workspace with invented or published
-sample data, a password used nowhere else and a provider key with a limit you accept. Remove the
-variable, redeploy and change the password when the demo period ends.
+The isolated loopback fixture (`compose.demo.yaml`) shows a **Sign in as demo admin** button
+with a public test password. The button is absent from normal builds. A nonempty
+`VITE_DEMO_ADMIN_PASSWORD` embeds the password in the site's JavaScript, so never set it
+for staging or any shared workspace. Do not forward the fixture port or connect that
+fixture to a real database, private documents, or an external provider. The Railway
+staging build refuses this setting.
 
 ## Set up the first administrator
 

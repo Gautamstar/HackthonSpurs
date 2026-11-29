@@ -64,6 +64,17 @@
 .pr__panel > p {
   margin: 0;
 }
+/* Reading notes stay folded so pages to check by hand never crowd out real issues. */
+.pr__notes > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.pr__notes[open] > summary {
+  margin-bottom: 8px;
+}
+.pr__notes > p.muted {
+  margin: 0 0 8px;
+}
 .pr__table {
   width: 100%;
   border-collapse: collapse;
@@ -265,4 +276,7 @@
   .pr__tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+.pr__forget {
+  margin-top: 6px;
 }

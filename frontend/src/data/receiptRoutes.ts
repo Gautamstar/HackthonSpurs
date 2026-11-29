@@ -5,7 +5,7 @@ export type ReceiptLocator = Extract<Locator, { kind: "page" | "cells" | "csvCel
 
 export type DocumentAddress =
   | { kind: "fiche"; rowKey?: string; projectionVersion?: number }
-  | { kind: "reading"; locator?: ReceiptLocator; rowKey?: string; projectionVersion?: number }
+  | { kind: "reading"; locator?: ReceiptLocator; quote?: string; rowKey?: string; projectionVersion?: number }
   | { kind: "invalid" };
 
 /** Check the receipt UUID shape before opening a private route. */
@@ -37,6 +37,13 @@ export function readingHref(receipt: string, locator?: ReceiptLocator) {
   if (locator.kind === "page") return base + "/page/" + locator.page;
   if (locator.kind === "csvCell") return base + "/csv/" + locator.row + "?" + new URLSearchParams({ column: String(locator.column) });
   return base + "/cell?" + new URLSearchParams({ sheet: locator.sheet, range: locator.range });
+}
+
+/** Build a private link to a reading with a bounded visible text cue; never rewrite its source coordinate. */
+export function citedReadingHref(receipt: string, locator?: ReceiptLocator, quote?: string) {
+  const href = readingHref(receipt, locator);
+  const cue = quote?.trim().slice(0, 200);
+  return cue ? href + (href.includes("?") ? "&" : "?") + new URLSearchParams({ quote: cue }) : href;
 }
 
 /** Convert bounded, positive decimal coordinates into safe integers without coercion. */
@@ -71,14 +78,15 @@ export function parseDocumentAddress(segments: string[], query: string): Documen
     !Array.from(rowKey).some(char => char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127) &&
     params.getAll("rowKey").length === 1 && params.getAll("projectionVersion").length === 1 && !!projectionVersion;
   const pinned = returnToRow ? { rowKey, projectionVersion } : {};
+  const quote = params.getAll("quote").length === 1 ? params.get("quote")?.trim().slice(0, 200) || undefined : undefined;
   if ((mode === "" || mode === "fiche") && segments.length <= 1) {
     if (rowKey !== undefined && !returnToRow || rawVersion !== null && !returnToRow) return { kind: "invalid" };
     return { kind: "fiche", ...pinned };
   }
-  if (mode === "reading" && segments.length === 1) return { kind: "reading", ...pinned };
+  if (mode === "reading" && segments.length === 1) return { kind: "reading", ...pinned, quote };
   const locator = parseReadingLocator(mode, value, query);
   return locator && segments.length === (mode === "cell" ? 1 : 2) ?
-    { kind: "reading", locator, ...pinned } : { kind: "invalid" };
+    { kind: "reading", locator, ...pinned, quote } : { kind: "invalid" };
 }
 
 /** Display the original coordinate, localizing only UI labels around it. */

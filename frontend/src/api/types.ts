@@ -147,3 +147,21 @@ export interface HsCodeSuggestionResponse {
   conflicts: string[];
   suggestions: HsCodeSuggestion[];
 }
+
+export interface AuditFinding {
+  kind: "conflict" | "missing_evidence" | "mismatch" | "stale";
+  claim: string;
+  evidence: string;
+  confidence: number;
+  provenance: "ai_advisory";
+  reasoning: string;
+  sources: HsCodeSourceRef[];
+}
+
+export interface AuditSuggestionResponse {
+  claim: string;
+  model: string;
+  usedFallback: boolean;
+  retrievedChunks: number;
+  findings: AuditFinding[];
+}

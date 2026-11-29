@@ -14,6 +14,8 @@ export interface SourceRef {
   where: string;
   /** Receipt id when the source is an upload, so it can be opened. */
   documentId?: string;
+  /** Exact text the value was read from, so the reading can point it out. */
+  quote?: string;
 }
 
 export interface BomLine {
@@ -126,13 +128,15 @@ export interface ReviewItem {
   supplier: string;
   language: "en" | "fr";
   method: "native" | "ocr";
+  /** True when the reading came from worksheet or CSV cells, which the text rules are not written for. */
+  spreadsheet?: boolean;
   /** Lines shown in the source preview; `hit` marks the field it supports. */
   previewLines: { text: string; hit?: string }[];
   fields: ExtractedField[];
   /** Receipt id when the item was read from an upload. */
   documentId?: string;
   /** Places the reader reported it could not finish. */
-  warnings?: { where: string; message: string }[];
+  warnings?: { where: string; message: string; code?: string }[];
 }
 
 export interface PassportLot {

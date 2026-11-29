@@ -91,6 +91,7 @@ internal static class ApiComposition
         builder.Services.AddScoped<ReindexTranscriptHandler>();
         SpurEmbeddingSettings.Register(builder.Services, builder.Configuration, builder.Environment.IsEnvironment(SettingNames.TestingEnvironment));
         HsChatComposition.Register(builder);
+        AuditChatComposition.Register(builder);
         WorkspaceSecurity.Register(builder.Services);
         WorkContinuationComposition.Register(builder.Services);
     }

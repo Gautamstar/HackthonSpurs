@@ -2,7 +2,9 @@ import { describeProblem } from "../api/client";
 import { observationsUrl, type ObservationPage } from "../api/observations";
 import { ficheHref } from "../data/receiptRoutes";
 import { t } from "../i18n/messages";
-import { decimal } from "../i18n/number";
+import { FailureText } from "../components/FailureReason";
+import { formatSize } from "./fileSize";
+import { QueueProgress } from "./UploadQueue";
 import { usePrivateRead } from "./fiche/usePrivateRead";
 import { type UploadEntry } from "./uploadBatch";
 
@@ -35,19 +37,14 @@ function ReceiptProgress({ receipt, busy }: { receipt: string; busy: boolean }) 
   const url = path + "?" + query;
   const read = usePrivateRead<Pick<ObservationPage, "status" | "failureCode">>(url, processing);
   const state = read.data?.status;
+  const label = t(read.error ? "demoUpload.statusUnavailable" : progressLabel(state));
   return <>
-    <span>{t(read.error ? "demoUpload.statusUnavailable" : progressLabel(state))}</span>
-    {read.data?.failureCode && <span>{describeProblem(read.data.failureCode)}</span>}
+    <span>{label}</span>
+    {read.data && processing(read.data) && !read.error && <QueueProgress label={label} />}
+    {read.data?.failureCode && <FailureText code={read.data.failureCode} />}
     {read.error && <button type="button" className="btn btn--sm" disabled={busy} onClick={read.retry}>{t("directory.retry")}</button>}
     {!busy && <a href={ficheHref(receipt)}>{t("demoUpload.openResult")}</a>}
   </>;
-}
-
-/** Show a readable size using the current locale without exposing file bytes. */
-function formatSize(bytes: number): string {
-  if (bytes < 1024) return t("documentInspector.b", bytes);
-  if (bytes < 1024 * 1024) return t("documentInspector.kB", decimal(bytes / 1024, 1));
-  return t("documentInspector.mB", decimal(bytes / (1024 * 1024), 1));
 }
 
 /** Show each selected file's submission state without treating a network error as a confirmed rejection. */

@@ -89,9 +89,9 @@ class WorkspaceAutomationUi(unittest.TestCase):
                 expect(costs.get_by_text("96.25", exact=True)).to_have_count(0)
                 expect(costs.get_by_role("listitem").filter(has_text="COST-C").get_by_role("definition")).to_have_count(0)
                 expect(page.locator(".workspace-overview__areas a[href='#/products']")).to_be_visible()
-                expect(page.get_by_role("main").locator("a[href='#/review']")).to_be_visible()
+                expect(page.locator(".workspace-overview__areas a[href='#/review']")).to_be_visible()
                 expect(page.locator(".workspace-overview a.btn--primary")).to_have_count(int(role == "admin"))
-                expect(page.locator("main details > summary")).to_have_count(int(role == "admin"))
+                expect(page.locator("main .workspace-overview__legacy > summary")).to_have_count(int(role == "admin"))
                 self.assertTrue(page.evaluate("(w) => document.documentElement.scrollWidth <= w && "
                                               "document.querySelector('main').scrollWidth <= "
                                               "document.querySelector('main').clientWidth", width))

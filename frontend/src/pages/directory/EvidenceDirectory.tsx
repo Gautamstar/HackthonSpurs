@@ -8,13 +8,14 @@ import { ficheHref } from "../../data/receiptRoutes";
 import { usePrivateQuery } from "../../data/usePrivateQuery";
 import { t } from "../../i18n/messages";
 import { DirectoryControls } from "./DirectoryControls";
+import type { LocalSavedChecks } from "../../data/useReceiptLinks";
 import { DirectoryTable } from "./DirectoryTable";
 import "./Directory.css";
 
 /** Render one authorized collection with an optional physical scope and a returnable in-tab list view. */
-export function EvidenceDirectory({ collection, scope, navigation, action, beforeFilters, catalog }: {
+export function EvidenceDirectory({ collection, scope, navigation, action, beforeFilters, catalog, savedChecks }: {
   catalog?: "articles" | "revisions";
-  collection: DirectoryCollection; scope?: DirectoryScope; navigation: DirectoryNavigation; action?: ReactNode; beforeFilters?: ReactNode;
+  collection: DirectoryCollection; scope?: DirectoryScope; navigation: DirectoryNavigation; action?: ReactNode; beforeFilters?: ReactNode; savedChecks?: LocalSavedChecks;
 }) {
   const articles = catalog === "articles";
   const href = catalog ? catalogHref(!articles, scope) : directoryHref(collection, scope);
@@ -105,7 +106,7 @@ export function EvidenceDirectory({ collection, scope, navigation, action, befor
     </div>}
     {ready && <>
       {ready.items.length > 0 && <p className="directory__scroll-hint">{t("demoArticles.scroll")}</p>}
-      {ready.items.length > 0 ? <DirectoryTable collection={articles ? "materials" : collection} invoiceArticles={articles} items={ready.items} onOpen={open} /> :
+      {ready.items.length > 0 ? <DirectoryTable collection={articles ? "materials" : collection} invoiceArticles={articles} items={ready.items} onOpen={open} savedChecks={savedChecks} /> :
         <p className="directory__feedback" role="status">{articles && ready.nextCursor ? t("catalog.continue") : page > 1 ? t("directory.emptyPage") :
           t(filters.q || filters.kind || filters.status || scope ? "directory.noMatches" : articles ? "catalog.empty" : `directory.empty.${collection}`)}</p>}
       {(page > 1 || ready.nextCursor) && <nav className="directory__pager" aria-label={t("directory.pages")}>

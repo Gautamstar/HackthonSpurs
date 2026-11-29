@@ -7,7 +7,7 @@ using Pgvector.EntityFrameworkCore;
 
 namespace HackthonSpurs.Documents.Persistence.Queries;
 
-/// <summary>Project or rank current OCR excerpts using the existing PostgreSQL vector space.</summary>
+/// <summary>Project or rank current reading excerpts using the existing PostgreSQL vector space.</summary>
 /// <param name="db">Scoped document database context.</param>
 /// <param name="profile">Expected model, vector revision and dimensions.</param>
 public sealed class PostgresSemanticIndex(DocumentsDb db, EmbeddingProfile profile) : IIndexedDocumentReads, ISemanticSearchIndex

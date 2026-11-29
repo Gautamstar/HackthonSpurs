@@ -25,6 +25,14 @@ internal static class IndexingChecks
         Check.Require((await useCase.RunOnceAsync(default))?.Outcome == Errors.IndexSourceInvalid.Code &&
             jobs.Failure is { Retry: null } && embeddings.Calls == 0, "An invalid stored source must fail without embeddings.");
 
+        foreach (var source in new[] { Wire.WorkbookVersion, Wire.LocalPdfVersion, Wire.CsvVersion, Wire.FixtureVersion })
+        {
+            jobs.Claim = claim with { Reading = claim.Reading.Replace("spur/1:synthetic", source, StringComparison.Ordinal) };
+            Check.Require((await useCase.RunOnceAsync(default))?.Outcome == Errors.IndexSourceInvalid.Code &&
+                jobs.Failure is { Retry: null } && embeddings.Calls == 0,
+                "A local or synthetic source must never reach embeddings even if an index job was queued.");
+        }
+
         jobs.Claim = claim;
         Check.Require(await useCase.RunOnceAsync(default) == new JobAttemptReport(id, 1, Wire.Published) &&
             jobs.Published is { } published && published.Claim == claim && published.Profile == profile &&

@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { AuditSuggester } from "../components/AuditSuggester";
 import { getSearchStats } from "../api/search";
 import { usePrivateQuery } from "../data/usePrivateQuery";
 import { getLanguage } from "../i18n/locale";
@@ -18,6 +19,7 @@ function UtilityPanels({ canManage }: { canManage: boolean }) {
       <button type="button" className="btn btn--sm" onClick={reload}>{t("directory.retry")}</button>
     </div>}
     <SemanticSearchPanel enabled={stats?.embeddingsConfigured === true} />
+    {canManage && <AuditSuggester enabled={stats?.embeddingsConfigured === true} />}
     <section className="docs__metrics" aria-label={t("docs.indexingStatus")}>
       <div className="docs__metric">
         <span className="docs__metric-label">{t("docs.embeddings")}</span>

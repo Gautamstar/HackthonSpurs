@@ -96,15 +96,15 @@ public sealed class PostgresIndexJobs(NpgsqlDataSource data) : IIndexJobs
         await using var insert = new NpgsqlCommand("""
             INSERT INTO document_chunks
               ("Id", "DocumentId", "ChunkIndex", "Locator", "Page", "Text", "Model", "Embedding", "CreatedAt")
-            SELECT gen_random_uuid(), $1, (n - 1)::int, $6::text || ' ' || p, p, t, $2, v::vector, now()
-            FROM unnest($3::int[], $4::text[], $5::text[]) WITH ORDINALITY AS chunks(p, t, v, n)
+            SELECT gen_random_uuid(), $1, (n - 1)::int, l || ' ' || p, p, t, $2, v::vector, now()
+            FROM unnest($3::int[], $4::text[], $5::text[], $6::text[]) WITH ORDINALITY AS chunks(p, t, v, l, n)
             """, connection, transaction);
         insert.Parameters.AddWithValue(claim.Id);
         insert.Parameters.AddWithValue(profile.ModelId);
         insert.Parameters.AddWithValue(chunks.Select(c => c.Page).ToArray());
         insert.Parameters.AddWithValue(chunks.Select(c => c.Text).ToArray());
         insert.Parameters.AddWithValue(vectors.Select(VectorLiteral).ToArray());
-        insert.Parameters.AddWithValue(Wire.Page);
+        insert.Parameters.AddWithValue(chunks.Select(c => c.Locator).ToArray());
         await insert.ExecuteNonQueryAsync(ct);
         await transaction.CommitAsync(ct);
         return true;

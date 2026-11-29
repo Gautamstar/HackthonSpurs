@@ -3,6 +3,9 @@ import type { DirectoryCollection, DirectoryEntry } from "../../api/evidenceDire
 import { invoiceIdentity } from "../../data/invoiceArticles";
 import { readingNotes } from "../../data/readingNotes";
 import { directoryHref } from "../../data/directoryNavigation";
+import type { LocalSavedChecks } from "../../data/useReceiptLinks";
+import { SavedCheckToggle } from "../SavedCheckToggle";
+import { FailureText } from "../../components/FailureReason";
 import { isWorkIssue } from "../work/workTargets";
 import { ficheSourceHref } from "../../data/ficheSource";
 import { ficheHref } from "../../data/receiptRoutes";
@@ -67,8 +70,8 @@ function remember(event: MouseEvent<HTMLAnchorElement>, entry: DirectoryEntry, o
 }
 
 /** List source-scoped server rows in one accessible table; use opaque identities only for links and return focus. */
-export function DirectoryTable({ collection, items, onOpen, invoiceArticles = false }: {
-  invoiceArticles?: boolean; collection: DirectoryCollection; items: DirectoryEntry[]; onOpen: (entry: DirectoryEntry) => void;
+export function DirectoryTable({ collection, items, onOpen, invoiceArticles = false, savedChecks }: {
+  invoiceArticles?: boolean; savedChecks?: LocalSavedChecks; collection: DirectoryCollection; items: DirectoryEntry[]; onOpen: (entry: DirectoryEntry) => void;
 }) {
   const dates = new Intl.DateTimeFormat(getLanguage(), { dateStyle: "medium" });
   const documents = collection === "documents", attention = collection === "exceptions";
@@ -110,7 +113,8 @@ export function DirectoryTable({ collection, items, onOpen, invoiceArticles = fa
               <span className="directory__meta">{invoiceArticles ? entry.fields.find(f => f.field === "description" && f.status === "candidate")?.literal : directoryKind(entry.kind)}</span>}
           </th>
           <td><span className="directory__status">{statusLabel}</span>
-            {visibleProblems.slice(0, 3).map(issue => <span key={issue} className="directory__meta">{directoryIssue(issue, entry.readingState)}</span>)}
+            {visibleProblems.slice(0, 3).map(issue => <span key={issue} className="directory__meta">{entry.readingState === "Failed" ?
+              <FailureText code={issue} /> : directoryIssue(issue, entry.readingState)}</span>)}
             {visibleProblems.length > 3 && <span className="directory__meta">{t("directory.moreIssues")}</span>}
             {notes.length + ocrContext.length > 0 && <details className="directory__meta reading-notes">
               <summary>{t("fiche.ocrNotes")}</summary>
@@ -139,6 +143,8 @@ export function DirectoryTable({ collection, items, onOpen, invoiceArticles = fa
               {t(`directory.${c}`)}</a>)}
             {needsAttention &&
               <a href={directoryHref("exceptions", { documentId: entry.documentId })}>{t("demoUx.attention")}</a>}
+            {savedChecks && entry.readingState === "Completed" &&
+              <SavedCheckToggle id={entry.documentId} saved={savedChecks} />}
           </div></td>}
           {attention && <td><span className="directory__meta">{t(entry.readingState === "Failed" ||
             entry.status === "unclassified" || entry.issues.some(i => ["no_readable_text", "incomplete_or_unclassified_text"].includes(i))

@@ -31,6 +31,9 @@ services:
       Spur__VisionApiKey: ${SPUR_VISION_API_KEY:-}
       Spur__VisionModel: ${SPUR_VISION_MODEL:-}
       Spur__HsSuggestionsEnabled: ${SPUR_HS_SUGGESTIONS_ENABLED:-false}
+      Spur__AuditEnabled: ${SPUR_AUDIT_ENABLED:-false}
+      Spur__AuditPrimaryModel: ${SPUR_AUDIT_PRIMARY_MODEL:-spur-glm-5-3}
+      Spur__AuditFallbackModel: ${SPUR_AUDIT_FALLBACK_MODEL:-spur-gemma4}
       Spur__ChatBaseUrl: ${SPUR_CHAT_BASE_URL:-https://ai.spuric.com/v1}
       Spur__ChatApiKey: ${SPUR_CHAT_API_KEY:-}
       Spur__ChatModel: ${SPUR_CHAT_MODEL:-}

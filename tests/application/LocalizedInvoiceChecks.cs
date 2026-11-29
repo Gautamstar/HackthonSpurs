@@ -44,11 +44,13 @@ internal static class LocalizedInvoiceChecks
                 a.Evidence[0].Locator == row.Locator && a.Evidence[1].Locator.Line < row.Locator.Line,
                 "Recover merchandise only, preserve the printed identifier, quantity unit and cited line amount.");
         }
+        // C# raw strings preserve checkout line endings; normalize before mutating exact line boundaries.
+        var bilingualLines = Bilingual.ReplaceLineEndings("\n");
         foreach (var invalid in new[] {
             Bilingual.Replace("1,250.00 |", "1,251.00 |"), French.Replace("1 480,00 $", "1 481,00 $"),
             French.Replace("Devise | CAD", "Devise | USD"), French.Replace("Frais de transport", "Deuxième article"),
-            Bilingual.Replace("FX-300\nConceptos", "FX-301\nConceptos"), Bilingual.Replace("Part No.", "Item"),
-            French.Replace("Sommaire des taxes et du total", "Bloc inconnu"), Bilingual.Replace("1,250.00 |\n| |", "1,250.00 |\n| 2 | SYN-18 | Another | 0000.00 | 1 | 1.00 | 1.00 |\n| |") })
+            bilingualLines.Replace("FX-300\nConceptos", "FX-301\nConceptos"), Bilingual.Replace("Part No.", "Item"),
+            French.Replace("Sommaire des taxes et du total", "Bloc inconnu"), bilingualLines.Replace("1,250.00 |\n| |", "1,250.00 |\n| 2 | SYN-18 | Another | 0000.00 | 1 | 1.00 | 1.00 |\n| |") })
             Check.Require(Project(invalid).Rows.All(r => r.Kind != ObservationWire.Material),
                 "Do not guess a matching layout, currency, item boundary or amount.");
     }

@@ -1,6 +1,6 @@
 import { useNotice } from "../i18n/useNotice";
 import { t as msg } from "../i18n/messages";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { api, ApiError, apiMode, describeProblem, type PublishedReading } from "../api/client";
 import { getKnownBackendMessage } from "../api/backendMessages.generated";
 import { getLanguage } from "../i18n/locale";
@@ -11,6 +11,9 @@ import { WorkbookReading } from "./WorkbookReading";
 import { DocumentInspector } from "./DocumentInspector";
 import { DocumentIndex } from "./DocumentIndex";
 import type { DocumentStatus, ReadWarning } from "../api/types";
+import { FailureText } from "../components/FailureReason";
+import { CitedQuote, Highlighted } from "./CitedQuote";
+import { findCitation } from "../data/citedReading";
 
 const STATE_KEYS = { Queued: "receipt.stateQueued", Processing: "receipt.stateProcessing",
   Failed: "receipt.stateFailed", Completed: "receipt.stateCompleted" } as const;
@@ -38,9 +41,10 @@ function ReadingWarning({ warning }: { warning: ReadWarning }) {
  * @param props.id - Document receipt identifier.
  * @param props.canReindex - Whether the account can request new embeddings.
  * @param props.locator - Optional original page or exact native cell linked from evidence.
+ * @param props.quote - Optional text cited by a finding, pointed out on the reading.
  */
-export function DocumentReading({ id, locator, canReindex, onVerified }: {
-  id: string; locator?: ReceiptLocator; canReindex: boolean; onVerified?: (id: string) => void;
+export function DocumentReading({ id, locator, quote, canReindex, onVerified }: {
+  id: string; locator?: ReceiptLocator; quote?: string; canReindex: boolean; onVerified?: (id: string) => void;
 }) {
   const [status, setStatus] = useState<DocumentStatus>();
   const [published, setPublished] = useState<PublishedReading>();
@@ -90,13 +94,15 @@ export function DocumentReading({ id, locator, canReindex, onVerified }: {
   const sourceJson = published?.sourceJson;
   const page = locator?.kind === "page" ? locator.page : undefined;
   const missingLocator = result && locator && !containsCoordinate(result, locator);
+  const citation = useMemo(() => quote && result && !result.workbook ? findCitation(result, quote, page) : undefined,
+    [page, quote, result]);
   const qualified = new URLSearchParams(window.location.hash.split("?")[1]).has("fragment");
   useEffect(() => {
-    if (!page || !result || qualified) return;
+    if (!page || !result || qualified || citation) return;
     const target = document.getElementById("ocr-transcript-page-" + page) ??
       document.getElementById("reading-page-" + page);
     target?.focus();
-  }, [page, qualified, result]);
+  }, [citation, page, qualified, result]);
 
   return (
     <section className="panel">
@@ -104,7 +110,7 @@ export function DocumentReading({ id, locator, canReindex, onVerified }: {
       <p>{msg("documentReading.keepThisLinkToCheckTheSame")} <a href={readingHref(id)}>{id}</a></p>
       <div role="status">
         {status && <p>{stateLabel(status.state)} {msg("documentReading.attempt")} {status.attempt}</p>}
-        {status?.state === "Failed" && <p>{describeProblem(status.failureCode ?? "processing_failed")} ({status.failureCode})</p>}
+        {status?.state === "Failed" && <p><FailureText code={status.failureCode} /> <span className="muted">({status.failureCode})</span></p>}
         {notice && <p>{notice}</p>}
       </div>
       {result && locator && !missingLocator && <TechnicalCitation id={id} locator={locator} result={result} />}
@@ -129,16 +135,17 @@ export function DocumentReading({ id, locator, canReindex, onVerified }: {
           <ReadingWarning key={i} warning={w} />)}</ul></>}
         {!result.fragments.length && <p>{msg("documentReading.noReadableFragmentsWereReturned")}</p>}
         {missingLocator && <p role="alert">{msg("receiptReview.locatorMissing", locationText(locator))}</p>}
+        {quote && !result.workbook && <CitedQuote quote={quote} citation={citation} />}
         {result.workbook ? <WorkbookReading sheets={result.workbook.sheets} fragments={result.fragments}
           target={locator?.kind === "cells" ? locator : undefined} /> : result.fragments.map((f, i) => result.readerVersion.startsWith("spur/1:") && f.method === "ocr"
           ? <div key={i}>
             <label htmlFor={"ocr-transcript-page-" + (f.locator.kind === "page" ? f.locator.page : i)}><strong>{msg("documentReading.oCRTranscript")}</strong> · {locationText(f.locator)}</label>
-            <textarea id={"ocr-transcript-page-" + (f.locator.kind === "page" ? f.locator.page : i)} readOnly rows={8} value={f.text}
+            <textarea data-cited-fragment={i} id={"ocr-transcript-page-" + (f.locator.kind === "page" ? f.locator.page : i)} readOnly rows={8} value={f.text}
               style={{ width: "100%", boxSizing: "border-box" }} />
           </div>
-          : <p key={i} id={f.locator.kind === "page" ? "reading-page-" + f.locator.page : undefined}
-            tabIndex={f.locator.kind === "page" ? -1 : undefined}>
-            <strong>{locationText(f.locator)}</strong> ({f.method}): {f.text}
+          : <p key={i} data-cited-fragment={i} id={f.locator.kind === "page" ? "reading-page-" + f.locator.page : undefined}
+            tabIndex={f.locator.kind === "page" || citation?.index === i ? -1 : undefined}>
+            <strong>{locationText(f.locator)}</strong> ({f.method}): <Highlighted text={f.text} span={citation?.index === i ? citation.span : undefined} />
           </p>)}
       </>}
     </section>

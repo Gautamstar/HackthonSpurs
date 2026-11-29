@@ -75,6 +75,7 @@ public sealed class PostgresReadingJobs(NpgsqlDataSource data, ReadingLane lane,
               INSERT INTO document_index_jobs ("DocumentId", "State", "CreatedAt", "Attempt", "ChunkCount")
               SELECT "Id", CASE WHEN jsonb_array_length("ResultJson"->'fragments') > 0 THEN 'Queued' ELSE 'Skipped' END,
                 now(), 0, 0 FROM finished WHERE "SendToOcr" AND "ResultJson" IS NOT NULL
+                AND COALESCE("ResultJson"->>'readerVersion', '') <> $8
               ON CONFLICT ("DocumentId") DO NOTHING
             )
             , observations AS (
@@ -96,6 +97,7 @@ public sealed class PostgresReadingJobs(NpgsqlDataSource data, ReadingLane lane,
         cmd.Parameters.Add(new NpgsqlParameter { NpgsqlDbType = NpgsqlDbType.Jsonb, Value = (object?)completion.Json ?? DBNull.Value });
         cmd.Parameters.AddWithValue(completion.RetryDelay.GetValueOrDefault());
         cmd.Parameters.AddWithValue(ObservationQueue.Version);
+        cmd.Parameters.AddWithValue(Wire.FixtureVersion);
         return await cmd.ExecuteScalarAsync(ct) is true;
     }
 }

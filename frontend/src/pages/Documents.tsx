@@ -11,6 +11,7 @@ import { EvidenceDirectory } from "./directory/EvidenceDirectory";
 import { DocumentFiche } from "./DocumentFiche";
 import { DocumentReading } from "./DocumentReading";
 import { DocumentUploadPanel } from "./DocumentUploadPanel";
+import type { LocalSavedChecks } from "../data/useReceiptLinks";
 import { DocumentUtilities } from "./DocumentUtilities";
 import { requestedWorkIssue } from "./work/workTargets";
 import { ResumeWork } from "./work/ResumeWork";
@@ -28,6 +29,10 @@ interface DocumentsProps {
   navigation: DirectoryNavigation;
   canUpload: boolean;
   rememberReceipt: (receipt: string) => void;
+  savedChecks?: LocalSavedChecks;
+  /** Receipts this browser feeds into Open problems and the KPIs. */
+  saved?: string[];
+  forgetReceipt?: (receipt: string) => void;
 }
 
 /** Open an exact technical reading or provisional fiche with safe, account-local return navigation. */
@@ -67,7 +72,7 @@ function DocumentDetail({ documentId, address, addressKey, navigation, canUpload
       </nav>
       <h1>{t(real ? "directory.technicalTitle" : "docs.title")}</h1>
       {!pin || matchesTrackerObservation(citationPin.data, pin) ?
-        <DocumentReading key={addressKey ?? documentId} id={documentId} locator={locator}
+        <DocumentReading key={addressKey ?? documentId} id={documentId} locator={locator} quote={address?.kind === "reading" ? address.quote : undefined}
           canReindex={canUpload} onVerified={real ? rememberReceipt : undefined} /> :
         citationPin.error ? <ReadProblem code={citationPin.error} retry={citationPin.retry} /> :
           citationPin.data ? <p role="alert">{t("tracker.materialUnavailableHelp")}</p> : <p role="status">{t("fiche.loading")}</p>}
@@ -83,7 +88,7 @@ function DocumentDetail({ documentId, address, addressKey, navigation, canUpload
   </section>;
 }
 
-/** Present business discovery first; existing local upload and explicit OCR remain separate admin actions. */
+/** Present business discovery first; one explicit admin upload preserves each format’s announced processing route. */
 export function Documents(props: DocumentsProps) {
   const { documentId, scope, navigation, canUpload, rememberReceipt } = props;
   const add = useRef<HTMLDivElement>(null);
@@ -107,7 +112,7 @@ export function Documents(props: DocumentsProps) {
     {real ? <div id="hybrid-inventory">
       <EvidenceDirectory key={directoryHref("documents", scope || undefined)}
         collection="documents" scope={scope || undefined} navigation={navigation}
-        beforeFilters={canUpload && !scope && <ResumeWork />}
+        beforeFilters={canUpload && !scope && <ResumeWork />} savedChecks={props.savedChecks}
         action={canUpload && <button className="btn directory__add" type="button" onClick={() => add.current?.focus()}>
           {t("hybrid.addDocument")}
         </button>} />

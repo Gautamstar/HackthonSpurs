@@ -145,11 +145,12 @@ export function extract(id: string, file: string, reading: ReadResult, known: Kn
     id, documentId: id, file, docType: LABELS[kind], supplier,
     language: FRENCH.test(all) ? "fr" : "en",
     method: sections.some((s) => s.method === "ocr") ? "ocr" : "native",
+    spreadsheet: !!reading.workbook || (reading.fragments.length > 0 && reading.fragments.every((f) => f.locator.kind !== "page")),
     previewLines: lines.map((text) => {
       const lower = text.toLowerCase();
       return { text, hit: hits.find((h) => lower.includes(h.quote) || (lower.length > 5 && h.quote.endsWith(lower)))?.id };
     }),
     fields,
-    warnings: reading.warnings.map((w) => ({ where: locate(w.locator), message: w.message })),
+    warnings: reading.warnings.map((w) => ({ where: locate(w.locator), message: w.message, code: w.code })),
   };
 }

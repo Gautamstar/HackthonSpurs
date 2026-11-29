@@ -3,6 +3,7 @@
 Local, authenticated shared-workspace API for the Track 2 demo. It accepts PDF, XLSX and CSV uploads, stores the original privately, and queues one durable PostgreSQL job per operation. It serves status and persisted reading results using the [published OpenAPI contract](docs/api/openapi.json). The default stack includes [native XLSX and CSV reading](docs/api/README.md) and [offline PDF OCR](#offline-pdf-tables); neither does external OCR or indexing. The optional [synthetic Worker demo](#run-the-synthetic-worker-demo) tests the private HTTP reader using one known CSV. The SPUR overlay is a separate, external OCR option.
 
 - [Optional isolated SPUR vision reader](docs/spur-ocr.md) — one authorized page image per request; document upload, queued reading and transcript in Documents.
+- [Advisory audit agent](docs/audit-agent.md) — GLM primary / Gemma fallback findings against indexed evidence, off by default.
 - [Optional semantic search](docs/semantic-search.md) — automatically index readable OCR transcripts, then follow ranked excerpts to their original page.
 - [Workspace roles, first administrator and evaluation walkthrough](docs/workspace-access.md)
 - [Change the workspace and API message language (English, Spanish, French)](docs/workspace-language.md)
@@ -30,7 +31,9 @@ Open **http://127.0.0.1:8081**. Every fresh demo uses the same public fixture ac
 | Administrator | `demo.admin` | `LocalDemo-Admin-2026` |
 | Reader | `demo.lector` | `LocalDemo-Reader-2026` |
 
-These are public test values, **not secrets**. Use invented data only; never publish this port,
+These are public test values, **not secrets**. The sign-in screen shows a one-click
+**demo administrator** button that signs in as `demo.admin` without typing a password
+(it still authenticates against the API). Use invented data only; never publish this port,
 forward it through a tunnel or proxy, or combine this file with the full SPUR stack.
 The demo has its own database and originals volumes. It processes synthetic XLSX, CSV and PDF
 without a provider. For real provider integration, use the private full stack below.

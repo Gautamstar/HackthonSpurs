@@ -6,7 +6,7 @@ namespace HackthonSpurs.Application.Processing;
 public static class OcrIndexChunks
 {
     /// <summary>Split a validated reading into bounded excerpts without losing its original page locators.</summary>
-    /// <param name="reading">Persisted OCR result JSON; never read original file bytes here.</param>
+    /// <param name="reading">Persisted reading JSON; never read original file bytes here.</param>
     /// <param name="id">Claimed document identifier expected in the reading.</param>
     public static IReadOnlyList<OcrIndexChunk>? Create(string reading, Guid id)
     {
@@ -16,7 +16,8 @@ public static class OcrIndexChunks
             var root = doc.RootElement;
             var reader = root.GetProperty(WireFields.ReaderVersion).GetString();
             if (root.GetProperty(WireFields.DocumentId).GetGuid() != id || root.GetProperty(WireFields.Version).GetString() != Wire.Version ||
-                reader is null || !(reader.StartsWith(Wire.SpurPrefix, StringComparison.Ordinal) || reader.StartsWith(Wire.SpurTablePrefix, StringComparison.Ordinal)))
+                reader is null || !(reader.StartsWith(Wire.SpurPrefix, StringComparison.Ordinal) ||
+                    reader.StartsWith(Wire.SpurTablePrefix, StringComparison.Ordinal)))
                 return null;
             List<OcrIndexChunk> chunks = [];
             int previousPage = 0;
@@ -30,7 +31,7 @@ public static class OcrIndexChunks
                     string.IsNullOrWhiteSpace(text) || text.Contains('\0'))
                     return null;
                 previousPage = page;
-                Split(text, page, chunks);
+                Split(text, page, Wire.Page, chunks);
             }
             return chunks;
         }
@@ -43,16 +44,18 @@ public static class OcrIndexChunks
     /// <summary>Split one page into bounded Unicode-safe excerpts and omit whitespace-only slices.</summary>
     /// <param name="text">Transcribed text for this page.</param>
     /// <param name="page">Original one-based page number.</param>
+    /// <param name="locator">Locator kind label stored with each chunk.</param>
     /// <param name="chunks">Destination to append page-ordered excerpts.</param>
-    private static void Split(string text, int page, List<OcrIndexChunk> chunks)
+    private static void Split(string text, int page, string locator, List<OcrIndexChunk> chunks)
     {
         for (int offset = 0; offset < text.Length;)
         {
             int length = Math.Min(text.Length - offset, Policy.EmbedInput);
             if (offset + length < text.Length && char.IsHighSurrogate(text[offset + length - 1])) length--;
             var part = text.AsSpan(offset, length).Trim();
-            if (!part.IsEmpty) chunks.Add(new(page, part.ToString()));
+            if (!part.IsEmpty) chunks.Add(new(page, locator, part.ToString()));
             offset += length;
         }
     }
+
 }

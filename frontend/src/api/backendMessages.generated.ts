@@ -94,6 +94,8 @@ const messages: ReadonlyMap<string, Row> = new Map<string, Row>([
   ["workbook_sheet_skipped", ["This hidden worksheet was not read.", "Esta hoja oculta no se leyó.", "Cette feuille masquée n’a pas été lue."]],
   ["hs_chat_not_configured", ["HS suggestions are not enabled.", "Las sugerencias de códigos SA no están habilitadas.", "Les suggestions de codes SH ne sont pas activées."]],
   ["hs_suggestion_error", ["The classification provider could not return usable suggestions.", "El proveedor de clasificación no pudo devolver sugerencias utilizables.", "Le fournisseur de classification n’a pas pu fournir de suggestions utilisables."]],
+  ["audit_chat_not_configured", ["Audit suggestions are not enabled.", "Las sugerencias de auditoría no están habilitadas.", "Les suggestions d’audit ne sont pas activées."]],
+  ["audit_suggestion_error", ["The audit provider could not return usable findings.", "El proveedor de auditoría no pudo devolver resultados utilizables.", "Le fournisseur d’audit n’a pas pu fournir de résultats utilisables."]],
   ["invalid_object_name", ["Invalid object name.", "Nombre de objeto no válido.", "Nom d’objet non valide."]],
   ["storage_not_configured", ["The administrative bucket is not configured.", "El bucket administrativo no está configurado.", "Le compartiment administratif n’est pas configuré."]],
   ["object_not_found", ["Storage object not found.", "No se encontró el objeto.", "Objet de stockage introuvable."]],

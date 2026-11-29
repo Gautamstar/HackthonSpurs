@@ -5,6 +5,7 @@ import { KpiStrip } from "./KpiStrip";
 import { WorkspaceAutomation } from "./WorkspaceAutomation";
 import { WorkspaceEvidence } from "./WorkspaceEvidence";
 import { ResumeWork } from "./work/ResumeWork";
+import { StartHere } from "./StartHere";
 import "./PrivateProducts.css";
 
 /** Read first-page diagnostics only after an administrator opens the disclosure. */
@@ -38,6 +39,7 @@ export function WorkspaceOverview({ real, lastScope, manufacturer = "", canScan 
       <a href="#/review">{t("reviewQueue.reviewQueue")}</a>
     </section>
   </div>
+  <StartHere canUpload={canScan} />
   {!real && <a href="#/documents">{t("automation.openDocuments")}</a>}
   {real && canScan && <FirstPageAnalysis manufacturer={manufacturer} />}
   </section>;

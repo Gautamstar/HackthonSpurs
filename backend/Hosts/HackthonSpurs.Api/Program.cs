@@ -20,5 +20,6 @@ DocumentEndpoints.Map(app);
 ProductLineEndpoints.Map(app);
 SearchEndpoints.Map(app);
 HsSuggestionEndpoint.Map(app);
+AuditEndpoint.Map(app);
 StorageEndpoints.Map(app);
 await app.RunAsync();

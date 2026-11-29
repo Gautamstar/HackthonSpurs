@@ -86,6 +86,7 @@ export function Workspace({ route, user, accountChanged, onSignOut, signingOut, 
       ) : null}
       {id === "workspace" ? <WorkspaceOverview real={real} lastScope={lastScope} manufacturer={scanName} canScan={canManage} /> : id === "problems" ? (
         real ? <RealProblems address={route.documentId} receipts={links.ids} manufacturer={scanName} canScan={canManage}
+          onForget={links.forget}
           sample={<>{fixtureNotice}<Problems product={intake.product} certificates={intake.certificates}
             unread={intake.unread.length} canUpload={canManage} nested /></>} />
           : <Problems product={intake.product} certificates={intake.certificates} unread={intake.unread.length}
@@ -95,7 +96,8 @@ export function Workspace({ route, user, accountChanged, onSignOut, signingOut, 
           : <p role="alert">{msg("money.adminOnly")}</p>
       ) : id === "documents" ? (
         <Documents documentId={route.documentId} address={route.documentAddress} addressKey={route.addressKey}
-          scope={scope} navigation={directory} canUpload={canManage} rememberReceipt={links.remember} />
+          scope={scope} navigation={directory} canUpload={canManage} rememberReceipt={links.remember}
+          savedChecks={canManage && real ? links : undefined} />
       ) : real && isDirectoryCollection(id) && (!route.documentId || id === "products" && route.documentId === "revisions") ? (
         scope === false ? <section className="directory"><h1>{msg(`directory.${id}`)}</h1>
           <p role="alert">{msg("directory.invalidScope")}</p><a href={directoryHref(id)}>{msg("directory.clearScope")}</a>

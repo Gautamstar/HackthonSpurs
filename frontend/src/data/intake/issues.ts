@@ -89,9 +89,20 @@ function gapIssues(c: IssueContext): Issue[] {
       }));
     }
     for (const w of item.warnings ?? []) {
+      // A table whose rows OCR could not line up is a layout caution, not a missing page.
+      const rows = w.code === "ocr_record_boundaries_unverified";
       found.push(issue([item], [{ file: item.file, where: w.where, documentId: item.documentId }], {
-        topic: "Reading", severity: "medium", title: msg("intake.partUnread", item.file),
+        topic: "Reading", severity: "medium",
+        title: msg(rows ? "intake.checkRows" : "intake.partUnread", item.file),
         body: w.message, nextStep: msg("intake.checkPage"),
+      }));
+    }
+    // Text that was read but matched none of the rules would otherwise fail silently. Spreadsheets
+    // are left out: their cells are checked on their own screen, so an empty rule match is expected.
+    if (!item.fields.length && item.previewLines.length && !item.spreadsheet) {
+      found.push(issue([item], [{ file: item.file, where: "p.1", documentId: item.documentId }], {
+        topic: "Extraction", severity: "medium", title: msg("intake.nothingRecognised", item.file),
+        body: msg("intake.nothingRecognisedBody"), nextStep: msg("intake.checkByHand"),
       }));
     }
     return found;

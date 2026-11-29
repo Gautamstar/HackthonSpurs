@@ -68,10 +68,13 @@ export function useReceiptScan(ids: string[], manufacturer: string) {
       ...findIssues({ ...context, bom: [], manufacturer }),
       ...promiseIssues({ ...context, docs }),
     ].sort((a, b) => a.severity.localeCompare(b.severity));
+    // Nothing here is reviewed, which the page says once instead of on every finding.
+    const all = issues.map((i, n) => ({ ...i, body: i.body.replace(` ${msg("intake.unchecked")}`, ""), code: `S${n + 1}` }));
     return {
       language,
-      // Nothing here is reviewed, which the page says once instead of on every finding.
-      findings: issues.map((i, n) => ({ ...i, body: i.body.replace(` ${msg("intake.unchecked")}`, ""), code: `S${n + 1}` })),
+      // Reading notes point at pages to check by hand; they are kept apart so they never outnumber real issues.
+      findings: all.filter((f) => f.topic !== "Reading"),
+      readingNotes: all.filter((f) => f.topic === "Reading"),
       money: moneyAtStake(docs),
       read,
       failed,

@@ -146,3 +146,6 @@
 @media (pointer: coarse) {
   .btn, .btn.btn--sm { min-block-size: 44px; }
 }
+
+/* Keep browser-only controls visually secondary and let the help trigger wrap on narrow rows. */
+.local-check-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
