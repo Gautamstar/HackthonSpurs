@@ -1,3 +1,4 @@
+import { backToBusinessHref, followFicheLink } from "../data/ficheNavigation";
 import { useEffect, useRef } from "react";
 import { apiMode } from "../api/client";
 import type { DirectoryScope } from "../api/evidenceDirectory";
@@ -9,6 +10,8 @@ import { DocumentFiche } from "./DocumentFiche";
 import { DocumentReading } from "./DocumentReading";
 import { DocumentUploadPanel } from "./DocumentUploadPanel";
 import { DocumentUtilities } from "./DocumentUtilities";
+import { requestedWorkIssue } from "./work/workTargets";
+import { ResumeWork } from "./work/ResumeWork";
 import "../styles/ui.css";
 import "./Documents.css";
 
@@ -29,6 +32,7 @@ function DocumentDetail({ documentId, address, addressKey, navigation, canUpload
   const origin = navigation.origin(documentId);
   const returnList = origin?.href ?? directoryHref("documents");
   const isReading = address?.kind === "reading";
+  const workIssue = requestedWorkIssue(new URLSearchParams(window.location.hash.split("?")[1]));
   const locator = isReading ? address.locator : undefined;
   useEffect(() => {
     if (!locator) back.current?.focus();
@@ -43,8 +47,8 @@ function DocumentDetail({ documentId, address, addressKey, navigation, canUpload
 
   if (!real || isReading)
     return <section className="docs">
-      <nav className="directory__back" aria-label={t("directory.navigation")}>
-        <a ref={back} href={real ? ficheHref(documentId, address?.rowKey, address?.projectionVersion) : returnList}>
+      <nav onClick={followFicheLink} className="directory__back" aria-label={t("directory.navigation")}>
+        <a ref={back} data-fiche-return href={real ? backToBusinessHref(documentId, address?.rowKey, address?.projectionVersion, workIssue) : returnList}>
           {real ? t("directory.backToReading") : t("directory.return", t("directory.documents"))}
         </a>
         {real && origin && <a href={returnList}>{t("directory.return", t(`directory.${origin.collection}`))}</a>}
@@ -56,7 +60,7 @@ function DocumentDetail({ documentId, address, addressKey, navigation, canUpload
     </section>;
 
   return <section className="docs">
-    <nav className="directory__back" aria-label={t("directory.navigation")}>
+    <nav onClick={followFicheLink} className="directory__back" aria-label={t("directory.navigation")}>
       <a ref={back} href={returnList}>{t("directory.return", t(`directory.${origin?.collection ?? "documents"}`))}</a>
     </nav>
     <DocumentFiche key={addressKey ?? documentId} documentId={documentId}
@@ -86,6 +90,7 @@ export function Documents(props: DocumentsProps) {
     {real ? <div id="hybrid-inventory">
       <EvidenceDirectory key={directoryHref("documents", scope || undefined)}
         collection="documents" scope={scope || undefined} navigation={navigation}
+        beforeFilters={canUpload && !scope && <ResumeWork />}
         action={canUpload && <button className="btn directory__add" type="button" onClick={() => add.current?.focus()}>
           {t("hybrid.addDocument")}
         </button>} />

@@ -86,3 +86,35 @@ dropping either table. No migrations or tests should target shared staging witho
 Run the offline Application checks and `python -B tests/integration/test_work_continuation.py -v`
 for the isolated real PostgreSQL/API/Worker tests. A browser walkthrough still needs to prove
 route behavior after fresh sign-in and an uncoached operator outcome.
+
+## Continue work in the private workspace
+
+An administrator may use **Save for later** on an exact current row. The
+selection defaults to that row; an exception must be chosen from the actionable
+reasons actually reported on it. Saving replaces that account's previous
+saved task and does not review, link or otherwise adopt the evidence. Reader
+accounts do not get the control. Opening a row, leaving it or signing in never
+saves it automatically.
+
+When present, **Continue work** on Documents or Workspace shows the saved
+target kind (and the exception reason if available). The button checks the
+server again before opening the same target. It does not change an incoming
+receipt or assertion address automatically. If the saved work changed,
+disclose the latest state and have the operator choose again; if it became
+unavailable, do not reveal stale selectors or choose a replacement row. An
+exception opens its exact versioned row with its verified reason displayed.
+A saved review opens the exact assertion ID in the existing review route.
+
+An uncertain save offers a retry of the same UUID, payload and expected
+version. An authoritative rejection requires manually reloading the saved
+state before taking a new save action. The client never rebases and submits an
+old action automatically. After acknowledgement or an idempotent replay, GET
+verifies the currently saved target rather than treating the receipt as its head.
+No credential, copy of evidence or continuation pointer is written to
+browser storage by these views.
+
+`python -B tests/integration/test_work_continuation_ui.py -v` runs the real
+isolated browser flow with invented records and accounts. It exercises fresh
+login, exact issue/row and citation return, an unrelated administrator and reader,
+a stale review, and retry after a committed server response is lost (without
+faking the server write). This is technical verification, not human acceptance.

@@ -60,6 +60,28 @@ public sealed class ProductReviewRows(ReviewSources sources, ICandidateReviewRea
         ProductReviewedClaim WithHead(ReviewSource source) => new(source, latest.GetValueOrDefault(source.Target.AssertionId));
     }
 
+    /// <summary>Resolve old review IDs for observed only when one complete independently located candidate row matches.</summary>
+    internal async Task<ProductReviewedRow?> LocatedAsync(ApplicabilityRow observed, CancellationToken ct)
+    {
+        var loaded = await sources.LoadAsync(observed.Reference.DocumentId, ct);
+        if (loaded.Value is not { ExtensionOmitted: false } projection) return null;
+        ProductSourceLocation? found = null;
+        ReviewSource? anchor = null;
+        for (int index = 0; index < projection.Assertions.Count; index++)
+        {
+            ct.ThrowIfCancellationRequested();
+            var assertion = projection.Assertions[index];
+            if (!OcrTableCandidates.IsAnchor(assertion.Field) || Location(projection, index) is not { } location ||
+                !ApplicabilityProvenance.Matches(observed, location, [assertion])) continue;
+            if (found is not null && found != location) return null;
+            found = location;
+            anchor ??= ReviewSources.At(projection, index);
+        }
+        if (anchor is null) return null;
+        var reference = new ProductSourceRef(observed.Reference.DocumentId, [new(anchor.Target.AssertionId, 1)]);
+        return (await GetAsync(reference, false, ct)).Value;
+    }
+
     /// <summary>Read complete physical grouping from extractor provenance, not page equality or matching values.</summary>
     private static ProductSourceLocation? Location(CandidateProjection projection, int ordinal)
     {

@@ -1,3 +1,4 @@
+import { ficheCursor } from "./fichePaging";
 import type { ObservedLocation, RowSelection } from "../api/observations";
 import { locationText, readingHref, type ReceiptLocator } from "./receiptRoutes";
 import { t } from "../i18n/messages";
@@ -29,6 +30,9 @@ export function ficheSourceHref(selection: RowSelection, loc: ObservedLocation) 
   if (!target) return;
   const [path, existing] = readingHref(selection.documentId, target).split("?");
   const query = new URLSearchParams(existing);
+  const [origin, current = ""] = window.location.hash.split("?");
+  const cursor = ficheCursor(new URLSearchParams(current).get("after"));
+  if (cursor && origin === "#/documents/" + encodeURIComponent(selection.documentId) + "/fiche") query.set("after", cursor);
   query.set("rowKey", selection.rowKey);
   query.set("projectionVersion", String(selection.projectionVersion));
   if (loc.kind === "page") for (const key of ["fragment", "line", "row"] as const)

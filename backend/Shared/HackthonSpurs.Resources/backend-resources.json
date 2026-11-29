@@ -1,5 +1,21 @@
 {
   "Errors": {
+    "InvalidProofCase": {
+      "code": "invalid_proof_case",
+      "status": 400
+    },
+    "ProofCaseDisabled": {
+      "code": "proof_case_disabled",
+      "status": 409
+    },
+    "ProofCaseChanged": {
+      "code": "proof_case_changed",
+      "status": 409
+    },
+    "ProofCaseUnavailable": {
+      "code": "proof_case_unavailable",
+      "status": 409
+    },
     "InvalidRequest": {
       "code": "invalid_request",
       "status": 400
@@ -378,6 +394,7 @@
     }
   },
   "SettingNames": {
+    "ScopedProofWritesEnabled": "ProductProof:ScopedWritesEnabled",
     "DocumentConnection": "Documents",
     "StorageRoot": "Storage:Root",
     "MaxFileBytes": "Storage:MaxFileBytes",
@@ -1270,6 +1287,33 @@
     "MaxFieldsPerItem": 32,
     "QuerySeconds": 8
   },
+    "ProofCaseWire": {
+      "Route": "/{id}/proof-case",
+      "SourceDocumentId": "sourceDocumentId",
+      "SourceProjectionVersion": "sourceProjectionVersion",
+      "SourceRowKey": "sourceRowKey",
+    "RowClaim": "row",
+    "MetadataClaim": "metadata",
+      "Establish": "establish",
+      "Link": "link",
+      "Renew": "renew",
+      "Rely": "rely",
+      "Missing": "missing",
+      "Legacy": "legacy",
+      "Scoped": "scoped",
+      "Ambiguous": "ambiguous",
+      "Unsupported": "unsupported",
+      "Unreviewable": "proof_case_row_not_reviewable",
+      "IdentityReviewRequired": "proof_case_identity_review_required",
+      "BaselineRequired": "proof_case_baseline_required",
+      "SelectedSourceRequired": "proof_case_source_required",
+      "ExactSourceUnconfirmed": "proof_case_source_unconfirmed",
+      "RenewalRequired": "proof_case_source_requires_renewal",
+      "BaselineAmbiguous": "proof_case_baseline_ambiguous",
+      "BaselineInactive": "proof_case_baseline_inactive",
+      "AlreadyLinked": "proof_case_source_already_linked",
+      "Disabled": "proof_case_disabled"
+    },
   "ApplicabilityWire": {
     "Route": "/{id}/applicability",
     "MaxMatches": 20,

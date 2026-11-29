@@ -132,7 +132,11 @@ class CaseBrowserStub:
         if url.path == "/api/auth/me":
             return route.fulfill(json=dict(id=ACTOR, username="invented", displayName="Synthetic operator",
                                            role=self.role, active=True))
+        if url.path == "/api/workspace/continuation" and route.request.method == "GET":
+            return route.fulfill(json=dict(state="empty" if self.role == "admin" else "read_only", version=0, target=None))
         parts = url.path.split("/")
+        if len(parts) < 5 or parts[2] != "documents":
+            return route.fulfill(status=404, json=dict(code="unexpected_fixture_request"))
         document, resource = parts[3:5]
         method = route.request.method
         if resource == "observations" and document in KEYS and method == "GET":

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { getJson } from "../../api/client";
 import { caseUrl, sameCaseRow, validCaseRow, type CaseAction, type CaseRow, type ProofCaseView } from "../../api/proofCases";
 import type { RowSelection } from "../../api/observations";
+import { followFicheLink } from "../../data/ficheNavigation";
 import { isAssertionId } from "../../data/receiptRoutes";
 import { usePrivateQuery } from "../../data/usePrivateQuery";
 import { getLanguage } from "../../i18n/locale";
@@ -43,7 +44,7 @@ export function ProofCasePanel({ target, source, canManage, backHref }: {
   const valid = view && isAssertionId(view.caseId) && isAssertionId(view.expectedDigest) &&
     view.target?.kind === "material" && validCaseRow(view.target) && sameCaseRow(view.target, target) &&
     (source ? view.source?.kind === "declaration" && validCaseRow(view.source) && sameCaseRow(view.source, source) : !view.source);
-  return <article className="panel fiche proof-case"><a href={backHref}>{t("fiche.backRow")}</a>
+  return <article onClick={followFicheLink} className="panel fiche proof-case"><a data-fiche-return href={backHref}>{t("fiche.backRow")}</a>
     <h1 ref={title} tabIndex={-1}>{t("proof.title")}</h1><p>{t("proof.intro")}</p>
     {success && <p role="status">{t("proof.saved", t(`proof.action.${success}`))}</p>}
     {state.kind === "error" ? <ReadProblem code={state.code} retry={reload} /> : view && !valid ?

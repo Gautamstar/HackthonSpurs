@@ -3,6 +3,7 @@ import { proofPairHref, sameCaseRow } from "../../api/proofCases";
 import type { RowSelection } from "../../api/observations";
 import { ficheHref, receiptHref } from "../../data/receiptRoutes";
 import { trackerHref, type TrackerSelection } from "../../data/trackerAddress";
+import { ficheCursor } from "../../data/fichePaging";
 import { sourceLabel } from "../../data/ficheSource";
 import { getLanguage } from "../../i18n/locale";
 import { t } from "../../i18n/messages";
@@ -23,13 +24,16 @@ function Counterpart({ target }: { target: RelatedRow }) {
 }
 
 /** Offer a comparison of this exact pair only, without turning a suggested match into a confirmed link. */
-function PairCase({ here, other }: { here: RelatedRow; other: RelatedRow | null }) {
+function PairCase({ here, other, workIssue }: { here: RelatedRow; other: RelatedRow | null; workIssue?: string }) {
   const href = other ? proofPairHref(here, other) : undefined;
-  return href && <p><a href={href}>{t("proof.pair")}</a></p>;
+  const cursor = ficheCursor(new URLSearchParams(window.location.hash.split("?")[1]).get("after"));
+  const context = (here.kind === "declaration" ? "&from=declaration" : "") + (cursor ? "&after=" + cursor : "") +
+    (workIssue ? "&issue=" + encodeURIComponent(workIssue) : "");
+  return href && <p><a href={href + context}>{t("proof.pair")}</a></p>;
 }
 
 /** Distinguish actual recorded use and historical authority from unapproved identity comparisons for selection. */
-export function FicheRelations({ selection }: { selection: RowSelection }) {
+export function FicheRelations({ selection, workIssue }: { selection: RowSelection; workIssue?: string }) {
   const request = usePrivateRead<ApplicabilityView>(applicabilityUrl(selection));
   const view = request.data;
   if (request.error) return <ReadProblem code={request.error} retry={request.retry} />;
@@ -44,7 +48,7 @@ export function FicheRelations({ selection }: { selection: RowSelection }) {
         <>{[use.targetIdentity.productId, use.targetIdentity.lineId, use.targetIdentity.partId].filter(Boolean).join(" · ")}
           <p>{t("fiche.history")}</p></>}
       <Reasons codes={use.reasons} />{use.trackerScope && <ScopeLink scope={use.trackerScope} />}
-      <PairCase here={view.source} other={use.target} />
+      <PairCase workIssue={workIssue} here={view.source} other={use.target} />
       <details><summary>{t("fiche.saved", new Date(use.recordedAt).toLocaleDateString(getLanguage()))}</summary>
         <ul>{use.sourceAssertions.map(a => <li key={a.assertionId}><a href={receiptHref("review", use.evidenceDocumentId, a.assertionId)}>
           {t("fiche.stored", a.version)}</a></li>)}</ul></details>
@@ -56,7 +60,7 @@ export function FicheRelations({ selection }: { selection: RowSelection }) {
     <ul>{view.suggestions.map(s => <li key={s.target.documentId + "/" + s.target.rowKey}>
       <strong>{term(s.state)}</strong> · <Counterpart target={s.target} />
       <Reasons codes={s.reasons} />
-      <PairCase here={view.source} other={s.target} />
+      <PairCase workIssue={workIssue} here={view.source} other={s.target} />
       <details><summary>{t("fiche.why")}</summary>{s.checks.map((c, i) => <section key={i}>
         <h3>{term(c.field)} · {t(c.equal ? "fiche.match" : "fiche.different")}</h3>
         <p>{t("fiche.this")}</p><EvidenceList selection={selection} evidence={c.source} />

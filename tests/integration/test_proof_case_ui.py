@@ -15,11 +15,12 @@ def case_address(source=None):
     return fiche(MATERIAL, case="proof", **operands)
 
 
-def verify_pair(address, source):
+def verify_pair(address, source, from_declaration=False):
     """Check that both directional links carry the same exact material and declaration operands."""
     path, query = urlsplit(address).fragment.split("?")
     assert path == f"/documents/{MATERIAL}/fiche", path
-    assert parse_qs(query) == dict(case=["proof"], rowKey=[KEYS[MATERIAL]], projectionVersion=["1"],
+    context = {"from": ["declaration"]} if from_declaration else {}
+    assert parse_qs(query) == dict(**context, case=["proof"], rowKey=[KEYS[MATERIAL]], projectionVersion=["1"],
                                   sourceDocumentId=[source], sourceProjectionVersion=["1"], sourceRowKey=[KEYS[source]])
 
 
@@ -62,10 +63,10 @@ class ProofCaseUi(unittest.TestCase):
         self.assertEqual(backend.gets, [])
         page.goto(fiche(FIRST))
         expect(pairs).to_have_count(1)
-        verify_pair("http://localhost/" + pairs.first.get_attribute("href"), FIRST)
+        verify_pair("http://localhost/" + pairs.first.get_attribute("href"), FIRST, from_declaration=True)
         page.goto(fiche(SECOND))
         expect(pairs).to_have_count(1)
-        verify_pair("http://localhost/" + pairs.first.get_attribute("href"), SECOND)
+        verify_pair("http://localhost/" + pairs.first.get_attribute("href"), SECOND, from_declaration=True)
         self.assertEqual(backend.gets, [])
         pairs.first.press("Enter")
         expect(page.get_by_role("heading", name="Evidence decisions for this input")).to_be_focused()
@@ -74,7 +75,10 @@ class ProofCaseUi(unittest.TestCase):
         expect(page.get_by_role("button", name=re.compile(r"^Review:"))).to_have_count(0)
         self.assertEqual(backend.gets, [dict(rowKey=[KEYS[MATERIAL]], projectionVersion=["1"], sourceDocumentId=[SECOND],
                                              sourceRowKey=[KEYS[SECOND]], sourceProjectionVersion=["1"])])
-        for invalid in [fiche(MATERIAL, case="proof", sourceDocumentId=SECOND), fiche(SECOND, case="proof"),
+        page.get_by_role("link", name="Return to the cited row").click()
+        expect(page).to_have_url(fiche(SECOND))
+        expect(pairs.first).to_be_focused()
+        for invalid in [case_address() + "&from=declaration", fiche(MATERIAL, case="proof", sourceDocumentId=SECOND), fiche(SECOND, case="proof"),
                         case_address(SECOND) + "&case=proof", case_address(SECOND) + "&sourceProjectionVersion=2"]:
             page.goto(invalid)
             expect(page.get_by_role("alert")).to_contain_text("does not identify an exact material")
