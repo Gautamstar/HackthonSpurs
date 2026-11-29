@@ -1257,5 +1257,18 @@
   "hybrid.chooseField": "Choose a field",
   "hybrid.receiptId": "Receipt identifier",
   "hybrid.openCitedPage": "Inspect the cited page",
-  "hybrid.inspectReading": "Inspect the original reading"
+  "hybrid.inspectReading": "Inspect the original reading",
+  "kpi.heading": "Workspace at a glance",
+  "kpi.documentsChecked": "Documents checked",
+  "kpi.ofTotal": "{0} of {1}",
+  "kpi.issuesFound": "Issues found",
+  "kpi.leads": "{0} leads to confirm",
+  "kpi.passportAnswered": "Passport items with a source",
+  "kpi.noPassport": "Needs a bill of materials",
+  "kpi.read": "read",
+  "kpi.waiting": "waiting",
+  "kpi.failed": "failed",
+  "kpi.none": "None yet",
+  "kpi.sourced": "with a source",
+  "kpi.open": "open"
 }

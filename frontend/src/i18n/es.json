@@ -1257,5 +1257,18 @@
   "hybrid.chooseField": "Elegir un campo",
   "hybrid.receiptId": "Identificador del recibo",
   "hybrid.openCitedPage": "Inspeccionar la página citada",
-  "hybrid.inspectReading": "Inspeccionar la lectura original"
+  "hybrid.inspectReading": "Inspeccionar la lectura original",
+  "kpi.heading": "El espacio de trabajo de un vistazo",
+  "kpi.documentsChecked": "Documentos revisados",
+  "kpi.ofTotal": "{0} de {1}",
+  "kpi.issuesFound": "Problemas encontrados",
+  "kpi.leads": "{0} pistas por confirmar",
+  "kpi.passportAnswered": "Elementos del pasaporte con fuente",
+  "kpi.noPassport": "Requiere una lista de materiales",
+  "kpi.read": "leídos",
+  "kpi.waiting": "en espera",
+  "kpi.failed": "con error",
+  "kpi.none": "Ninguna por ahora",
+  "kpi.sourced": "con fuente",
+  "kpi.open": "abiertos"
 }
