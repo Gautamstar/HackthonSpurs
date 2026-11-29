@@ -290,6 +290,7 @@
   "documents.receiptNotConfirmedRetryThisSubmissionTo": "No se confirmó el recibo. Reintenta el envío para reutilizar el mismo archivo y clave.",
   "documents.selectADocument": "Selecciona un documento",
   "documents.sendToOCR": "Enviar a OCR",
+  "documents.spreadsheetUploadHint": "Hoja de cálculo: súbela localmente para que se lean sus celdas. El OCR solo devuelve el texto de las páginas, que los pasaportes de producto pueden pasar por alto. Usa OCR solo para incluirla en la búsqueda semántica.",
   "documents.uploadDocument": "Subir documento",
   "documents.uploadDocumentLocally": "Subir documento localmente",
   "documents.uploading": "Subiendo…",
