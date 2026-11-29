@@ -108,9 +108,8 @@ internal sealed class OcrCertificateCandidates
     private static int Ordinal(OcrMetadataObservation item, int extensionBase, int certificateBase) =>
         (item.Existing ? extensionBase : certificateBase) + item.SourceOrdinal;
 
-    /// <summary>Use only the original normalized type, never the document filename or a later review decision.</summary>
-    private static bool IsCertificate(OcrMetadataObservation item) =>
-        item.Assertion is { Field: CandidateFields.DocumentType, NormalizedValue: ProductWire.OriginCertificate };
+    /// <summary>Track issued and explicit draft observations for certificate scope, without treating a draft as a known type.</summary>
+    private static bool IsCertificate(OcrMetadataObservation item) => CandidateMetadata.IsCertificateObservation(item.Assertion);
 
     /// <summary>Remove spacing differences from word-box storage; do not alter any character in the original citation.</summary>
     private static string NormalizeLine(string line) =>

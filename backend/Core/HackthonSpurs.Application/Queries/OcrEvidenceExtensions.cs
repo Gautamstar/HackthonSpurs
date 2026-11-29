@@ -60,7 +60,7 @@ internal static class OcrEvidenceExtensions
             }
         }
         if (assertions.Count == 0 && titleEligible && line.Trim() is { Length: > 0 and <= Policy.MaxCandidateHeading } title &&
-            CandidateMetadata.Normalize(CandidateFields.DocumentType, title) is not null)
+            CandidateMetadata.IsHistoricalTitle(title))
             assertions.Add(CandidateValues.Create(CandidateFields.DocumentType, title, [new(locator, line)]));
         CandidateConflicts.Mark(assertions);
         return assertions;

@@ -6,8 +6,6 @@ namespace HackthonSpurs.Application.Queries;
 /// <summary>Recognize explicit certification titles and validity endpoints without guessing dates from accompanying reference or issue data.</summary>
 internal static class OcrCertificateMetadata
 {
-    private static readonly Regex Title = CandidateLabels.Whole(
-        CandidateLexicon.OriginCertificateTitle.Replace(" ", CandidateLexicon.LabelSpace));
     private static readonly Regex BlanketPeriod = CandidateLabels.Whole(
         CandidateLexicon.BlanketValidityPeriod.Replace(" ", CandidateLexicon.LabelSpace));
 
@@ -19,12 +17,10 @@ internal static class OcrCertificateMetadata
         var trimmed = line.Trim();
         if (trimmed.Length <= Policy.MaxCandidateHeading)
         {
-            var title = Title.Match(trimmed);
-            if (title.Success)
+            if (CandidateMetadata.CertificateTitleValue(trimmed) is { } title)
             {
                 if (!alreadyHasTitle)
-                    result.Add(new(CandidateFields.DocumentType, title.Groups[1].Value, ProductWire.OriginCertificate,
-                        null, CandidateLexicon.Candidate, [new(locator, line)]));
+                    result.Add(CandidateValues.Create(CandidateFields.DocumentType, title, [new(locator, line)]));
                 return result;
             }
             var period = BlanketPeriod.Match(trimmed);

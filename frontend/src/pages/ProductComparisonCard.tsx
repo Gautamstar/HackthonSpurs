@@ -19,12 +19,14 @@ function Citations({ receipt, items }: { receipt: string; items: CandidateEviden
   </ul>;
 }
 
-/** Display one receipt's reviewed claim next to the intact original excerpt and locator. */
-function Claim({ claim, historical = false }: { claim: ProductEvidenceClaim; historical?: boolean }) {
+/** Show a reviewed claim and its original citations, marking it if selected in a historical decision. */
+function Claim({ claim, historical = false, selected = false }: {
+  claim: ProductEvidenceClaim; historical?: boolean; selected?: boolean;
+}) {
   return <li data-product-claim-id={claim.assertionId}>
     <p className="receipt-review__literal"><strong>{claim.value} {claim.unit}</strong> ·
       {" "}<a href={receiptHref("review", claim.documentId, claim.assertionId)}>
-        {t("privateProduct.openAssertion", claim.version)}
+        {t(selected ? "privateProduct.openReliedOnAssertion" : "privateProduct.openAssertion", claim.version)}
       </a>
     </p>
     <p><small>{t("receiptReview.actor", claim.actorId)} · <time dateTime={claim.decidedAt}>{claim.decidedAt}</time></small></p>
@@ -41,7 +43,7 @@ function Claim({ claim, historical = false }: { claim: ProductEvidenceClaim; his
   </li>;
 }
 
-/** Show a decision's recorded action, reason, version and source identifier without rewriting history. */
+/** Show the decision's recorded action, reason, version and author without rewriting history. */
 function Decision({ item }: { item: RelianceDecision }) {
   return <>
     <strong>{t(`privateProduct.action.${item.action}`)}</strong> · {t("privateProduct.version", item.version)}
@@ -85,7 +87,8 @@ function RelianceHistory({ id, comparison }: { id: string; comparison: ProductCo
       <Decision item={item} />
       {item.comparedBaseline && <p>{t("privateProduct.baselineValue")}: {item.comparedBaseline.value} {item.comparedBaseline.unit}</p>}
       {(item.comparedSources?.length ?? 0) > 0 && <ol>{item.comparedSources?.map((claim) =>
-        <Claim key={claim.linkId + ":" + claim.assertionId} historical claim={claim} />)}</ol>}
+        <Claim key={claim.linkId + ":" + claim.assertionId} historical claim={claim}
+          selected={item.action === "rely_on_source" && item.assertionId === claim.assertionId} />)}</ol>}
     </li>)}</ol>
     {busy && <p role="status">{t("privateProduct.loading")}</p>}
     {error && <p role="alert">{describeProblem(error)}</p>}

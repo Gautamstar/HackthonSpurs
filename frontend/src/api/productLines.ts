@@ -7,7 +7,7 @@ export const comparisonFields = ["suggestedHs", "manufacturingOrigin", "declared
 export type ComparisonField = typeof comparisonFields[number];
 export type RelianceAction = "rely_on_source" | "keep_baseline" | "unresolved";
 export type RelianceRestriction = "origin_type_unconfirmed" | "origin_validity_unconfirmed" | "source_expired" |
-  "metadata_conflict" | "hs_basis_unconfirmed" | "source_not_current" | "source_scope_conflict";
+  "metadata_conflict" | "hs_basis_unconfirmed" | "source_not_current" | "source_scope_conflict" | "manual_baseline_uncited";
 
 export interface ProductIdentity {
   productId: string;

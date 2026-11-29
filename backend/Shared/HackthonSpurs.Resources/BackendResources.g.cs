@@ -385,6 +385,7 @@ public static class ProductWire
     public const string SourceNotCurrent = "source_not_current";
     public const string MetadataConflict = "metadata_conflict";
     public const string HsBasisUnconfirmed = "hs_basis_unconfirmed";
+    public const string ManualBaselineUncited = "manual_baseline_uncited";
     public const string IsoDate = "yyyy-MM-dd";
 }
 
@@ -743,7 +744,10 @@ public static class CandidateLexicon
     public const string DocumentTypeLabel = "document type|type (?:de document|du document)";
     public const string ValidFromLabel = "valid from|validity start|(?:valable|valide) à partir du";
     public const string ValidToLabel = "valid (?:to|until|through)|expir(?:y date|ation date|es on)|date d['’]expiration|(?:valable|valide) jusqu['’]au|expire le";
-    public const string OriginCertificateTitle = "(certificate of origin|certification of origin|certificat d['’]origine|certification d['’]origine)(?: [—–�-] [A-Z0-9][A-Z0-9._/-]* [—–�-] [0-9]{4}-[0-9]{2}-[0-9]{2})?";
+    public const string AdditionalOriginCertificateAliases = "certification of origin|certification d'origine|certification d’origine";
+    public const string OriginCertificateTitleSuffix = "(?: [—–�-] [A-Z0-9][A-Z0-9._/-]* [—–�-] [0-9]{4}-[0-9]{2}-[0-9]{2})?";
+    public const string OriginCertificateDraftPrefix = "(?:draft|projet de|brouillon de) ";
+    public const string OriginCertificateDraftSuffix = " \\((?:draft|projet|brouillon)\\)";
     public const string BlanketValidityPeriod = "(?:[0-9]{1,2}[.)] )?blanket period[:]? from (.+?) (?:to|through) (.+)";
     public const string DocumentTypes = "bill_of_materials=bill of materials|nomenclature des matériaux|bill_of_materials;supplier_invoice=invoice|supplier invoice|facture|facture fournisseur|supplier_invoice;supplier_label=supplier label|product label|étiquette fournisseur|étiquette produit|supplier_label;origin_certificate=origin certificate|certificate of origin|certificat d'origine|certificat d’origine|origin_certificate;supplier_declaration=supplier declaration|déclaration du fournisseur|supplier_declaration";
     public const string OcrTableNonRecord = "notes?|footer|remarks?|disclaimer|observations?|remarques?|examples?|exemples?";

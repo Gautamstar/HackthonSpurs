@@ -11,8 +11,7 @@ internal static class ProductComparisons
         ProductReviewedRow? baselineRow, IReadOnlyList<ProductLinkedRow> links, IReadOnlyList<ProductRelianceDecision> history)
     {
         var expected = baseline.SingleOrDefault(item => item.Field == field);
-        var metadata = baselineRow is null ? new(null, null, null, false) : ProductSourceQualifications.Metadata(baselineRow);
-        string? baselineRestriction = expected is null ? null : Restriction(field, today, expected.Value, metadata);
+        string? baselineRestriction = BaselineRestriction(field, today, expected, baselineRow);
         var sources = links.Where(item => item.Link.Active && item.Row is not null)
             .SelectMany(link => Sources(field, today, link)).ToArray();
         var contributorIds = sources.Where(Comparable).Select(source => source.LinkId).ToHashSet();
@@ -45,7 +44,7 @@ internal static class ProductComparisons
     /// <summary>Identify sources that may participate in an indicative comparison, even without reliance eligibility.</summary>
     private static bool Comparable(ProductComparisonSource source) => Comparable(source.Restriction);
 
-    /// <summary>Keep unknown origin qualification indicative while excluding a proven incompatibility or invalid basis.</summary>
+    /// <summary>Keep uncited references and unknown origin qualification indicative while excluding incompatible bases.</summary>
     private static bool Comparable(string? restriction) => restriction is not (
         ProductWire.HsBasisUnconfirmed or ProductWire.SourceExpired or ProductWire.MetadataConflict or
         ProductWire.SourceNotCurrent or ProductWire.SourceScopeConflict);
@@ -54,7 +53,14 @@ internal static class ProductComparisons
     private static bool SameBasis(string field, string value) =>
         field != CandidateFields.SuggestedHs || ProductProofRules.Comparable(field, value).Length == Policy.ProductHsDigits;
 
-    /// <summary>Evaluate the field basis and source qualification independently of whether the value is a baseline.</summary>
+    /// <summary>Allow reliance on a baseline value only when its current cited row qualifies on this field basis today.</summary>
+    private static string? BaselineRestriction(string field, DateOnly today, ProductValue? value, ProductReviewedRow? row) =>
+        value is null ? null :
+        !SameBasis(field, value.Value) ? ProductWire.HsBasisUnconfirmed :
+        row is null || value.Source is null ? ProductWire.ManualBaselineUncited :
+        ProductSourceQualifications.Restriction(field, ProductSourceQualifications.Metadata(row), today);
+
+    /// <summary>Evaluate the field basis and source qualification for a linked value at today.</summary>
     private static string? Restriction(string field, DateOnly today, string value, ProductSourceMetadata metadata) =>
         SameBasis(field, value) ? ProductSourceQualifications.Restriction(field, metadata, today) : ProductWire.HsBasisUnconfirmed;
 

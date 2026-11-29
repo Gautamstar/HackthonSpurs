@@ -17,7 +17,8 @@ Neither an extraction, a matching country nor an HS suggestion is a customs dete
    source rows to that reference. Uploading a file or accepting a field alone is not a product link.
 4. Inspect the differences: the baseline is shown separately from each cited source. Open both
    citations. Choose a source for that field, or leave the disagreement unresolved, recording why.
-   Another signed-in reader should be able to reopen the decision but cannot make one.
+   Another signed-in reader can reopen the decision but cannot make one. For a historical
+   source selection, the marked assertion is the one chosen at that version, not the current head.
 5. Change a review used in the comparison. The former decision remains historical; an old
    decision must not settle a new comparison. No action edits the original or publishes to buyers.
 
@@ -38,11 +39,18 @@ Neither an extraction, a matching country nor an HS suggestion is a customs dete
   manufacturing origin separate. Ignore formatting punctuation when comparing HS digits; do not
   treat a component code as a finished-good classification. A pending or rejected assertion
   is not corroboration. Linkage never changes the immutable reference.
+- A manual baseline is a comparison reference, not documentary evidence. It can match or
+  disagree with a linked source, but `keep_baseline` requires a still-active baseline value
+  backed by a cited review. Without one, choose an eligible linked source or leave the decision
+  unresolved. This does not remove past decisions from the audit trail.
 - An origin statement can be visible and disagree without being eligible to support origin.
   For an origin certificate, Review proposes the document type and separates the start and end
   of an explicit coverage period. Each proposal has its own review, version and source citation.
-  A printed issue or signature date is not a coverage start or an expiry. Products requires an
-  active link and approved, attributable type **and both endpoints**. It evaluates the interval
+  Explicit type labels and standalone title aliases such as “Origin Certificate” and
+  “Certification of Origin” denote the same certificate. A recognized draft is not an
+  issued certificate: reviewing its dates or HS cannot make it documentary proof.
+  A printed issue or signature date is not a coverage start or an expiry. Products requires
+  an active link and approved, attributable type **and both endpoints**. It evaluates the interval
   inclusively against the server's current UTC date on each request, including attempts to rely
   on a source. A pending, withdrawn, ambiguous, not-yet-current or expired certificate is not
   proof. A historic reliance decision is preserved without authorizing a new one.

@@ -1,5 +1,6 @@
 {
   "privateProduct.restriction.source_scope_conflict": "The source cannot be attributed to this reference or its scope conflicts with another source.",
+  "privateProduct.restriction.manual_baseline_uncited": "This manually entered value is for comparison only; it is not documentary evidence.",
   "privateProduct.loadEarlier": "Load earlier decisions",
   "privateProduct.baselineValues": "All stored baseline values",
   "privateProduct.restriction.source_not_current": "Not yet in force on the assessment date.",
@@ -55,6 +56,7 @@
   "privateProduct.selectClaim": "Select a reviewed statement",
   "privateProduct.saveReliance": "Save reliance decision",
   "privateProduct.openAssertion": "Open reviewed assertion, version {0}",
+  "privateProduct.openReliedOnAssertion": "Source relied on in this decision: reviewed assertion, version {0}",
   "privateProduct.version": "Version {0}",
   "privateProduct.status.match": "Matching reviewed values",
   "privateProduct.status.conflict": "Conflicting reviewed values",

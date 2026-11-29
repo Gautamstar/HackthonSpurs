@@ -54,7 +54,7 @@ public sealed class ProductReviewRows(ReviewSources sources, ICandidateReviewRea
             return new(Error: Errors.ProductVersionConflict);
         return new(new(location, row.Select(WithHead).ToArray(), metadata.Select(WithHead).ToArray(),
             selectedContext is not null && projection.HasUnboundCertificateFor(selectedContext),
-            projection.Assertions.Any(ProductSourceQualifications.IsOriginalCertificate)));
+            projection.Assertions.Any(CandidateMetadata.IsCertificateObservation)));
 
         // Combine source and current human review without changing the extraction.
         ProductReviewedClaim WithHead(ReviewSource source) => new(source, latest.GetValueOrDefault(source.Target.AssertionId));

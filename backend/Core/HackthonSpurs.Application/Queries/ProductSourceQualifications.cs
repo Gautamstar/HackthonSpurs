@@ -6,10 +6,6 @@ namespace HackthonSpurs.Application.Queries;
 /// <summary>Qualify located and reviewed documentary evidence separately from a product assertion.</summary>
 internal static class ProductSourceQualifications
 {
-    /// <summary>Distinguish an original certificate candidate from a later review of the document type.</summary>
-    internal static bool IsOriginalCertificate(CandidateAssertion source) =>
-        source.Field == CandidateFields.DocumentType && source.NormalizedValue == ProductWire.OriginCertificate;
-
     /// <summary>Read approved row/header metadata without borrowing values from another scope in the receipt.</summary>
     internal static ProductSourceMetadata Metadata(ProductReviewedRow row)
     {
@@ -35,11 +31,11 @@ internal static class ProductSourceQualifications
         var end = Read(CandidateFields.ValidTo);
         conflict |= Date(date, out var issued) && Date(end, out var to) && issued > to;
         var types = claims[CandidateFields.DocumentType];
-        bool originalCertificate = types.Any(item => IsOriginalCertificate(item.Source.Assertion));
+        bool certificateObservation = types.Any(item => CandidateMetadata.IsCertificateObservation(item.Source.Assertion));
         bool approvedCertificate = types.Any(item => ProductProofRules.Value(item)?.Value == ProductWire.OriginCertificate);
         bool explicitOtherType = types.Any(item => item.Source.Assertion.NormalizedValue is not null &&
-            !IsOriginalCertificate(item.Source.Assertion));
-        if (!originalCertificate && !approvedCertificate && !row.CertificateScopeUnconfirmed &&
+            !CandidateMetadata.IsCertificateObservation(item.Source.Assertion));
+        if (!certificateObservation && !approvedCertificate && !row.CertificateScopeUnconfirmed &&
             !(row.ReceiptHasCertificate && !explicitOtherType))
             return new(type, date, end, conflict, start);
 

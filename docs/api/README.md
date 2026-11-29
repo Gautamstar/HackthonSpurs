@@ -157,4 +157,8 @@ When present, `certificate.reviewedProofs` contains reviewed metadata values, as
 versions and the original cited assertions. Reopen the assertion in the receipt's Review view
 to see its decision and actor. Eligibility is checked server-side at write time as well as on
 read. A reliance decision snapshots its competing sources; the historical certificate proof
-is not evidence that the certificate is still current. See [Product proof](../product-proof.md).
+is not evidence that the certificate is still current. For `rely_on_source`, the saved
+`assertionId` identifies the chosen assertion among that event's `comparedSources`.
+A manual baseline is comparable but not evidence: its `baselineEligibleForReliance` is false,
+and posting `keep_baseline` returns HTTP 409 (`product_reliance_unavailable`) without writing
+a decision. See [Product proof](../product-proof.md).

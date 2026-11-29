@@ -1,5 +1,6 @@
 {
   "privateProduct.restriction.source_scope_conflict": "No se puede atribuir la fuente a esta referencia o su alcance contradice el de otra fuente.",
+  "privateProduct.restriction.manual_baseline_uncited": "Este valor se ingresó manualmente y solo sirve como referencia de comparación; no es evidencia documental.",
   "privateProduct.loadEarlier": "Cargar decisiones anteriores",
   "privateProduct.baselineValues": "Todos los valores guardados de la referencia",
   "privateProduct.restriction.source_not_current": "La vigencia todavía no había comenzado en la fecha de evaluación.",
@@ -55,6 +56,7 @@
   "privateProduct.selectClaim": "Selecciona una afirmación revisada",
   "privateProduct.saveReliance": "Guardar decisión de respaldo",
   "privateProduct.openAssertion": "Abrir afirmación revisada, versión {0}",
+  "privateProduct.openReliedOnAssertion": "Fuente utilizada como respaldo en esta decisión: afirmación revisada, versión {0}",
   "privateProduct.version": "Versión {0}",
   "privateProduct.status.match": "Los valores revisados coinciden",
   "privateProduct.status.conflict": "Los valores revisados discrepan",

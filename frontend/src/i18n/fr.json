@@ -1,5 +1,6 @@
 {
   "privateProduct.restriction.source_scope_conflict": "La source ne peut pas être attribuée à cette référence ou son périmètre contredit celui d’une autre source.",
+  "privateProduct.restriction.manual_baseline_uncited": "Cette valeur saisie manuellement sert uniquement à la comparaison ; elle ne constitue pas une preuve documentaire.",
   "privateProduct.loadEarlier": "Charger les décisions antérieures",
   "privateProduct.baselineValues": "Toutes les valeurs de référence enregistrées",
   "privateProduct.restriction.source_not_current": "Pas encore en vigueur à la date de l’évaluation.",
@@ -55,6 +56,7 @@
   "privateProduct.selectClaim": "Choisir une déclaration révisée",
   "privateProduct.saveReliance": "Enregistrer le choix de la preuve",
   "privateProduct.openAssertion": "Ouvrir l’assertion révisée, version {0}",
+  "privateProduct.openReliedOnAssertion": "Source retenue pour cette décision : assertion révisée, version {0}",
   "privateProduct.version": "Version {0}",
   "privateProduct.status.match": "Les valeurs révisées concordent",
   "privateProduct.status.conflict": "Les valeurs révisées divergent",

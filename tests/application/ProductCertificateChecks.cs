@@ -35,6 +35,7 @@ internal sealed class ProductCertificateChecks
         await new ProductCertificateChecks().VigencyAndHistoryAsync();
         await new ProductCertificateChecks().PartialCertificatesAsync();
         await new ProductCertificateChecks().ScopeAsync();
+        await ProductCertificateAliasChecks.RunAsync();
     }
 
     /// <summary>Require both reviewed endpoints, keep inclusive UTC bounds, and reopen reliance after review or expiry.</summary>

@@ -50,6 +50,7 @@ internal static class ProductProofChecks
             origin.Sources.Single() is { EligibleForReliance: true, Restriction: null } &&
             linked.Links.Single() is { DocumentType: "supplier_declaration", ValidTo: "2031-01-02" },
             "Documented row metadata qualifies origin only within its proven source scope and validity.");
+        Check.Require(hs.BaselineEligibleForReliance, "A compatible, accepted workbook citation can support reliance.");
 
         var unsupportedBaseline = new ProductRelianceInput(Guid.NewGuid(), origin.Field, origin.Revision, 0,
             "keep_baseline", "Invented unqualified workbook control.", null);
@@ -74,6 +75,12 @@ internal static class ProductProofChecks
         Check.Require((await rely.ExecuteAsync(baseline.Id, input, Actor, default)).Value == saved &&
             (await query.HistoryAsync(baseline.Id, hs.Field, 0, 1, default)).Value?.Single() == saved,
             "Historical decision replay and the history endpoint must expose the same event.");
+        originals.Review(workbook, hs.Baseline!.AssertionId!, "correct", "7326.90");
+        hs = Find((await query.DetailAsync(baseline.Id, default)).Value!, hs.Field);
+        var keepWorkbook = new ProductRelianceInput(Guid.NewGuid(), hs.Field, hs.Revision, 1, "keep_baseline", "Cited correction reviewed.", null);
+        Check.Require((await rely.ExecuteAsync(baseline.Id, keepWorkbook, Actor, default)).Value is
+            { ComparedBaselineEligibleForReliance: true, ComparedBaseline: { Value: "7326.90", Version: 2, Source: not null } },
+            "A qualified, corrected workbook value can be relied on with its current citation and version.");
         clock.Now = Instant.AddDays(1);
         linked = (await query.DetailAsync(baseline.Id, default)).Value!;
         origin = Find(linked, "manufacturingOrigin");
@@ -83,6 +90,29 @@ internal static class ProductProofChecks
             Errors.ProductRelianceUnavailable, "Explicit expired validity is not reliable origin proof.");
         await ClassificationOnlyAsync(originals, ledger, create, link, query);
         await SourcesWithoutBaselineAsync(originals, ledger, create, link, clock);
+        await ManualBaselineAsync(originals, ledger, create, link, query, rely);
+    }
+
+    /// <summary>Keep a manual value comparable but reject reliance both before and after adding documentary evidence.</summary>
+    private static async Task ManualBaselineAsync(ProductProofPublications originals, ProductProofTestLedger ledger,
+        CreateProductLine create, LinkProductSource link, ProductLineQueries query, SaveProductReliance rely)
+    {
+        var manual = new ProductCreateInput(Guid.NewGuid(), "Explicit reference.", new("PROD-M", "LINE-1", "PART-1"),
+            [new("suggestedHs", "7318.15")], null);
+        var id = (await create.ExecuteAsync(manual, Actor, default)).Value!.Id;
+        var hs = Find((await query.DetailAsync(id, default)).Value!, "suggestedHs");
+        var keep = new ProductRelianceInput(Guid.NewGuid(), hs.Field, hs.Revision, 0, "keep_baseline", "Uncited reference.", null);
+        var rejected = await rely.ExecuteAsync(id, keep, Actor, default);
+        Check.Require(rejected.Error == Errors.ProductRelianceUnavailable,
+            "An uncited manual HS cannot be kept as documentary reliance even with zero sources.");
+        Check.Require(hs is { Status: "insufficient", Sources.Count: 0, Baseline: { Value: "7318.15", Source: null } } &&
+            !hs.BaselineEligibleForReliance && hs.BaselineRestriction == "manual_baseline_uncited",
+            "An uncited manual HS must remain visible as a reference and explain its reliance restriction.");
+        var source = await ReceiptAsync(originals, ledger, Table("PROD-M", "LOT-1", "7326.90", "Canada"));
+        hs = Find((await link.ExecuteAsync(id, Link(source), Actor, default)).Value!, hs.Field);
+        Check.Require(hs is { Status: "conflict", BaselineEligibleForReliance: false, History.Count: 0 } &&
+            hs.Sources.Single().EligibleForReliance && (await rely.ExecuteAsync(id, keep with { Revision = hs.Revision }, Actor, default)).Error ==
+            Errors.ProductRelianceUnavailable, "A documentary source compares against, but does not qualify, the manual baseline.");
     }
 
     /// <summary>Test two independent sources without baseline values and refuse conflicting extra lot scopes.</summary>
