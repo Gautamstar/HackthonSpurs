@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 import { t as msg, type MessageKey } from "../i18n/messages";
 import { ContextualDpp } from "./ContextualDpp";
-import { Dpp } from "./Dpp";
+import { isReceiptId } from "../data/receiptRoutes";
+import { ReceiptPassport } from "./ReceiptPassport";
+import { ReceiptPassportList } from "./ReceiptPassportList";
 import "./Problems.css";
 
 const PAGES: [boolean, string, MessageKey][] = [
@@ -10,7 +12,7 @@ const PAGES: [boolean, string, MessageKey][] = [
 ];
 
 /** Passports on a real workspace: one built from uploads, with the sample product kept apart. */
-export function RealPassports({ address, receipts, sample }: { address: string; receipts: string[]; sample: ReactNode }) {
+export function RealPassports({ address, sample }: { address: string; sample: ReactNode }) {
   const showSample = address === "sample";
   return (
     <div className="pr">
@@ -20,8 +22,9 @@ export function RealPassports({ address, receipts, sample }: { address: string; 
           <a key={href} href={href} aria-current={id === showSample ? "page" : undefined}>{msg(label)}</a>
         ))}
       </nav>
-      {showSample ? sample : address ? <ContextualDpp key={window.location.hash} id={address}
-        query={window.location.hash.split("?")[1] ?? ""} /> : <Dpp receipts={receipts} />}
+      {showSample ? sample : isReceiptId(address) && !window.location.hash.includes("?") ?
+        <ReceiptPassport key={address} id={address} /> : address ? <ContextualDpp key={window.location.hash} id={address}
+          query={window.location.hash.split("?")[1] ?? ""} /> : <ReceiptPassportList />}
     </div>
   );
 }

@@ -30,7 +30,7 @@ function FicheScopes({ doc }: { doc: ObservationPage }) {
 }
 
 /** Identify the document from its own private summary, retaining separate processing, original and issue states. */
-export function FicheHeader({ doc, pending, invoice }: { doc: ObservationPage; pending: boolean; invoice?: FicheInvoice }) {
+export function FicheHeader({ doc, pending, invoice, canManage }: { canManage: boolean; doc: ObservationPage; pending: boolean; invoice?: FicheInvoice }) {
   const identity = usePrivateRead<{ items: Identity[] }>("/api/workspace/evidence/documents?" +
     new URLSearchParams({ documentId: doc.documentId, limit: "1" }));
   const item = identity.data?.items.find(i => i.documentId === doc.documentId);
@@ -57,8 +57,10 @@ export function FicheHeader({ doc, pending, invoice }: { doc: ObservationPage; p
       <summary>{t("fiche.ocrNotes")}</summary><Reasons codes={notes} />
     </details>}
     {!pending && doc.readingState === "Completed" && formatLabel(doc.mediaType) === "XLSX" && <FicheScopes doc={doc} />}
-    <div className="fiche-actions"><a href={readingHref(doc.documentId)}>{t("fiche.raw")}</a>
-      {doc.originalDownloadAllowed && <a href={documentOriginalUrl(doc.documentId, true)} download>{t("fiche.original")}</a>}</div>
+    <div className="fiche-actions">{canManage && !pending && <a className="btn btn--primary"
+      href={"#/passports/" + encodeURIComponent(doc.documentId)}>{t("receiptPassport.open")}</a>}
+    <a href={readingHref(doc.documentId)}>{t("fiche.raw")}</a>
+    {doc.originalDownloadAllowed && <a href={documentOriginalUrl(doc.documentId, true)} download>{t("fiche.original")}</a>}</div>
     {doc.originalDownloadAllowed && <OriginalPreview key={doc.documentId} id={doc.documentId} media={doc.mediaType} />}
   </header>;
 }

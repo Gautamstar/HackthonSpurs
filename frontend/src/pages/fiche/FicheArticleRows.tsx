@@ -35,7 +35,7 @@ export function ArticlePassport({ href, canManage, onOpen, showUnavailable = fal
     href={href} onClick={(event) => {
       if (!event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey)
         onOpen?.();
-    }}>{t("demoArticles.passport")}</a> :
+    }}>{t(href.includes("?") ? "demoArticles.passport" : "receiptPassport.open")}</a> :
     <small>{t("demoArticles.adminRequired")}</small>;
 }
 

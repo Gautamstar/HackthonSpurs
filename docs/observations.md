@@ -104,6 +104,8 @@ Tests: `dotnet run --project tests/application -c Release` exercises the format 
 
 For a recognized single-item invoice, the fiche shows the one published material in its article table. Raw transcript lines and physical observation counts are not additional articles; the original reading and individual field citations remain accessible. Other document types keep their paged results.
 
+The private passport index lists uploads, not merged product codes. Each authenticated administrator can open the receipt-specific passport from its fiche. It displays only located material fields of the same receipt and projection; its internal QR opens that same upload, not a public compliance claim. Workbook preparation links still open the pinned workbook product.
+
 ### Source-only headers and tabular registers
 
 For native single-page PDFs without an earlier business record, a unique supported heading plus an explicitly labeled reference or ISO date in the same header yields a cited source row. This includes invoices, orders, packing slips, quotations and selected technical certificates or engineering forms. Conflicting identifiers or headings, bare mentions and unrecognized layouts cannot label an item. A typed header is partial and creates neither a material nor proof of origin.

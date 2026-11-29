@@ -100,7 +100,7 @@ export function DocumentFiche({ documentId, rowKey, projectionVersion, canManage
       <FicheFields selection={selection} fields={selected.fields} workIssue={workIssue} tracker={tracker} />
       <FicheRelations selection={selection} workIssue={workIssue} tracker={tracker} />
     </> : <>
-      <FicheHeader key={documentId + doc.status} doc={doc} pending={isPending(doc)} invoice={invoice} />
+      <FicheHeader key={documentId + doc.status} doc={doc} pending={isPending(doc)} invoice={invoice} canManage={canManage} />
       {checkingInvoice ? <p role="status">{t("fiche.loading")}</p> : invoice ?
         <section className="article-results" aria-labelledby="invoice-articles">
           <div className="article-results__heading"><h2 id="invoice-articles">{t("demoArticles.title")}</h2>

@@ -137,7 +137,7 @@ export function Workspace({ route, user, accountChanged, onSignOut, signingOut, 
               openId={route.documentId} canReview={canManage} />
           </>
       ) : id === "passports" ? (
-        real && canManage ? <RealPassports address={route.documentId} receipts={links.ids}
+        real && canManage ? <RealPassports address={route.documentId}
           sample={<>{fixtureNotice}<Passports passport={intake.passport} linkFields={sampleLinkFields} hs={hs} /></>} />
           : real && route.documentId && route.documentId !== "sample" ?
             <p role="alert">{msg("demoPassport.admin")} <a href="#/documents">{msg("documents.documents")}</a></p> : <>
