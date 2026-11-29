@@ -34,7 +34,8 @@ class FullStack(unittest.TestCase):
                        SPUR_EMBED_VERSION="test-v1", SPUR_EMBED_DIMENSIONS="3")
         self.addCleanup(api.compose, "down", "-v", "--remove-orphans", "--rmi", "local")
         services = json.loads(api.compose("config", "--format", "json", capture=True))["services"]
-        for name in ("web", "api", "postgres", "workbook-worker", "spur-worker", "spur-index-worker", "spur-reader"):
+        for name in ("web", "api", "postgres", "workbook-worker", "pdf-worker",
+                     "spur-worker", "spur-index-worker", "spur-reader"):
             self.assertEqual(services[name]["restart"], "unless-stopped")
             if name != "web":
                 self.assertFalse(services[name].get("ports"))
@@ -48,8 +49,14 @@ class FullStack(unittest.TestCase):
             page.get_by_label("Username").fill(ADMIN)
             page.get_by_label("Password", exact=True).fill(PASSWORD)
             page.get_by_role("button", name="Sign in").click()
+            upload_control = page.locator("#document-file")
+            skip_tour = page.get_by_role("button", name="Skip tour")
+            expect(upload_control.or_(skip_tour).first).to_be_visible()
+            if skip_tour.is_visible():
+                skip_tour.click()
+                page.goto(base + "/#/documents")
             media = {"name": "synthetic-invoice.pdf", "mimeType": "application/pdf", "buffer": pdf(1)}
-            page.locator("#document-file").set_input_files(media)
+            upload_control.set_input_files(media)
             with page.expect_response(lambda r: r.url.endswith("/api/documents") and r.request.method == "POST") as upload:
                 page.get_by_role("button", name="Send to OCR").click()
             self.assertEqual(upload.value.status, 202)

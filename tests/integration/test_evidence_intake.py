@@ -50,19 +50,25 @@ class EvidenceIntake(unittest.TestCase):
         for data, media in [(incremental_pdf(), "application/pdf"), (office("xlsx")[2], XLSX)]:
             status, _, local = self.submit(data, media, spur=False)
             self.assertEqual(status, 202, local)
+            wait_state(local["id"], "Completed", 1, 60)
+            path = "/api/documents/" + local["id"]
+            result = api.DocumentsAPI.http(path + "/result")[2]
             if media == XLSX:
-                wait_state(local["id"], "Completed", 1, 30)
-                result = api.DocumentsAPI.http("/api/documents/" + local["id"] + "/result")[2]
                 self.assertEqual(result["readerVersion"], "workbook/1")
                 self.assertEqual(result["fragments"], [{
                     "locator": {"kind": "cells", "sheet": "Demo", "range": "A1"}, "method": "native",
                     "text": "Demo", "cell": {"kind": "text", "source": "literal"},
                 }])
-                self.assertEqual(api.DocumentsAPI.http("/api/documents/" + local["id"] + "/index-status")[2]["state"],
-                                 "NotApplicable")
             else:
-                self.assertEqual(api.DocumentsAPI.http("/api/documents/" + local["id"])[2]["state"], "Queued")
+                self.assertEqual(result["readerVersion"], "local-pdf/1:tesseract")
+            self.assertEqual(api.DocumentsAPI.http(path + "/index-status")[2]["state"], "NotApplicable")
             self.assertEqual(self.calls(local["id"]), [])
+        encrypted = (FIXTURES / "encrypted-pdf-password.pdf").read_bytes()
+        status, _, local = self.submit(encrypted, "application/pdf", spur=False)
+        self.assertEqual(status, 202)
+        failed = wait_state(local["id"], "Failed", 1, 30)
+        self.assertEqual(failed["failureCode"], "document_not_renderable")
+        self.assertEqual(self.calls(local["id"]), [])
         office_files = [office(ext) for ext in ("xlsx", "docx", "pptx")]
         for data, media in [(incremental_pdf(), "application/pdf"), (PNG, "image/png"), (JPEG, "image/jpeg"),
                             (b"Local notice,notes", "text/csv"), (b"Plain notice", "text/plain"),

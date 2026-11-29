@@ -1,4 +1,4 @@
-# Explicit opt-in. For the API + local workbook service using a managed database.
+# Explicit opt-in. For the API and native reading lanes using a managed database.
 services:
   postgres:
     profiles: [local-db]
@@ -8,5 +8,11 @@ services:
       ConnectionStrings__Documents: ${DATABASE_URL_POOLED:-${DATABASE_URL:?Set the direct DB connection}}
       ConnectionStrings__Migrations: ${DATABASE_URL:?Set the direct DB connection}
   workbook-worker:
+    # An explicitly authorized managed database is outside the internal bridge.
+    networks: !override [default]
+    environment:
+      ConnectionStrings__Documents: ${DATABASE_URL_POOLED:-${DATABASE_URL:?Set the direct DB connection}}
+  pdf-worker:
+    networks: !override [default]
     environment:
       ConnectionStrings__Documents: ${DATABASE_URL_POOLED:-${DATABASE_URL:?Set the direct DB connection}}

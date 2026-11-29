@@ -130,6 +130,8 @@ public static class SettingNames
     public const string BootstrapPassword = "Auth:BootstrapPassword";
     public const string OcrEnabled = "Spur:Enabled";
     public const string IndexWorker = "Indexing:Worker";
+    public const string ObservationWorker = "Observations:Worker";
+    public const string ObservationDisabled = "Observations:Disabled";
     public const string WorkbookWorker = "Workbook:Worker";
     public const string PdfWorker = "Pdf:Worker";
     public const string ReaderEndpoint = "Reader:Endpoint";
@@ -195,6 +197,22 @@ public static class ServiceDefaults
     public const string HsChatPath = "/chat/completions";
     public const string LegacyRegion = "us-east-2";
     public const string LegacyBucket = "originals";
+}
+
+public static class ObservationQueue
+{
+    public const int Version = 1;
+    public const int BatchSize = 64;
+    public const int SweepSeconds = 300;
+    public const int LeaseSeconds = 90;
+    public const int ProcessingSeconds = 30;
+    public const int MaxSourceBytes = 16777216;
+    public const string Unavailable = "unavailable";
+    public const string SourceMissing = "observation_source_missing";
+    public const string SourceChanged = "observation_source_changed";
+    public const string OverBudget = "observation_source_over_budget";
+    public const string JobLog = "Observation projection {Id}, attempt {Attempt}: {Outcome}";
+    public const string QueueUnavailable = "Observation queue unavailable; retrying without assuming publication.";
 }
 
 public static class Policy
@@ -936,4 +954,45 @@ public static class HsWire
     public const string Partial = "partial";
     public const string Suggested = "ai_suggested";
     public const string CodePattern = "\\A[0-9]{4}\\.[0-9]{2}\\z";
+}
+
+public static class ObservationWire
+{
+    public const string Available = "available";
+    public const string Partial = "partial";
+    public const string Unclassified = "unclassified";
+    public const string Unavailable = "unavailable";
+    public const string DocumentContext = "document_context";
+    public const string Material = "material";
+    public const string Declaration = "declaration";
+    public const string SourceRow = "source_row";
+    public const string SourceText = "sourceText";
+    public const string Header = "header";
+    public const string Missing = "missing";
+    public const string Observed = "observed";
+    public const string SupplierName = "supplierName";
+    public const string Unit = "unit";
+    public const string Scope = "scope";
+    public const string DocumentIssue = "unmapped_reading";
+    public const string MissingFields = "missing_fields";
+    public const string UnmappedFields = "unmapped_fields";
+    public const string Uncertain = "unresolved_fields";
+    public const string MixedHeader = "ambiguous_columns";
+    public const string RawOnly = "unclassified_row";
+    public const string Invalid = "invalid_publication";
+    public const string Limit = "projection_limit";
+    public const string Hidden = "hidden_sheet_not_read";
+    public const string NoRows = "no_visible_rows";
+    public const string Unsupported = "unsupported_reader";
+    public const string Unattributed = "unattributed_text";
+    public const string PossibleCrop = "incomplete_or_unclassified_text";
+    public const string MissingPriceBasis = "cost_basis_unavailable";
+    public const string CostBasisDate = "costBasisDate";
+    public const int MaxJsonChars = 12582912;
+}
+
+public static class ObservationHeaders
+{
+    public const string Aliases = "article=partId|ligne=lineId|référence=partId|reference=partId|quantité=quantity|unité=quantityUnit|coût unitaire=unitCost|coût étendu=extendedCost|devise=currency|révision=revision|revision=revision|origine=declaredOrigin|fournisseur=supplier|nº de lot=lotId";
+    public const string BasisDatePrefix = "Cost basis date:";
 }

@@ -26,6 +26,7 @@ services:
       POSTGRES_PASSWORD: *db-password
     volumes:
       - demo-database:/var/lib/postgresql
+    networks: [default, local-reading]
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "documents", "-d", "documents"]
       interval: 2s
@@ -59,6 +60,24 @@ services:
     tmpfs: [/tmp]
     volumes:
       - demo-originals:/data/originals:ro
+    networks: [local-reading]
+    depends_on: [api]
+
+  pdf-worker:
+    build:
+      context: .
+      dockerfile: backend/Hosts/HackthonSpurs.Worker/Dockerfile
+      target: local-pdf
+    environment:
+      <<: *storage
+      Pdf__Worker: "true"
+    read_only: true
+    mem_limit: 1g
+    tmpfs:
+      - /tmp:size=256m,mode=1777
+    volumes:
+      - demo-originals:/data/originals:ro
+    networks: [local-reading]
     depends_on: [api]
 
   worker:
@@ -83,3 +102,7 @@ services:
 volumes:
   demo-database:
   demo-originals:
+
+networks:
+  local-reading:
+    internal: true

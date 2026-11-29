@@ -343,6 +343,8 @@
     "BootstrapPassword": "Auth:BootstrapPassword",
     "OcrEnabled": "Spur:Enabled",
     "IndexWorker": "Indexing:Worker",
+    "ObservationWorker": "Observations:Worker",
+    "ObservationDisabled": "Observations:Disabled",
     "WorkbookWorker": "Workbook:Worker",
     "PdfWorker": "Pdf:Worker",
     "ReaderEndpoint": "Reader:Endpoint",
@@ -406,6 +408,20 @@
     "HsChatPath": "/chat/completions",
     "LegacyRegion": "us-east-2",
     "LegacyBucket": "originals"
+  },
+  "ObservationQueue": {
+    "Version": 1,
+    "BatchSize": 64,
+    "SweepSeconds": 300,
+    "LeaseSeconds": 90,
+    "ProcessingSeconds": 30,
+    "MaxSourceBytes": 16777216,
+    "Unavailable": "unavailable",
+    "SourceMissing": "observation_source_missing",
+    "SourceChanged": "observation_source_changed",
+    "OverBudget": "observation_source_over_budget",
+    "JobLog": "Observation projection {Id}, attempt {Attempt}: {Outcome}",
+    "QueueUnavailable": "Observation queue unavailable; retrying without assuming publication."
   },
   "Policy": {
     "MaxDocumentBytes": 20971520,
@@ -1115,5 +1131,42 @@
     "Partial": "partial",
     "Suggested": "ai_suggested",
     "CodePattern": "\\A[0-9]{4}\\.[0-9]{2}\\z"
+  },
+  "ObservationWire": {
+    "Available": "available",
+    "Partial": "partial",
+    "Unclassified": "unclassified",
+    "Unavailable": "unavailable",
+    "DocumentContext": "document_context",
+    "Material": "material",
+    "Declaration": "declaration",
+    "SourceRow": "source_row",
+    "SourceText": "sourceText",
+    "Header": "header",
+    "Missing": "missing",
+    "Observed": "observed",
+    "SupplierName": "supplierName",
+    "Unit": "unit",
+    "Scope": "scope",
+    "DocumentIssue": "unmapped_reading",
+    "MissingFields": "missing_fields",
+    "UnmappedFields": "unmapped_fields",
+    "Uncertain": "unresolved_fields",
+    "MixedHeader": "ambiguous_columns",
+    "RawOnly": "unclassified_row",
+    "Invalid": "invalid_publication",
+    "Limit": "projection_limit",
+    "Hidden": "hidden_sheet_not_read",
+    "NoRows": "no_visible_rows",
+    "Unsupported": "unsupported_reader",
+    "Unattributed": "unattributed_text",
+    "PossibleCrop": "incomplete_or_unclassified_text",
+    "MissingPriceBasis": "cost_basis_unavailable",
+    "CostBasisDate": "costBasisDate",
+    "MaxJsonChars": 12582912
+  },
+  "ObservationHeaders": {
+    "Aliases": "article=partId|ligne=lineId|référence=partId|reference=partId|quantité=quantity|unité=quantityUnit|coût unitaire=unitCost|coût étendu=extendedCost|devise=currency|révision=revision|revision=revision|origine=declaredOrigin|fournisseur=supplier|nº de lot=lotId",
+    "BasisDatePrefix": "Cost basis date:"
   }
 }

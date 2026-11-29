@@ -1,0 +1,77 @@
+# Provisional document observations
+
+A successful technical reading and the business rows derived from it are separate
+publications. The observation lane consumes only the stored, version-matched
+reading. It never opens an original, calls a provider, edits a legacy assertion
+or writes review, evidence links, reliance decisions or public passports. A
+successful extraction is **not** an attestation, compliance status or evidence of
+certificate applicability.
+
+## Lifecycle and recovery
+
+- The leased technical publication and new projection run are written in the same
+  PostgreSQL statement. Only a successfully fenced technical result is eligible;
+  a retry or failed reading never creates a run. The source fingerprint is
+  SHA-256 over the database's UTF-8 JSONB text, not the original-file digest.
+- The provider-free worker leases one version-specific run with a random token
+  and database-issued deadline. Provisional extraction happens outside database
+  locks. On publish, the adapter checks the live token, deadline and exact source
+  fingerprint, then inserts the rows and fields and marks the run terminal in
+  one statement. A crashed worker's lease may be reclaimed; a lost lease cannot
+  overwrite a later attempt. A contradictory fingerprint is reported as
+  unavailable, with no rows published from the changed snapshot.
+- A bounded reconciliation sweep handles results published by old workers.
+  Its per-version cursor walks the existing receipt primary key, including
+  receipts not yet complete, within a captured high-watermark. Each batch looks
+  at up to 64 receipt IDs and queues only completed results not already tracked.
+  Concurrent sweepers skip the owned cursor. A later pass catches receipts
+  completed behind the cursor. A complete pass waits five minutes before the
+  next pass. Neither repair nor retries reopen originals or submit OCR.
+- Queue state (`queued`, `processing`, `terminal`) is separate from outcome
+  (`available`, `partial`, `unclassified`, `unavailable`). Preserve run counts,
+  safe issue codes, row issues, literal values, normalization status, and exact
+  location. A completed technical reading without a terminal run is not an
+  empty result. Any new read path must be private, read-only, and bounded by
+  generation and receipt before paging; it must not enqueue a missing run.
+
+The SQL-owned `document_observation_runs`, `document_observation_rows`,
+`document_observation_fields` and `document_observation_sweeps` start empty
+except for the v1 sweep cursor. Child keys include receipt ID and projection
+version. Row keys denote source coordinates, not trusted entity identity;
+fields keep the row's physical order and retain independent values even when
+the semantic field names are equal. The scope and kind indexes serve future
+directory queries without making a supplier name or provisional scope
+authoritative. Runtime reconciliation, not the startup migration, populates
+the ledger. No existing table or EF model mapping is rewritten.
+
+## Local and hosted operation
+
+The native workbook process also polls observations by default. Set
+`Observations__Disabled=true` on that process when a dedicated service owns
+this activity, or to pause observation work while technical readers remain
+available. Set `Observations__Worker=true` to run the provider-free service
+with only a database connection; it needs no `Storage__Root`, original volume,
+object credentials, reader endpoint or OCR settings. Never set both flags on
+an intended active dedicated service. The existing Worker `fixture` image
+contains everything needed for this service.
+
+Apply the API migration before starting new worker images. If staging uses
+different migration and runtime principals, verify the actual database allows
+run/row/field/cursor writes and the source-row lock used by final publication
+in a disposable compatibility rehearsal. Do not grant bucket or provider
+access to the dedicated worker. The app rollback is to compatible binaries
+with observation workers disabled; retain the ledger, source results, and old
+review/decision history. No automatic Down, destructive cleanup or reassignment
+of historical review IDs is part of this change.
+
+## Disposable verification
+
+Run `python -B tests/integration/test_observation_projection.py` in a worktree
+containing the approved parser and persistence code. The test builds the old
+API/Workbook images from the fixed preparation SHA, admits a synthetic workbook,
+then verifies the still-populated database after the current API migration.
+The second case uses two unmounted projector workers, synthetic expired leases
+and a corrupted pinned source digest. It compares cited fields, retained source
+digests, attempt exhaustion, idempotency and restart behavior without using a
+live database or original. Set `SPURS_TEST_SUBNET` to an unused private test
+subnet if the local Docker address pool is exhausted.

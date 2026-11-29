@@ -1,6 +1,6 @@
 # HackthonSpurs · Document API
 
-Local, authenticated shared-workspace API for the Track 2 demo. It accepts PDF, XLSX and CSV uploads, stores the original privately, and queues one durable PostgreSQL job per operation. It serves status and persisted reading results using the [published OpenAPI contract](docs/api/openapi.json). The default stack includes a [local XLSX worker](docs/api/README.md#native-workbook-evidence), with no OCR or embeddings. The optional [synthetic Worker demo](#run-the-synthetic-worker-demo) processes one known CSV. Local PDFs stay queued unless the [offline PDF profile](#offline-pdf-tables) is explicitly started; other local CSV uploads stay queued. The SPUR overlay is a separate, external OCR option.
+Local, authenticated shared-workspace API for the Track 2 demo. It accepts PDF, XLSX and CSV uploads, stores the original privately, and queues one durable PostgreSQL job per operation. It serves status and persisted reading results using the [published OpenAPI contract](docs/api/openapi.json). The default stack includes a [local XLSX worker](docs/api/README.md#native-workbook-evidence) and [offline PDF OCR](#offline-pdf-tables); neither does external OCR or indexing. The optional [synthetic Worker demo](#run-the-synthetic-worker-demo) processes one known CSV. Other local CSV uploads remain unprocessed. The SPUR overlay is a separate, external OCR option.
 
 - [Optional isolated SPUR vision reader](docs/spur-ocr.md) — one authorized page image per request; document upload, queued reading and transcript in Documents.
 - [Optional semantic search](docs/semantic-search.md) — automatically index readable OCR transcripts, then follow ranked excerpts to their original page.
@@ -32,9 +32,9 @@ Open **http://127.0.0.1:8081**. Every fresh demo uses the same public fixture ac
 
 These are public test values, **not secrets**. Use invented data only; never publish this port,
 forward it through a tunnel or proxy, or combine this file with the full SPUR stack.
-The demo has its own database and originals volumes. Its offline worker processes the
-[synthetic CSV](backend/Testing/HackthonSpurs.Reader.Fixture/worker-demo.csv), and the workbook worker reads
-local synthetic XLSX files. Neither calls live OCR or embeddings. For real provider integration, use the private full stack below.
+The demo has its own database and originals volumes. It processes the
+[synthetic CSV](backend/Testing/HackthonSpurs.Reader.Fixture/worker-demo.csv), native XLSX and local
+PDF without a provider. For real provider integration, use the private full stack below.
 Restarting does not overwrite a password changed under **Users**. To stop the demo and
 keep its data, run `docker compose -f compose.demo.yaml down`.
 If Docker reports exhausted address pools, choose an **unused** private `SPURS_SUBNET` for
@@ -45,7 +45,7 @@ demo file in each command.
 
 Use Linux containers and a current Docker Compose with `include` and `!reset` support.
 No host Node.js or .NET install is needed. This starts the compiled React UI, API,
-PostgreSQL/pgvector, local workbook worker, private SPUR reader, OCR worker and semantic index worker.
+PostgreSQL/pgvector, local workbook and PDF workers, private SPUR reader, external OCR worker and semantic index worker.
 
 1. From the repository root, create a **private** `.env` from [.env.example](.env.example)
    **only if it does not already exist**. Set a unique `POSTGRES_PASSWORD`, a real
@@ -61,7 +61,7 @@ PostgreSQL/pgvector, local workbook worker, private SPUR reader, OCR worker and 
    project name on subsequent starts. This entry point defaults to a separate
    `hackthonspurs-full` project: it will not import another demo's data.
    Keep the named database and originals volumes on persistent storage and back up both.
-4. For unattended recovery, enable Docker at host boot. The seven long-running services
+4. For unattended recovery, enable Docker at host boot. The eight long-running services
    use `restart: unless-stopped`; manually stopped or removed containers are not resurrected.
    If the host has exhausted its address pools, select an unused `SPURS_SUBNET` and
    add `-f compose.subnet.yaml` after the full file in each command.
@@ -91,16 +91,17 @@ In **Documents**, select an XLSX and choose **Upload document locally**. For API
 
 ### Offline PDF tables
 
-On a **disposable local workspace** with the normal API and database running, use
-`docker compose --profile local-pdf up -d --build pdf-worker`. Submit a PDF using **Upload
-document locally** (no external OCR header). The optional worker can also claim **previously
-queued local PDFs** from that database. Do not enable it on a shared backlog unintentionally.
-It renders each page, runs Tesseract locally and stores page text and word boxes. No external
-OCR, indexing or embedding worker is needed. Existing completed receipts are not rewritten.
-Stop just this lane with `docker compose --profile local-pdf stop pdf-worker`.
+Submit a PDF using **Upload document locally** (no external OCR header). The default PDF worker
+renders each page with Poppler, runs Tesseract (English, French and Spanish) locally and stores
+page text and word boxes. No external OCR, indexing or embedding worker is needed. With the local
+database, both native workers have only an internal database network and a read-only originals
+mount. Stop just this lane with `docker compose stop pdf-worker`.
 See [Product proof](docs/product-proof.md) for the review and classification gates.
 
-**Upgrade behavior:** starting `workbook-worker` on existing volumes makes already queued local XLSX jobs eligible for native processing. It does not create new jobs, rewrite completed/failed receipts, or send those files to a provider. If starting only selected services, explicitly include `workbook-worker` alongside `api` to enable the local XLSX lane. Do not bring up an updated worker on existing volumes until that queue drain is intended.
+**Upgrade behavior:** starting `workbook-worker` and `pdf-worker` on existing volumes also claims
+previously queued local XLSX and PDF jobs. It does not create new reading jobs, rewrite terminal
+receipts or use a provider. Enable that queue drain deliberately. If selecting individual services
+instead of starting the stack, include `workbook-worker` and `pdf-worker` alongside `api`.
 
 ### Run the synthetic Worker demo
 

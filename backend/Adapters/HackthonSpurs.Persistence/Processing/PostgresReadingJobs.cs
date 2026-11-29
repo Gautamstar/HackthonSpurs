@@ -71,6 +71,12 @@ public sealed class PostgresReadingJobs(NpgsqlDataSource data, ReadingLane lane,
                 now(), 0, 0 FROM finished WHERE "SendToOcr" AND "ResultJson" IS NOT NULL
               ON CONFLICT ("DocumentId") DO NOTHING
             )
+            , observations AS (
+              INSERT INTO document_observation_runs (document_id, projection_version, source_fingerprint)
+              SELECT "Id", $7, encode(sha256(convert_to("ResultJson"::text, 'UTF8')), 'hex')
+              FROM finished WHERE "ResultJson" IS NOT NULL
+              ON CONFLICT (document_id, projection_version) DO NOTHING
+            )
             SELECT EXISTS (SELECT 1 FROM finished)
             """);
         cmd.Parameters.AddWithValue(claim.Id);
@@ -83,6 +89,7 @@ public sealed class PostgresReadingJobs(NpgsqlDataSource data, ReadingLane lane,
         });
         cmd.Parameters.Add(new NpgsqlParameter { NpgsqlDbType = NpgsqlDbType.Jsonb, Value = (object?)completion.Json ?? DBNull.Value });
         cmd.Parameters.AddWithValue(completion.RetryDelay.GetValueOrDefault());
+        cmd.Parameters.AddWithValue(ObservationQueue.Version);
         return await cmd.ExecuteScalarAsync(ct) is true;
     }
 }

@@ -25,3 +25,5 @@ jobs:
         run: python3 -B deploy/railway/deploy_staging.py
         env:
           RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+          RAILWAY_STAGING_LOCAL_READING_SERVICE_ID: ${{ vars.RAILWAY_STAGING_LOCAL_READING_SERVICE_ID }}
+          RAILWAY_STAGING_OBSERVATIONS_SERVICE_ID: ${{ vars.RAILWAY_STAGING_OBSERVATIONS_SERVICE_ID }}

@@ -7,6 +7,8 @@ await IndexingChecks.RunAsync();
 await WorkspaceChecks.RunAsync();
 await MirrorChecks.RunAsync();
 await CandidateChecks.RunAsync();
+ObservationChecks.Run();
+PublishedTextObservationChecks.Run();
 await NativeBomProjectionChecks.RunAsync();
 await ReviewChecks.RunAsync();
 await ProductProofChecks.RunAsync();

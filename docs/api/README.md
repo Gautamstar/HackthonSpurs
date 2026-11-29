@@ -2,7 +2,7 @@
 
 [OpenAPI contract](openapi.json) · [Architecture and demo walkthrough](../ARCHITECTURE.md)
 
-**Status: locally implemented.** Run the [API, PostgreSQL and local workbook worker](../../README.md) or use the invented examples below without a backend. Local XLSX uploads produce cell evidence. Only the [optional synthetic Worker profile](../../README.md#run-the-synthetic-worker-demo) publishes a reading for the exact demo CSV. The optional [SPUR overlay](../spur-ocr.md) renders PDF/Office/text documents for OCR and accepts PNG/JPEG directly; the same receipt and result routes return the transcription. The optional [offline PDF profile](../../README.md#offline-pdf-tables) reads local PDFs and returns page-scoped OCR words; other local PDF and CSV uploads remain queued when their worker is absent. The OpenAPI file is the source of truth for field names, casing, media types, examples and errors.
+**Status: locally implemented.** Run the [API, PostgreSQL and local readers](../../README.md) or use the invented examples below without a backend. Local XLSX uploads produce cell evidence; [local PDFs](../../README.md#offline-pdf-tables) produce page-scoped OCR words without a provider. Only the [optional synthetic Worker profile](../../README.md#run-the-synthetic-worker-demo) publishes a reading for the exact demo CSV. The optional [SPUR overlay](../spur-ocr.md) renders explicitly submitted PDF/Office/text documents for external OCR and accepts PNG/JPEG directly; the same receipt and result routes return the transcription. If a narrowly selected service set omits the required reader, its jobs are not processed by another lane. The OpenAPI file is the source of truth for field names, casing, media types, examples and errors.
 
 ## Workspace session
 
