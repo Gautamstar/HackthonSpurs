@@ -8,6 +8,9 @@ import { LockIcon, LogoIcon } from "../components/icons";
 import { ThemeToggle } from "../components/ThemeToggle";
 import "./WorkspaceAccess.css";
 
+/** The shared administrator that demo mode creates on the server. */
+const DEMO_ADMIN = "demo.admin";
+
 interface SignInProps {
   state: "checking" | "unavailable" | "guest";
   expired?: boolean;
@@ -21,22 +24,30 @@ export function SignIn({ state, expired, onSignIn, onRetry }: SignInProps) {
   const [problem, setProblem] = useNotice();
   useEffect(() => { document.title = msg("signIn.signInOriginVault"); }, []);
 
+  // Set only when a deployment is built as a public demo. The value is then visible to every visitor.
+  const demoPassword = import.meta.env.VITE_DEMO_ADMIN_PASSWORD;
+
+  /** Ask the server for a session, reporting a refusal or an unreachable workspace. */
+  async function signIn(username: string, password: string) {
+    setProblem(null);
+    setBusy(true);
+    try {
+      onSignIn(await login(username, password));
+    } catch (error) {
+      setProblem(() => error instanceof ApiError ? describeProblem(error.problem.code) : msg("signIn.theWorkspaceAPICouldNotBeReached"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   /** Send the submitted credentials, then discard the password whether or not sign-in succeeds. */
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
     const form = new FormData(event.currentTarget);
     const password = event.currentTarget.elements.namedItem("password");
-    setProblem(null);
-    setBusy(true);
-    try {
-      onSignIn(await login(String(form.get("username")), String(form.get("password"))));
-    } catch (error) {
-      setProblem(() => error instanceof ApiError ? describeProblem(error.problem.code) : msg("signIn.theWorkspaceAPICouldNotBeReached"));
-    } finally {
-      if (password instanceof HTMLInputElement) password.value = "";
-      setBusy(false);
-    }
+    await signIn(String(form.get("username")), String(form.get("password")));
+    if (password instanceof HTMLInputElement) password.value = "";
   }
 
   return (
@@ -65,6 +76,15 @@ export function SignIn({ state, expired, onSignIn, onRetry }: SignInProps) {
             <button className="btn btn--primary" disabled={busy} type="submit">
               <LockIcon size={14} /> {busy ? msg("signIn.signingIn") : msg("signIn.signIn")}
             </button>
+            {demoPassword && (
+              <>
+                <button className="btn" disabled={busy} type="button"
+                  onClick={() => void signIn(DEMO_ADMIN, demoPassword)}>
+                  {msg("signIn.demoAdmin")}
+                </button>
+                <p className="muted small">{msg("signIn.demoNote")}</p>
+              </>
+            )}
             {problem && <p role="alert">{problem}</p>}
           </form>
         ) : null}
