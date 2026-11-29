@@ -3,6 +3,7 @@
 from hashlib import sha256
 import json
 import time
+from types import SimpleNamespace
 import unittest
 
 # Pinned from the reviewed migrations in S1 993f9ef and the 2d686bd candidate, not the test DB.
@@ -87,6 +88,45 @@ def assert_schema(test, stack, expanded):
     """), "true", "Do not re-enter S1 after the legacy uniqueness fence has been removed")
 
 
+def assert_s2_index_shapes(test, stack):
+    """Require both S2 indexes' exact B-tree table, ordered keys/options/collations and predicate."""
+    rows = stack.sql("""
+        SELECT json_build_array(idx.relname, target.relname, am.amname, ix.indisunique, ix.indnkeyatts,
+          ARRAY(SELECT a.attname || ':' || k.opts || ':' || coalesce(c.collname,'-')
+            FROM unnest(ix.indkey::smallint[], ix.indoption::smallint[], ix.indcollation::oid[])
+              WITH ORDINALITY AS k(attribute, opts, collation_id, ordinal)
+            JOIN pg_attribute a ON a.attrelid=ix.indrelid AND a.attnum=k.attribute
+            LEFT JOIN pg_collation c ON c.oid=k.collation_id ORDER BY k.ordinal),
+          pg_get_expr(ix.indpred, ix.indrelid), ix.indisvalid, ix.indisready)::text
+        FROM pg_index ix JOIN pg_class idx ON idx.oid=ix.indexrelid
+        JOIN pg_class target ON target.oid=ix.indrelid JOIN pg_am am ON am.oid=idx.relam
+        WHERE idx.oid IN ('public.ix_applicability_part'::regclass, 'public.ix_applicability_reverse_link'::regclass)
+        ORDER BY idx.relname;
+    """)
+    part_predicate = ("((field_name = 'partId'::text) AND (source_status = 'candidate'::text) AND "
+                      "(normalized IS NOT NULL) AND (octet_length(normalized) <= 1024))")
+    test.assertEqual([json.loads(row) for row in rows.splitlines()], [
+        ["ix_applicability_part", "document_observation_fields", "btree", False, 4,
+         ["projection_version:0:-", "normalized:0:C", "document_id:0:-", "row_key:0:C"], part_predicate, True, True],
+        ["ix_applicability_reverse_link", "private_product_links", "btree", False, 2,
+         ["source_document_id:0:-", "id:0:-"], None, True, True],
+    ])
+
+
+def assert_index_path(test, stack, statement, table, indexes, terms, ordered=False):
+    """Parse the plan for statement; require a named index on table and actual condition terms."""
+    sort = "SET LOCAL enable_sort=off;" if ordered else ""
+    raw = stack.sql(f"BEGIN; SET LOCAL enable_seqscan=off; {sort} "
+                    f"EXPLAIN (FORMAT JSON, COSTS OFF) {statement}; ROLLBACK;")
+    plan = json.loads(raw)[0]["Plan"]
+    test.assertIn(plan["Node Type"], ("Index Scan", "Index Only Scan"))
+    test.assertEqual(plan["Relation Name"], table)
+    test.assertIn(plan["Index Name"], indexes)
+    for term in terms:
+        test.assertIn(term, plan["Index Cond"])
+    return plan["Index Name"]
+
+
 def legacy_fingerprint(rows, new_nullable, expanded):
     """Hash every S1 field in rows, excluding only named expansion keys proven null after expand."""
     canonical = []
@@ -143,6 +183,16 @@ class OfflineMigrationOracle(unittest.TestCase):
             legacy_fingerprint([post | {"scope_id": '"new scope"'}], added, expanded=True)
         with self.assertRaises(AssertionError):
             legacy_fingerprint([row], added, expanded=True)
+
+    def test_plan_requires_expected_condition_and_index(self):
+        """Do not trust an index name alone, or an Index Cond for the wrong synthetic source."""
+        plan = {"Node Type": "Index Scan", "Relation Name": "private_product_links",
+                "Index Name": "uq_proof_link_exact_parent", "Index Cond": "(source_document_id = 'wrong')"}
+        stack = SimpleNamespace(sql=lambda _: json.dumps([{"Plan": plan}]))
+        with self.assertRaises(AssertionError):
+            assert_index_path(self, stack, "", "private_product_links", (plan["Index Name"],), ("'expected'",))
+        with self.assertRaises(AssertionError):
+            assert_index_path(self, stack, "", "private_product_links", ("ix_applicability_reverse_link",), ("'wrong'",))
 
 
 if __name__ == "__main__":

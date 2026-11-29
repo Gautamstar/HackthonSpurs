@@ -21,8 +21,12 @@ An unknown, missing or reordered entry is a failure, not a tolerated suffix.
   and continuation tables with the legacy uniqueness fence still present.
   Hash every original column, including old nulls; compare named new columns
   separately and require they are null. Do not normalize arbitrary nulls away.
-  Both S2 index paths must be planner-eligible; this is not a hosted lock or
-  query-budget measurement.
+  Inspect the two S2 index definitions and structured single-key plans. On this
+  tiny fixture the reverse lookup may select the later exact-parent constraint
+  index if it still applies the actual source-document index condition. A
+  distinct ordered two-key probe must use the dedicated reverse index without
+  a separate sort. These controlled eligibility probes change planner settings
+  locally, not DDL, and do not measure real workload cost or hosted lock budgets.
 - Re-enter S1 on that same expanded synthetic schema **only before scoped
   activation**, without a schema Down. Compare the old reader's original
   responses, citations, pinned review versions, coverage, object digests and

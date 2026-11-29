@@ -1,4 +1,5 @@
 """Rehearse exact history and S1 legacy reads before any scoped proof activation."""
+from functools import partial
 import os
 from pathlib import Path
 import secrets
@@ -9,7 +10,7 @@ import unittest
 from urllib.parse import urlencode
 from uuid import UUID, uuid4
 
-from applicability_migration_checks import INDEX_STATUS, assert_schema, legacy_snapshot, wait
+from applicability_migration_checks import INDEX_STATUS, assert_index_path, assert_s2_index_shapes, assert_schema, legacy_snapshot, wait
 from document_fixtures import form
 from origin_vault_coverage_probe import DECLARATION, IDENTITY, decisions, review_row, value
 from origin_vault_fixtures import PRODUCT, XLSX, certificates, clean_bom
@@ -128,19 +129,20 @@ class ApplicabilityMigration(unittest.TestCase):
             proc.wait(timeout=10)
 
     def verify_paths(self, certificate):
-        """Show both bounded exact-key lookups are planner-eligible, without asserting real workload cost."""
-        plan = self.stack.sql(f"""
-            BEGIN; SET LOCAL enable_seqscan=off;
-            EXPLAIN (COSTS OFF) SELECT document_id, row_key FROM document_observation_fields
-              WHERE projection_version=1 AND field_name='partId' AND source_status='candidate'
-              AND normalized IS NOT NULL AND octet_length(normalized)<=1024
-              AND normalized COLLATE "C"='SYN-FLANGE';
-            EXPLAIN (COSTS OFF) SELECT id FROM private_product_links
-              WHERE source_document_id='{certificate}' ORDER BY id;
-            ROLLBACK;
-        """)
-        self.assertIn("ix_applicability_part", plan)
-        self.assertIn("ix_applicability_reverse_link", plan)
+        """Verify actual single-key plans and a positive ordered multi-key path for the dedicated reverse index."""
+        assert_s2_index_shapes(self, self.stack)
+        check_path = partial(assert_index_path, self, self.stack)
+        check_path("""SELECT document_id,row_key FROM document_observation_fields WHERE projection_version=1
+          AND field_name='partId' AND source_status='candidate' AND normalized IS NOT NULL
+          AND octet_length(normalized)<=1024 AND normalized COLLATE "C"='SYN-FLANGE'""",
+          "document_observation_fields", ("ix_applicability_part",), ("projection_version = 1", "normalized = 'SYN-FLANGE'"))
+        table, reverse, absent = "private_product_links", "ix_applicability_reverse_link", str(UUID(int=0))
+        selected = check_path(f"SELECT id FROM {table} WHERE source_document_id='{certificate}' ORDER BY id",
+                              table, (reverse, "uq_proof_link_exact_parent"), (f"source_document_id = '{certificate}'",))
+        check_path(f"SELECT id FROM {table} WHERE source_document_id IN ('{certificate}','{absent}') "
+                         "ORDER BY source_document_id,id", table, (reverse,), ("source_document_id = ANY", certificate, absent),
+                         ordered=True)
+        return selected
 
     def test_additive_indexes_and_older_api_compatibility(self):
         """Retry a blocked migration, then re-enter S1 only on the unactivated synthetic legacy fixture."""
@@ -160,7 +162,7 @@ class ApplicabilityMigration(unittest.TestCase):
         self.assertEqual(legacy_snapshot(self.stack, tables, expanded=False), data)
         self.base = self.stack.start_api()
         candidate = self.verify_roles(self.sign_in())
-        self.verify_paths(certificate)
+        reverse_plan = self.verify_paths(certificate)
         row = self.stack.sql(f"""SELECT row_key FROM document_observation_rows WHERE document_id='{bom}'
                                 AND locator->>'sheet'='{PRODUCT}' AND locator->>'row'='4';""")
         actual = self.request(candidate, f"/api/documents/{bom}/applicability?" + urlencode({"rowKey": row}))
@@ -178,12 +180,12 @@ class ApplicabilityMigration(unittest.TestCase):
         older = self.verify_roles(self.sign_in())
         self.assertEqual({path: self.request(older, path) for path in before}, before)
         self.assertEqual(value(self.request, older, bom, PRODUCT, "R1")["evidenceCoveragePercent"], 68.98)
-        self.verify_paths(certificate)
+        assert_s2_index_shapes(self, self.stack)
         assert_schema(self, self.stack, expanded=True)
         self.assertEqual(legacy_snapshot(self.stack, tables, expanded=True), data)
         self.assertEqual(object_digests(self.stack.bucket("snapshot")), protected)
         print("Pre-activation synthetic migration: exact S1 history 10->14; "
-              f"writer lock aborted and rolled back after ~{waited:.1f}s from observed wait; "
+              f"writer lock rolled back after ~{waited:.1f}s; single-key reverse plan {reverse_plan}; "
               "indexes valid; roles and legacy evidence unchanged. Not a scoped rollback.", flush=True)
 
 
