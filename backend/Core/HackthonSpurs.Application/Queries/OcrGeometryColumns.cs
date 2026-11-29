@@ -131,7 +131,7 @@ internal static class OcrGeometryColumns
         word.Text is ['|'] && word.Height >= word.Width * 2;
 
     /// <summary>Match a whole heading, preserving its literal fragments and isolating geometry-only aliases from legacy OCR.</summary>
-    private static OcrGeometryColumn CreateColumn(double x, params string[] heading)
+    internal static OcrGeometryColumn CreateColumn(double x, params string[] heading)
     {
         var combined = string.Join(' ', heading);
         if (combined.Length <= Policy.MaxCandidateHeading)

@@ -7,9 +7,9 @@ internal static class OcrEvidenceExtensions
 {
     /// <summary>Append independent table rows and metadata for one stored page fragment, honoring cancellation and output bounds.</summary>
     internal static OcrTranscriptSupport Read(CandidateProjectionBuffer destination, CandidateLocator locator, int fragmentOrdinal,
-        string text, CancellationToken ct)
+        string text, CancellationToken ct, bool structuredTables)
     {
-        var table = new OcrTableCandidates(locator, fragmentOrdinal);
+        var table = new OcrTableCandidates(locator, fragmentOrdinal, structuredTables);
         using var lines = new StringReader(text);
         int lineNumber = 0;
         bool titleEligible = locator.Page == 1;

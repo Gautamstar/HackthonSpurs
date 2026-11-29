@@ -82,6 +82,13 @@ using (var merged = System.Text.Json.JsonDocument.Parse(repeated.Json!))
         warning.GetProperty("locator").GetProperty("page").GetInt32() != 1)
         throw new Exception("Repeated evidence or original page grouping lost.");
 }
+var layoutBand = pageGood.Json!.Replace("spur/1:offline", "spur/2:offline");
+using (var structured = System.Text.Json.JsonDocument.Parse(SpurResult.CompletePage([layoutBand, layoutBand], id, 1).Json!))
+{
+    var source = pageResult.fragments[0].text;
+    if (structured.RootElement.GetProperty("fragments")[0].GetProperty("text").GetString() != source + "\n\n\n" + source)
+        throw new Exception("An independently transcribed band cannot silently continue the previous table.");
+}
 var blank = SpurResult.Validate(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(empty), id).Json!;
 if (SpurResult.CompletePage([blank, pageGood.Json!], id, 1).Json != null ||
     SpurResult.CompletePage([blank, blank], id, 1).Json != blank ||

@@ -13,7 +13,7 @@ internal sealed class OcrCertificateCandidates
     /// <summary>Project metadata for a single page fragment; visual metadata must also have matching literal word bands.</summary>
     internal void Read(CandidateProjectionBuffer existing, CandidateLocator locator, int fragmentOrdinal, string text,
         OcrTranscriptSupport transcript, IReadOnlyList<OcrGeometryLine>? visual, IReadOnlyList<int> visualHeaders,
-        CancellationToken ct)
+        CancellationToken ct, bool structuredTables)
     {
         var metadata = transcript.MetadataLines.Select(pair =>
             new OcrMetadataObservation(pair.Key, true, pair.Value, existing.Assertions[pair.Key])).ToList();
@@ -24,7 +24,8 @@ internal sealed class OcrCertificateCandidates
         {
             ct.ThrowIfCancellationRequested();
             sourceLines.Add(line);
-            foreach (var assertion in OcrCertificateMetadata.Read(locator, line, oldTitleLines.Contains(sourceLines.Count)))
+            var previous = structuredTables && sourceLines.Count > 1 ? sourceLines[^2] : null;
+            foreach (var assertion in OcrCertificateMetadata.Read(locator, line, oldTitleLines.Contains(sourceLines.Count), previous, structuredTables))
             {
                 metadata.Add(new(Buffer.Assertions.Count, false, sourceLines.Count, assertion));
                 Buffer.Add([assertion]);

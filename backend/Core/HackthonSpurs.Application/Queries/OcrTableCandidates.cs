@@ -6,13 +6,15 @@ namespace HackthonSpurs.Application.Queries;
 /// <summary>Track one explicit OCR table scope in a single exact page transcript.</summary>
 /// <param name="locator">Original page citation shared by the literal transcript lines.</param>
 /// <param name="fragmentOrdinal">One-based fragment ordinal, distinct from the original page number.</param>
-internal sealed class OcrTableCandidates(CandidateLocator locator, int fragmentOrdinal)
+internal sealed class OcrTableCandidates(CandidateLocator locator, int fragmentOrdinal, bool structuredTables)
 {
     private static readonly Regex NonRecord = CandidateLabels.Whole(CandidateLexicon.OcrTableNonRecord);
     private string?[] headings = [];
+    private OcrGeometryColumn[]? layout;
     private string header = string.Empty;
     private int headerLine;
     private char delimiter;
+    private bool formattingRow, gap;
 
     internal int HeaderLine => headerLine;
 
@@ -20,15 +22,32 @@ internal sealed class OcrTableCandidates(CandidateLocator locator, int fragmentO
     internal bool ReadLine(string line, int lineNumber, out List<CandidateAssertion> assertions)
     {
         assertions = [];
+        if (formattingRow && string.IsNullOrWhiteSpace(line))
+        {
+            formattingRow = false;
+            gap = true;
+            return true;
+        }
+        if (gap && !(line.Trim() is ['|', .., '|'])) return EndTable();
+        formattingRow = gap = false;
         if (!TrySplit(line, out char separator, out var columns)) return EndTable();
-        var fields = columns.Select(Heading).ToArray();
+        // In the layout-preserving reader, delimiters supply column boundaries in lieu of word boxes.
+        var observed = structuredTables ? columns.Select((cell, index) => OcrGeometryColumns.CreateColumn(index, cell)).ToArray() : null;
+        var fields = observed?.Select(column => column.Field).ToArray() ?? columns.Select(Heading).ToArray();
         if (fields.Any(IsAnchor) && fields.OfType<string>().Where(IsTableField).Distinct().Take(2).Count() == 2)
         {
-            (headings, header, headerLine, delimiter) = (fields, line, lineNumber, separator);
+            if (structuredTables && fields.OfType<string>().Where(IsTableField).GroupBy(f => f).Any(g => g.Count() > 1)) return EndTable();
+            (headings, layout, header, headerLine, delimiter) = (fields, observed, line, lineNumber, separator);
             return true;
         }
         if (headings.Length == 0 || delimiter != separator || headings.Length != columns.Length) return EndTable();
-        if (lineNumber == headerLine + 1 && separator == '|' && columns.All(IsTableRule)) return true;
+        if (separator == '|' && ((lineNumber == headerLine + 1 || structuredTables) && columns.All(IsTableRule) ||
+            structuredTables && columns.All(string.IsNullOrEmpty)))
+        {
+            // A ruled, empty row may be followed by a single blank line, then another fully framed record.
+            formattingRow = structuredTables;
+            return true;
+        }
         if (columns.Any(IsNonRecord)) return EndTable();
 
         var row = new CandidateRowContext(locator.Page!.Value, fragmentOrdinal, headerLine, lineNumber);
@@ -36,7 +55,11 @@ internal sealed class OcrTableCandidates(CandidateLocator locator, int fragmentO
         for (int index = 0; index < headings.Length; index++)
         {
             if (headings[index] is not { } field || !IsTableField(field) || columns[index].Length == 0) continue;
-            assertions.Add(CandidateValues.Create(field, columns[index], evidence) with { RowContext = row });
+            if (layout is not null && layout[index].GeometryAlias && IsAnchor(field) &&
+                (!OcrGeometryColumns.IsDataAnchor(layout[index], columns[index]) || !columns[index].Any(char.IsLetter))) continue;
+            var assertion = CandidateValues.Create(field, columns[index], evidence) with { RowContext = row };
+            assertions.Add(layout is null || OcrGeometryColumns.HasExpectedPrecision(layout[index], columns[index])
+                ? assertion : assertion with { Status = CandidateLexicon.Unresolved, NormalizedValue = null });
         }
         if (!assertions.Any(assertion => IsAnchor(assertion.Field) && assertion.NormalizedValue is not null))
         {
@@ -51,6 +74,7 @@ internal sealed class OcrTableCandidates(CandidateLocator locator, int fragmentO
     private bool EndTable()
     {
         headings = [];
+        formattingRow = gap = false;
         return false;
     }
 

@@ -8,7 +8,7 @@ namespace HackthonSpurs.Application.Queries;
 internal static class OcrCandidateRules
 {
     /// <summary>Inspect only bounded page fragments; leave legacy CSV and printed/native cell interpretations to their owners.</summary>
-    internal static CandidateProjection Project(Guid id, JsonElement fragments, CancellationToken ct)
+    internal static CandidateProjection Project(Guid id, JsonElement fragments, CancellationToken ct, bool structuredTables)
     {
         CandidateProjectionBuffer buffer = new();
         CandidateProjectionBuffer? extension = new();
@@ -37,7 +37,7 @@ internal static class OcrCandidateRules
             {
                 try
                 {
-                    var transcript = OcrEvidenceExtensions.Read(extension, locator, fragmentOrdinal, text, ct);
+                    var transcript = OcrEvidenceExtensions.Read(extension, locator, fragmentOrdinal, text, ct, structuredTables);
                     IReadOnlyList<OcrGeometryLine>? visual = null;
                     IReadOnlyList<int> visualHeaders = [];
                     if (geometry is not null && !transcript.HasRows)
@@ -55,7 +55,7 @@ internal static class OcrCandidateRules
                     }
                     if (certificates is not null)
                     {
-                        try { certificates.Read(extension, locator, fragmentOrdinal, text, transcript, visual, visualHeaders, ct); }
+                        try { certificates.Read(extension, locator, fragmentOrdinal, text, transcript, visual, visualHeaders, ct, structuredTables); }
                         catch (CandidateProjectionLimitException) { certificates = null; }
                     }
                 }

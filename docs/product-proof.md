@@ -136,3 +136,28 @@ points: pending; approved but not linked; one approved, linked receipt; and two 
 approved, linked receipts. Start from a reference with no manual HS so the result actually
 demonstrates cross-document comparison. Withdraw a review and reopen the historical decision.
 Keep inputs, extracted text, screenshots and the resulting audit report outside Git.
+
+### Opt-in test with the real SPUR provider
+
+For layout-aware SPUR publications, Review accepts whole column names such as `HTS` and
+an `Item` column containing a part identifier, not a row number. The cited evidence is the
+literal data row and its header on the original page. Same-width formatting rules and empty
+pipe rows supply no values; free text, inconsistent columns, and duplicate field headings
+do not establish a row. A blanket-period label followed immediately by its printed range
+cites both lines. If the label and range occupy the two cells of one row, the citation
+is that unmodified row. The administrator still has to approve and link the source.
+
+Use a fresh, disposable loopback workspace built from the revision under test, with the web
+gateway, API, PostgreSQL, `spur-reader`, and `spur-worker` running. Use the
+[SPUR configuration](spur-ocr.md); turn embeddings off and do not start the index worker.
+Enable the disposable demo administrator. Provide its password through
+`SPURS_LIVE_ADMIN_PASSWORD` in the test process, not on the command line.
+
+Set `SPURS_LIVE_PROOF_URL` to the loopback web gateway (e.g. `http://127.0.0.1:8080`) and
+`SPURS_LIVE_OCR_PROOF=1`, then run
+`python -B tests/integration/test_live_spur_product_proof.py -v`. A system Chrome install can
+be selected with `SPURS_BROWSER_CHANNEL=chrome`. Without the opt-in the test skips.
+It submits two generated, one-page PDF tables through **Send to OCR** and may consume provider
+credits. A completed transcription alone is not a pass: the test requires cited rows in
+Review, no product evidence before approval/linkage, and a visible conflict after both links.
+It never takes a customer file as input. Discard the test workspace after the run.
