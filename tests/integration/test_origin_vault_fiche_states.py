@@ -75,8 +75,10 @@ class FicheStates(unittest.TestCase):
                 if "projectionVersion=99" in url.query:
                     status, body = 409, {"code": "observation_version_changed"}
             elif url.path.endswith("/applicability"):
-                body = dict(source=dict(documentId=DOC, rowKey=ROW["rowKey"], projectionVersion=1, trackerScope=None),
-                            asOf="2026-11-29", recordedUses=[], suggestions=[], lookupState=lookup, truncated=lookup=="limited")
+                key = parse_qs(url.query).get("rowKey", [ROW["rowKey"]])[0]
+                body = dict(source=dict(documentId=DOC, rowKey=key, projectionVersion=1, trackerScope=None),
+                            asOf="2026-11-29", recordedUses=[], suggestions=[],
+                            lookupState="unsupported_kind" if scan else lookup, truncated=lookup=="limited")
             elif url.path == "/api/workspace/evidence/documents":
                 body = dict(items=[dict(documentId=DOC, label="Invented packing slip", kind="document")], nextCursor=None)
             elif url.path == "/api/documents/" + DOC:
@@ -174,6 +176,7 @@ class FicheStates(unittest.TestCase):
         raw_row = selected.get_by_role("rowheader", name="Source text", exact=True).locator("..")
         expect(raw_row.locator("td").first).to_have_text("Article")
         expect(selected.get_by_role("rowheader", name="Part identifier", exact=True)).to_have_count(0)
+        expect(selected.get_by_text("This request does not identify an exact material", exact=False)).to_have_count(0)
         expect(selected.get_by_text("Part of a row may be cut off or unclassified.", exact=True)).to_have_count(0)
         self.assertFalse(any(method != "GET" for method, _ in calls))
 
