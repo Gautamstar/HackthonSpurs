@@ -22,7 +22,8 @@ export function CaseActionForm({ view, url, complete, reload }: {
   useEffect(() => () => { inFlight.current?.abort(); inFlight.current = null; }, []);
   const row = action === "establish" ? view.target : view.source;
   const legacy = action === "establish" && view.baseline.kind === "legacy";
-  const valid = !!action && !!reason.trim() && (action === "rely" ? !!reliance : !!row && ids.length > 0) &&
+  const valid = !!action && view.availableActions.includes(action) && !!reason.trim() &&
+    (action === "rely" ? !!reliance : !!row && ids.length > 0) &&
     (!legacy || adopt && !!view.baseline.lineId) && (action !== "renew" || !!view.renewableLinkId);
 
   /** Send the exact frozen request, distinguishing an uncertain delivery from an explicit server refusal. */
