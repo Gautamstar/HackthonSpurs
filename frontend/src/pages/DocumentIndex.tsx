@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { ApiError } from "../api/errors";
 import { getIndexStatus } from "../api/search";
 import type { DocumentIndexStatus } from "../api/types";
+import { ProgressBar } from "../components/ProgressBar";
 
 const PENDING = ["AwaitingReading", "Queued", "Processing"];
 
@@ -26,6 +27,17 @@ function indexMessage(status: DocumentIndexStatus): string {
  * @param props - Component inputs.
  * @param props.id - Current receipt identifier.
  */
+/** Map the durable index state to a bar: indeterminate while queued/processing, since the worker reports no fraction. */
+function progress(status: DocumentIndexStatus): { percent: number | null; tone: "ok" | "accent" | "danger" | "muted" } {
+  switch (status.state) {
+    case "Completed": return { percent: 100, tone: "ok" };
+    case "Failed": return { percent: 0, tone: "danger" };
+    case "Skipped":
+    case "NotIndexed": return { percent: 0, tone: "muted" };
+    default: return { percent: null, tone: "accent" };
+  }
+}
+
 export function DocumentIndex({ id }: { id: string }) {
   const [status, setStatus] = useState<DocumentIndexStatus>();
   const [unavailable, setUnavailable] = useState(false);
@@ -56,6 +68,7 @@ export function DocumentIndex({ id }: { id: string }) {
     <div aria-live="polite">
       <h3>{msg("documentIndex.semanticIndex")}</h3>
       {unavailable ? <p>{msg("documentIndex.indexStatusIsCurrentlyUnavailable")}</p> : status && <p>{indexMessage(status)}</p>}
+      {status && <ProgressBar {...progress(status)} label={msg("documentIndex.indexingProgress")} />}
       {status?.state === "Completed" && <a href={`#/search/${id}`}>{msg("documentIndex.searchThisDocument")}</a>}
     </div>
   );

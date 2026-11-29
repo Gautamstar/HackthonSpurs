@@ -35,7 +35,7 @@ internal sealed class HsChatClient(HttpClient http, HsChatSettings settings)
                 excerpts = hits.Select((h, i) => new { index = i + 1, h.Text, h.Locator }) });
             using var req = new HttpRequestMessage(HttpMethod.Post, settings.Url)
             {
-                Content = new ByteArrayContent(JsonSerializer.SerializeToUtf8Bytes(new { model = settings.Model, messages = new[] {
+                Content = new ByteArrayContent(JsonSerializer.SerializeToUtf8Bytes(new { model = settings.Model, max_tokens = Policy.MaxChatTokens, messages = new[] {
                     new { role = HsWire.SystemRole, content = ResourceText.HsPrompt }, new { role = HsWire.UserRole, content = input } } }))
             };
             req.Content.Headers.ContentType = new MediaTypeHeaderValue(Media.Json);

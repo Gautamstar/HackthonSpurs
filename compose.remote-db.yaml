@@ -1,4 +1,7 @@
-# Explicit opt-in. For the API + local workbook service using a managed database.
+# Explicit opt-in. For the API + workers using a managed database (Neon).
+# Add after compose.yaml and compose.spur.yaml. Every database consumer is listed here;
+# an unlisted service keeps pointing at local postgres and splits the queue.
+# The local postgres service is profile-gated off under this overlay.
 services:
   postgres:
     profiles: [local-db]
@@ -8,5 +11,17 @@ services:
       ConnectionStrings__Documents: ${DATABASE_URL_POOLED:-${DATABASE_URL:?Set the direct DB connection}}
       ConnectionStrings__Migrations: ${DATABASE_URL:?Set the direct DB connection}
   workbook-worker:
+    environment:
+      ConnectionStrings__Documents: ${DATABASE_URL_POOLED:-${DATABASE_URL:?Set the direct DB connection}}
+  worker:
+    environment:
+      ConnectionStrings__Documents: ${DATABASE_URL_POOLED:-${DATABASE_URL:?Set the direct DB connection}}
+  pdf-worker:
+    environment:
+      ConnectionStrings__Documents: ${DATABASE_URL_POOLED:-${DATABASE_URL:?Set the direct DB connection}}
+  spur-worker:
+    environment:
+      ConnectionStrings__Documents: ${DATABASE_URL_POOLED:-${DATABASE_URL:?Set the direct DB connection}}
+  spur-index-worker:
     environment:
       ConnectionStrings__Documents: ${DATABASE_URL_POOLED:-${DATABASE_URL:?Set the direct DB connection}}

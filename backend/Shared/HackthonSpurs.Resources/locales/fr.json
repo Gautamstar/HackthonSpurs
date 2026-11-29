@@ -82,6 +82,8 @@
     "workbook_sheet_skipped": "Cette feuille masquée n’a pas été lue.",
     "hs_chat_not_configured": "Les suggestions de codes SH ne sont pas activées.",
     "hs_suggestion_error": "Le fournisseur de classification n’a pas pu fournir de suggestions utilisables.",
+    "audit_chat_not_configured": "Les suggestions d’audit ne sont pas activées.",
+    "audit_suggestion_error": "Le fournisseur d’audit n’a pas pu fournir de résultats utilisables.",
     "invalid_object_name": "Nom d’objet non valide.",
     "storage_not_configured": "Le compartiment administratif n’est pas configuré.",
     "object_not_found": "Objet de stockage introuvable."

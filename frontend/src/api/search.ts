@@ -2,6 +2,7 @@ import { getJson, toProblem } from "./client";
 import { ApiError } from "./errors";
 import { workspaceFetch } from "./workspaceFetch";
 import type {
+  AuditSuggestionResponse,
   DocumentDetailView,
   DocumentIndexStatus,
   HsCodeSuggestionResponse,
@@ -75,4 +76,21 @@ export async function suggestHsCodes(
     throw new Error("Invalid HS suggestion response");
   }
   return (await res.json()) as HsCodeSuggestionResponse;
+}
+
+/** Request advisory audit findings for a claim against indexed evidence. */
+export async function suggestAuditFindings(
+  claim: string,
+  language?: "en" | "fr" | "es",
+): Promise<AuditSuggestionResponse> {
+  const res = await workspaceFetch("/api/audit/suggest", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({ claim, language: language || undefined, topK: 8 }),
+  });
+  if (!res.ok) throw new ApiError(await toProblem(res));
+  if (!res.headers.get("Content-Type")?.includes("application/json")) {
+    throw new Error("Invalid audit response");
+  }
+  return (await res.json()) as AuditSuggestionResponse;
 }
