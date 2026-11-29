@@ -50,6 +50,22 @@ basis as a component rather than assigning a finished-goods classification.
    date are shown as transcribed, not fetched or independently authenticated. Website selections are link-specific,
    not product decisions; marketing claims never enter either numerator. Do not put quotes or client names into the URL.
 
+Tracker coverage additionally checks the exact assertion IDs and review versions recorded with each
+source link. A later reviewed claim that was not selected, a reapproval of the same text at a new
+version, or a newly approved qualification field does not expand or revive that authorization.
+A bound legacy header can qualify a row only when its current approval was already recorded
+strictly before the link was created; equal timestamps do not establish causal order. Raw contradictions remain visible: a changed previously selected
+country cannot silently settle a conflict in favor of a different source.
+
+In Product detail, `eligibleForReliance` describes whether a **new explicit Product decision** can
+use the current comparison, not whether its original link authorizes tracker origin coverage.
+`trackerOriginAuthorizations` reports the current authorization candidate and restriction keyed by
+link ID, assertion ID and review version. Eligibility is necessary but not sufficient for credit:
+the selected BOM/revision, independent source boundary and unresolved conflicts still matter.
+A new Product reliance decision may choose only the comparison's current operands; it does not
+renew the tracker pins. Retrying the same operation does not replace them, and a new duplicate
+link to the same source remains a conflict. Existing historical decisions and links are retained.
+
 This tracker is not a statutory regional value content calculation or a trade eligibility decision. An unselected
 revision is never assumed current. Existing reference-line uniqueness means a second revision of the same product/line
 may require a separate workspace for proof setup; the tracker does not carry an older revision's evidence forward.

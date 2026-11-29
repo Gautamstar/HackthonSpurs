@@ -1719,11 +1719,12 @@
         "required":["field","status","revision","sources","history"],
         "properties":{"field":{"enum":["suggestedHs","manufacturingOrigin","declaredOrigin"]},"status":{"enum":["match","conflict","insufficient"]},"baselineEligibleForReliance":{"type":"boolean"},"baselineRestriction":{"type":["string","null"]},"revision":{"type":"string"},"baseline":{"anyOf":[{"$ref":"#/components/schemas/ProductValue"},{"type":"null"}]},"sources":{"type":"array","items":{"$ref":"#/components/schemas/ProductComparisonSource"}},"decision":{"anyOf":[{"$ref":"#/components/schemas/ProductDecision"},{"type":"null"}]},"history":{"type":"array","items":{"$ref":"#/components/schemas/ProductDecision"}}}
       },
+      "TrackerOriginAuthorization": {"type":"object","additionalProperties":false,"required":["linkId","assertionId","version","eligible"],"properties":{"linkId":{"type":"string","format":"uuid"},"assertionId":{"$ref":"#/components/schemas/ReviewAssertionId"},"version":{"type":"integer","minimum":1},"eligible":{"type":"boolean"},"restriction":{"type":"string"}}},
       "ProductLineDetail": {
         "type":"object",
         "additionalProperties":false,
         "required":["line","baselineActive","links","comparisons"],
-        "properties":{"line":{"$ref":"#/components/schemas/ProductLine"},"baselineActive":{"type":"boolean"},"links":{"type":"array","items":{"$ref":"#/components/schemas/ProductLink"}},"comparisons":{"type":"array","items":{"$ref":"#/components/schemas/ProductComparison"}}}
+        "properties":{"trackerOriginAuthorizations":{"type":"array","items":{"$ref":"#/components/schemas/TrackerOriginAuthorization"},"description":"Whether each current compared claim is eligible under the versions pinned to its own tracker link. Not the final coverage calculation."},"line":{"$ref":"#/components/schemas/ProductLine"},"baselineActive":{"type":"boolean"},"links":{"type":"array","items":{"$ref":"#/components/schemas/ProductLink"}},"comparisons":{"type":"array","items":{"$ref":"#/components/schemas/ProductComparison"}}}
       },
       "TrackerCitation": {
         "type": "object",

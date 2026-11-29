@@ -85,6 +85,13 @@ internal static class BlanketSupplierChecks
         await Coverage(0m, 0m);
         Check.Require(!(await products.DetailAsync(baseline.Id,default)).Value!.Links.Single().Active,
             "The day after inclusive expiry no certificate contribution may remain.");
+        clock.Now = clock.Now.AddDays(-1);
+        var origin = detail.Comparisons.Single(c => c.Field == CandidateFields.DeclaredOrigin).Sources.Single();
+        pubs.Review(id, origin.AssertionId, ReviewLexicon.Accept);
+        await Coverage(0m, 0m);
+        Check.Require((await products.DetailAsync(baseline.Id, default)).Value!.TrackerOriginAuthorizations.Single() is
+                { Eligible: false, Restriction: ApplicabilityWire.SourceVersionChanged },
+            "Reapproving the same blanket claim must not revive its older pinned contribution.");
     }
 
     /// <summary>Serialize an invented PDF reading with independently placed word boxes and the supplied literal form.</summary>

@@ -57,10 +57,15 @@ public sealed class ProductLineQueries(IProductLineReads reads, ProductReviewRow
             }, row, metadata));
         }
 
+        var comparisons = ProductProofRules.Fields.Select(field => ProductComparisons.Build(field, today, line.Identity,
+            baselineActive, baseline, baselineRow, current, history)).ToArray();
         return new(new(line, baselineActive, current.Select(item => item.Link with
-            { Certificate = ProductSourceQualifications.Certificate(item.Metadata, today, item.Link.Active) }).ToArray(),
-            ProductProofRules.Fields.Select(field => ProductComparisons.Build(field, today, line.Identity, baselineActive, baseline,
-                baselineRow, current, history)).ToArray()));
+        {
+            Certificate = ProductSourceQualifications.Certificate(item.Metadata, today, item.Link.Active)
+        }).ToArray(), comparisons)
+        {
+            TrackerOriginAuthorizations = TrackerOriginAuthority.Read(line, baselineRow, current, comparisons, today)
+        });
     }
 
     /// <summary>Return unambiguous latest reviewed baseline values with the original assertion still visible.</summary>

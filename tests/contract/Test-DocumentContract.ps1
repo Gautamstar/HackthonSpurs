@@ -103,6 +103,10 @@ Require (Matches-Schema $spec.components.schemas.WorkspaceUser $account) 'Invali
 $unsafe = $account.Clone()
 $unsafe.password = 'not-a-returned-field'
 Require (-not (Matches-Schema $spec.components.schemas.WorkspaceUser $unsafe)) 'Credential material allowed in user projection.'
+$pinnedClaim = @{linkId='10000000-0000-4000-8000-000000000001';assertionId=('0' * 64);version=3;eligible=$false;restriction='applicability_source_version_changed'}
+Require (Matches-Schema $spec.components.schemas.TrackerOriginAuthorization $pinnedClaim) 'A newer review must allow an explicitly ineligible origin claim.'
+$pinnedClaim.Remove('version')
+Require (-not (Matches-Schema $spec.components.schemas.TrackerOriginAuthorization $pinnedClaim)) 'A claim without its review version cannot express tracker authorization.'
 $count = 0
 foreach ($op in @($tracker, $trackerScopes)) {
     $media = $op.responses['200'].content['application/json']

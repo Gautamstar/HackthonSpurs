@@ -1,3 +1,4 @@
+import type { TrackerOriginAuthorization } from "./trackerOriginAuthorization";
 import { getJson, toProblem } from "./client";
 import { ApiError } from "./errors";
 import type { ReviewField, ReviewSource } from "./reviews";
@@ -109,6 +110,7 @@ export interface ProductComparison {
 }
 
 export interface ProductDetail {
+  trackerOriginAuthorizations?: TrackerOriginAuthorization[];
   line: ProductLine;
   baselineActive: boolean;
   links: ProductLink[];

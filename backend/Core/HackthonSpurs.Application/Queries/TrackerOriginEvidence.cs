@@ -21,14 +21,22 @@ internal static class TrackerOriginEvidence
         if (detail is not { BaselineActive: true }) return Unknown(TrackerWire.OriginUnlinked, []);
         List<TrackerOriginProof> proofs = [];
         List<string> restrictions = [];
-        bool unresolved = false, conflict = false;
+        List<string> unsettled = [];
+        bool unresolved = false;
+        var authority = detail.TrackerOriginAuthorizations.ToDictionary(
+            item => (item.LinkId, item.AssertionId, item.Version));
+        var previouslySelected = detail.Links.SelectMany(link =>
+            link.Source.Assertions.Select(pin => (link.Id, pin.AssertionId))).ToHashSet();
         foreach (var comparison in detail.Comparisons.Where(item =>
             item.Field is CandidateFields.DeclaredOrigin or CandidateFields.ManufacturingOrigin))
         {
             var independent = comparison.Sources.Where(source =>
                 source.DocumentId != selection.BomReceiptId && source.DocumentId != selection.CostingReceiptId).ToArray();
-            restrictions.AddRange(independent.Select(source => source.Restriction).OfType<string>());
-            var qualified = independent.Where(source => source.EligibleForReliance).ToArray();
+            restrictions.AddRange(independent.Select(source =>
+                authority.GetValueOrDefault((source.LinkId, source.AssertionId, source.Version))?.Restriction ?? source.Restriction)
+                .OfType<string>());
+            var qualified = independent.Where(source => source.EligibleForReliance &&
+                authority.GetValueOrDefault((source.LinkId, source.AssertionId, source.Version)) is { Eligible: true }).ToArray();
             var current = comparison.Decision;
             if (current?.Action == ProductWire.Unresolved)
             {
@@ -47,14 +55,21 @@ internal static class TrackerOriginEvidence
                 unresolved = true;
                 continue;
             }
-            if (qualified.Select(source => source.Value).Distinct(StringComparer.Ordinal).Skip(1).Any()) conflict = true;
+            else
+            {
+                // A superseded but still approved prior choice cannot contribute value. It also cannot make a known
+                // disagreement disappear or let a different country silently take over without an explicit decision.
+                unsettled.AddRange(independent.Where(source => source.EligibleForReliance &&
+                    previouslySelected.Contains((source.LinkId, source.AssertionId))).Select(source => source.Value));
+            }
             proofs.AddRange(qualified.Select(source => new TrackerOriginProof(source.DocumentId, source.AssertionId,
                 source.Version, comparison.Field, source.Value, source.Source)));
         }
 
         var countries = proofs.Select(proof => proof.Country).Distinct(StringComparer.Ordinal).ToArray();
         if (unresolved) return Unknown(TrackerWire.OriginUnresolved, proofs);
-        if (conflict || countries.Length > 1) return Unknown(TrackerWire.OriginConflict, proofs);
+        if (countries.Length > 0 && countries.Concat(unsettled).Distinct(StringComparer.Ordinal).Skip(1).Any())
+            return Unknown(TrackerWire.OriginConflict, proofs);
         if (countries.Length == 0)
             return Unknown(restrictions.Distinct(StringComparer.Ordinal).Take(2).ToArray() is [var restriction]
                 ? restriction : TrackerWire.OriginProofUnavailable, []);

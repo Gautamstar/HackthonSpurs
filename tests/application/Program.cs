@@ -15,5 +15,6 @@ await ReviewChecks.RunAsync();
 await ProductProofChecks.RunAsync();
 await ProductCertificateChecks.RunAsync();
 await TrackerOriginChecks.RunAsync();
+await TrackerOriginAuthorityChecks.RunAsync();
 await BlanketSupplierChecks.RunAsync();
 Console.WriteLine("PASS: offline application commands, semantic search, leased job attempts, mirroring, evidence candidates, review decisions, private product proof and the value tracker.");
