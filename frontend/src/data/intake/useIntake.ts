@@ -82,7 +82,9 @@ export function useIntake(demo: DemoData, includeUploads: boolean) {
       product: { ...product, findings: [...findings, ...product.findings] },
       passport: applyToPassport(demo.passport, {
         ...context,
-        companies: [shortName(demo.passport.manufacturer), ...demo.product.bom.map((l) => l.supplier)],
+        // Suppliers belong on the passport only when the bill of materials is for the same product.
+        companies: [shortName(demo.passport.manufacturer),
+          ...(demo.passport.productId === demo.product.productId ? demo.product.bom.map((l) => l.supplier) : [])],
       }),
       /** Uploads that have no values to review yet. */
       unread: documents.flatMap((d) => {

@@ -26,16 +26,12 @@ function useFileNames(ids: string[]) {
   return names;
 }
 
-/**
- * Run the text rules over stored receipts. Nothing here is reviewed, saved or applied to product
- * records: the results only point a person to the words they should check.
- */
-export function useReceiptScan(ids: string[], manufacturer: string) {
+/** Stored receipts with their readings and the values the text rules found, held in memory only. */
+export function useScannedReceipts(ids: string[], manufacturer: string) {
   const records = useMemo(() => ids.map((id) => ({ id, name: "", addedAt: "" })), [ids]);
   const readings = useReadings(records);
   const names = useFileNames(ids);
-  const today = useToday();
-  // Findings are worded here, so a language change has to rebuild them.
+  // Fallback names are worded here, so a language change has to rebuild them.
   const language = useLanguage();
 
   return useMemo(() => {
@@ -44,10 +40,29 @@ export function useReceiptScan(ids: string[], manufacturer: string) {
       if (r?.state !== "ready") return [];
       const known = { parts: [], companies: manufacturer ? [manufacturer] : [] };
       const item = extract(id, names[id] ?? "", r.result, known);
-      // Without a stored file name, a receipt is called by what it is and whose, plus the start of its id.
+      // Without a stored file name, a receipt is called by what it is, plus the start of its id.
       const file = names[id] || msg("scan.unnamed", word(item.docType), id.slice(0, 4));
       return [{ item: { ...item, file }, reading: r.result }];
     });
+    return {
+      language,
+      docs,
+      read: docs.length,
+      failed: ids.filter((id) => readings.get(id)?.state === "failed").length,
+      total: ids.length,
+    };
+  }, [ids, readings, names, language, manufacturer]);
+}
+
+/**
+ * Run the text rules over stored receipts. Nothing here is reviewed, saved or applied to product
+ * records: the results only point a person to the words they should check.
+ */
+export function useReceiptScan(ids: string[], manufacturer: string) {
+  const { docs, language, read, failed, total } = useScannedReceipts(ids, manufacturer);
+  const today = useToday();
+
+  return useMemo(() => {
     const context = { items: docs.map((d) => d.item), decisions: {}, secondReviewer: false, today };
     const issues = [
       ...findIssues({ ...context, bom: [], manufacturer }),
@@ -58,9 +73,9 @@ export function useReceiptScan(ids: string[], manufacturer: string) {
       // Nothing here is reviewed, which the page says once instead of on every finding.
       findings: issues.map((i, n) => ({ ...i, body: i.body.replace(` ${msg("intake.unchecked")}`, ""), code: `S${n + 1}` })),
       money: moneyAtStake(docs),
-      read: docs.length,
-      failed: ids.filter((id) => readings.get(id)?.state === "failed").length,
-      total: ids.length,
+      read,
+      failed,
+      total,
     };
-  }, [ids, readings, names, today, language, manufacturer]);
+  }, [docs, today, language, manufacturer, read, failed, total]);
 }

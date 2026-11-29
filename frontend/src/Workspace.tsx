@@ -21,6 +21,7 @@ import { ProductEvidence } from "./pages/ProductEvidence";
 import { ReviewQueue } from "./pages/ReviewQueue";
 import { ReceiptEvidencePanel } from "./pages/ReceiptEvidencePanel";
 import { Money } from "./pages/Money";
+import { RealPassports } from "./pages/RealPassports";
 import { RealProblems } from "./pages/RealProblems";
 import { ReceiptReviewQueue } from "./pages/ReceiptReviewQueue";
 import { Settings } from "./pages/Settings";
@@ -51,6 +52,9 @@ export function Workspace({ route, user, accountChanged, onSignOut, signingOut, 
 
   // The sample company is invented, so claims in real receipts are never checked against its name.
   const scanName = demo.passport === sampleData.passport ? "" : shortName(demo.passport.manufacturer);
+
+  // Only the built-in sample passport can be shared through a buyer link.
+  const sampleLinkFields = demo.passport === sampleData.passport ? sampleData.passport.fields.length : 0;
 
   useEffect(() => setActor(user.displayName), [user.displayName]);
   useEffect(() => () => clearReadings(), [user.id]);
@@ -99,12 +103,13 @@ export function Workspace({ route, user, accountChanged, onSignOut, signingOut, 
               openId={route.documentId} canReview={canManage} />
           </>
       ) : id === "passports" ? (
-        <>
-          {real ? fixtureNotice : <p className="notice">{msg("intake.passportNotice")}</p>}
-          {canManage
-            ? <Passports passport={intake.passport} linkFields={demo.passport === sampleData.passport ? sampleData.passport.fields.length : 0} hs={hs} />
-            : <PassportView passport={intake.passport} />}
-        </>
+        real && canManage ? <RealPassports address={route.documentId} receipts={links.ids}
+          sample={<>{fixtureNotice}<Passports passport={intake.passport} linkFields={sampleLinkFields} hs={hs} /></>} />
+          : <>
+            {real ? fixtureNotice : <p className="notice">{msg("intake.passportNotice")}</p>}
+            {canManage ? <Passports passport={intake.passport} linkFields={sampleLinkFields} hs={hs} />
+              : <PassportView passport={intake.passport} />}
+          </>
       ) : id === "access" ? (
         canManage ? <BuyerAccess passport={sampleData.passport} />
           : <p role="alert">{msg("workspace.onlyAdministratorsCanManageBuyerAccess")}</p>
