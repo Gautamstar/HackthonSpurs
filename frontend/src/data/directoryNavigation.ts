@@ -53,6 +53,12 @@ export function directoryHref(collection: DirectoryCollection, scope?: Directory
   return "#/" + collection + "?" + query;
 }
 
+/** Build the articles landing tab or its product revisions sibling with the same document scope. */
+export function catalogHref(revisions: boolean, scope?: DirectoryScope) {
+  const href = directoryHref("products", scope);
+  return revisions ? href.replace("#/products", "#/products/revisions") : href;
+}
+
 /** Parse only recognized scope options; reject duplicate, missing, oversized or unsafe coordinates. */
 export function parseDirectoryScope(query: string): DirectoryScope | undefined | false {
   const params = new URLSearchParams(query);

@@ -1,5 +1,6 @@
 import type { MouseEvent } from "react";
 import type { DirectoryCollection, DirectoryEntry } from "../../api/evidenceDirectory";
+import { invoiceIdentity } from "../../data/invoiceArticles";
 import { readingNotes } from "../../data/readingNotes";
 import { directoryHref } from "../../data/directoryNavigation";
 import { isWorkIssue } from "../work/workTargets";
@@ -47,7 +48,8 @@ function FieldSummary({ collection, entry }: { collection: DirectoryCollection; 
     const values = entry.fields.filter((field) => field.field === name && !!field.literal?.trim());
     const cost = name === "extendedCost" || name === "unitCost";
     return values.length || name === "supplierId" && collection === "suppliers" || name === "validTo" && collection === "certificates" ?
-      [{ name, values: [...new Set(values.map(({ literal, unit }) => unit ? `${literal} · ${unit}` :
+      [{ name, values: [...new Set(values.map(({ literal, unit }) => unit ?
+        cost && literal?.trim().split(/\s+/).includes(unit) ? literal : `${literal} · ${unit}` :
         cost ? `${literal} · ${t("directory.costUnitMissing")}` : literal))] }] : [];
   });
   if (!shown.length) return <span className="muted">{t("directory.noSummary")}</span>;
@@ -65,19 +67,20 @@ function remember(event: MouseEvent<HTMLAnchorElement>, entry: DirectoryEntry, o
 }
 
 /** List source-scoped server rows in one accessible table; use opaque identities only for links and return focus. */
-export function DirectoryTable({ collection, items, onOpen }: {
-  collection: DirectoryCollection; items: DirectoryEntry[]; onOpen: (entry: DirectoryEntry) => void;
+export function DirectoryTable({ collection, items, onOpen, invoiceArticles = false }: {
+  invoiceArticles?: boolean; collection: DirectoryCollection; items: DirectoryEntry[]; onOpen: (entry: DirectoryEntry) => void;
 }) {
   const dates = new Intl.DateTimeFormat(getLanguage(), { dateStyle: "medium" });
   const documents = collection === "documents", attention = collection === "exceptions";
-  return <div className="directory__scroll" role="region" aria-label={t("directory.table", t(`directory.${collection}`))} tabIndex={0}>
+  const title = t(invoiceArticles ? "catalog.articles" : `directory.${collection}`);
+  return <div className="directory__scroll" role="region" aria-label={t("directory.table", title)} tabIndex={0}>
     <table className="directory__table">
-      <caption className="visually-hidden">{t(`directory.${collection}`)}</caption>
+      <caption className="visually-hidden">{title}</caption>
       <thead><tr>
-        <th scope="col">{t(documents ? "directory.title" : "directory.item")}</th>
+        <th scope="col">{t(documents ? "directory.title" : invoiceArticles ? "demoArticles.article" : "directory.item")}</th>
         <th scope="col">{t("directory.status")}</th>
         <th scope="col">{t(documents ? "directory.received" : "directory.details")}</th>
-        <th scope="col">{t(documents ? "directory.scopes" : "directory.source")}</th>
+        <th scope="col">{t(documents ? "directory.scopes" : invoiceArticles ? "catalog.document" : "directory.source")}</th>
         {(documents || attention) && <th scope="col">{t("demoUx.actions")}</th>}
       </tr></thead>
       <tbody>{items.map((entry) => {
@@ -91,6 +94,7 @@ export function DirectoryTable({ collection, items, onOpen }: {
         const href = issue ? source + "&" + new URLSearchParams({ issue }) : source;
         const further = entry.locator && entry.rowKey && entry.projectionVersion ?
           ficheSourceHref({ documentId: entry.documentId, rowKey: entry.rowKey, projectionVersion: entry.projectionVersion }, entry.locator) : undefined;
+        const number = invoiceArticles && invoiceIdentity(entry.fields, "invoiceNumber")?.literal;
         const revision = collection === "products" && entry.fields.find((field) => field.field === "revision" && field.normalized)?.literal;
         return <tr key={entry.id}>
           <th scope="row">
@@ -100,7 +104,7 @@ export function DirectoryTable({ collection, items, onOpen }: {
               {collection === "certificates" && <DeclaredOrigin fields={entry.fields} />}
             </a>
             {(entry.label || documents && entry.kind !== "document") &&
-              <span className="directory__meta">{directoryKind(entry.kind)}</span>}
+              <span className="directory__meta">{invoiceArticles ? entry.fields.find(f => f.field === "description" && f.status === "candidate")?.literal : directoryKind(entry.kind)}</span>}
           </th>
           <td>{statusLabel}
             {problems.slice(0, 3).map((issue) => <span key={issue} className="directory__meta">{directoryIssue(issue, entry.readingState)}</span>)}
@@ -114,7 +118,10 @@ export function DirectoryTable({ collection, items, onOpen }: {
             <time dateTime={entry.createdAt}>{dates.format(new Date(entry.createdAt))}</time>
             <span className="directory__meta">{directoryFormat(entry.mediaType)}</span>
           </> : <FieldSummary collection={collection} entry={entry} />}</td>
-          <td>{documents
+          <td>{invoiceArticles && <a className="directory__meta" href={ficheHref(entry.documentId)}
+            onClick={event => remember(event, entry, onOpen)}>
+            {[number, directoryFormat(entry.mediaType), entry.documentId.slice(0, 8)].filter(Boolean).join(" · ")}
+          </a>}{documents
             ? entry.scopeCount === null || !["available", "partial", "unclassified"].includes(entry.status)
               ? <span className="muted">{t("directory.notIdentified")}</span> : entry.scopeCount
             : entry.locator ? <>

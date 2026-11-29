@@ -33,7 +33,7 @@ export function WorkspaceEvidence({ lastScope, canManage }: { lastScope?: Tracke
       <h2 id="workspace-catalog-title">{t("demoCosts.catalogTitle")}</h2>
       <p>{t("demoCosts.catalogScope", dashboardPageSize)} {t("demoCosts.passportCountBoundary")}</p>
       <dl className="workspace-evidence__indicators">
-        <Indicator title="demoCosts.productCount" href="#/products" state={products.state} />
+        <Indicator title="demoCosts.productCount" href="#/products/revisions" state={products.state} />
         <Indicator title="demoCosts.materialCount" href="#/materials" state={materials.state} />
         <Indicator title="demoCosts.certificateCount" href="#/certificates" state={certificates.state} />
         <Indicator title="demoCosts.exceptionCount" href="#/exceptions" state={exceptions.state} />

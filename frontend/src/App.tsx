@@ -46,7 +46,7 @@ function parseHash(hash: string, startPage: RouteId): Route {
     id: allNav.find((n) => n.id === id)?.id ?? startPage,
     documentId: parts[1] ?? "",
     documentAddress: id === "documents" && parts[1] ? parseDocumentAddress(parts.slice(2), query) : undefined,
-    directoryScope: isDirectoryCollection(id) && !parts[1] ? (id === "documents" && query === "upload=1" ? undefined : parseDirectoryScope(query)) : undefined,
+    directoryScope: isDirectoryCollection(id) && (!parts[1] || path === "products/revisions") ? (id === "documents" && query === "upload=1" ? undefined : parseDirectoryScope(query)) : undefined,
     addressKey: raw,
     assertionId: id === "review" && parts[2] === "assertion" ? parts[3] ?? "" : undefined,
     productLineId: id === "products" && parts[1] === "line" ? parts[2] ?? "" : undefined,

@@ -1,9 +1,9 @@
 import { useCallback } from "react";
 import { getDirectoryPage, type DirectoryEntry, type DirectoryPage } from "../../api/evidenceDirectory";
-import type { ObservationPage, ObservedField, ObservedLocation, RowSelection } from "../../api/observations";
+import type { ObservationPage, ObservedLocation, RowSelection } from "../../api/observations";
 import { validCaseRow } from "../../api/proofCases";
 import { DEFAULT_DIRECTORY_FILTERS } from "../../data/directoryNavigation";
-import { receiptLocation } from "../../data/ficheSource";
+import { invoiceIdentity } from "../../data/invoiceArticles";
 import { usePrivateQuery } from "../../data/usePrivateQuery";
 
 export interface FicheInvoice {
@@ -13,15 +13,6 @@ export interface FicheInvoice {
   selection: RowSelection;
 }
 
-/** Return one located, provisional identity field; duplicates or unresolved occurrences may not label an invoice. */
-function identity(fields: ObservedField[], name: string) {
-  const [field, ...others] = fields.filter(value => value.field === name);
-  const source = field?.evidence.length === 1 ? field.evidence[0].locator : undefined;
-  if (!field || others.length || field.status !== "candidate" || !field.literal?.trim() || !field.normalized?.trim() ||
-      source?.kind !== "page" || !receiptLocation(source) || !source.fragment || !source.line) return;
-  return field;
-}
-
 /** Recognize only one published typed material of the same receipt/version, never raw text or a paged subset. */
 function publishedInvoice(page: DirectoryPage, doc: ObservationPage): FicheInvoice | undefined {
   if (page.nextCursor !== null || page.items.length !== 1) return;
@@ -29,8 +20,8 @@ function publishedInvoice(page: DirectoryPage, doc: ObservationPage): FicheInvoi
   if (row.documentId !== doc.documentId || row.projectionVersion !== doc.projectionVersion || row.kind !== "material" ||
       row.readingState !== "Completed" || row.status !== doc.status || !row.rowKey || row.locator?.kind !== "page") return;
   const selection = { documentId: doc.documentId, rowKey: row.rowKey, projectionVersion: doc.projectionVersion };
-  if (!validCaseRow(selection) || identity(row.fields, "documentType")?.normalized !== "supplier_invoice") return;
-  const number = identity(row.fields, "invoiceNumber");
+  if (!validCaseRow(selection) || invoiceIdentity(row.fields, "documentType")?.normalized !== "supplier_invoice") return;
+  const number = invoiceIdentity(row.fields, "invoiceNumber");
   if (!number?.literal) return;
   return { item: row, number: number.literal, citation: number.evidence[0].locator, selection };
 }

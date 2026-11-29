@@ -13,7 +13,7 @@ import { shortName, useIntake } from "./data/intake/useIntake";
 import { sampleData } from "./data/sample";
 import { setActor } from "./data/settings";
 import { useReceiptLinks } from "./data/useReceiptLinks";
-import { createDirectoryNavigation, directoryHref } from "./data/directoryNavigation";
+import { catalogHref, createDirectoryNavigation, directoryHref } from "./data/directoryNavigation";
 import { isReceiptId } from "./data/receiptRoutes";
 import { BuyerAccess } from "./pages/BuyerAccess";
 import { DocumentsSearch } from "./pages/DocumentsSearch";
@@ -96,11 +96,13 @@ export function Workspace({ route, user, accountChanged, onSignOut, signingOut, 
       ) : id === "documents" ? (
         <Documents documentId={route.documentId} address={route.documentAddress} addressKey={route.addressKey}
           scope={scope} navigation={directory} canUpload={canManage} rememberReceipt={links.remember} />
-      ) : real && isDirectoryCollection(id) && !route.documentId ? (
+      ) : real && isDirectoryCollection(id) && (!route.documentId || id === "products" && route.documentId === "revisions") ? (
         scope === false ? <section className="directory"><h1>{msg(`directory.${id}`)}</h1>
           <p role="alert">{msg("directory.invalidScope")}</p><a href={directoryHref(id)}>{msg("directory.clearScope")}</a>
         </section> : <>
-          <EvidenceDirectory key={directoryHref(id, scope)} collection={id} scope={scope} navigation={directory} />
+          <EvidenceDirectory key={id === "products" ? catalogHref(!!route.documentId, scope) : directoryHref(id, scope)}
+            collection={id} scope={scope} navigation={directory}
+            catalog={id === "products" ? route.documentId ? "revisions" : "articles" : undefined} />
           {id === "products" && <nav className="directory__product-tools" aria-label={msg("directory.productTools")}>
             <a href={directoryHref("materials", scope || undefined)}>{msg("directory.materials")}</a>
             <a href={directoryHref("results", scope || undefined)}>{msg("directory.results")}</a>
