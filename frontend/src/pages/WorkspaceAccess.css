@@ -116,3 +116,8 @@
 .signin__panel > .muted { margin: 8px 0 24px; }
 .signin .account-form { gap: 16px; }
 .signin .account-form input, .signin .account-form .btn { min-block-size: 44px; }
+
+.signin__intro {
+  margin: 12px 0 0;
+  min-block-size: 44px;
+}

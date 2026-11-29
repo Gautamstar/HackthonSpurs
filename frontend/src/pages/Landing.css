@@ -1,0 +1,278 @@
+/* Public introduction shown before sign-in: a marked-up supplier document and a ruled index of what the app does. */
+.landing {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--ink);
+}
+.landing ::selection { background: var(--highlight-bg); color: var(--ink); }
+
+.landing__bar,
+.landing__hero,
+.landing__ruled,
+.landing__close,
+.landing__footer {
+  width: min(100%, 1180px);
+  margin-inline: auto;
+  padding-inline: clamp(16px, 4vw, 40px);
+}
+
+.landing__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 14px;
+}
+.landing__brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-weight: 900;
+  font-size: 15px;
+  color: var(--accent-ink);
+}
+.landing__bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Hero: statement on the left, the document on the right. */
+.landing__hero {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  align-items: center;
+  gap: clamp(32px, 6vw, 88px);
+  padding-block: clamp(40px, 7vw, 96px) clamp(48px, 7vw, 104px);
+}
+.landing__hero h1 {
+  margin: 0;
+  max-width: 18ch;
+  font-size: clamp(32px, 4.4vw, 50px);
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.landing__lead {
+  max-width: 54ch;
+  margin: 22px 0 0;
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.landing__ctas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 22px;
+  margin-top: 30px;
+}
+.landing__cta {
+  min-height: 42px;
+  padding-inline: 18px;
+  font-size: 15px;
+}
+.landing__textlink {
+  padding: 4px 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--link);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+  cursor: pointer;
+}
+.landing__textlink:hover { text-decoration-thickness: 2px; }
+
+/* The marked-up certificate. */
+.specimen {
+  position: relative;
+  margin: 0;
+  padding-right: 214px;
+}
+.specimen__sheet {
+  padding: 28px 30px 20px;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  box-shadow: 0 1px 2px rgb(16 24 32 / 0.06), 0 14px 32px -12px rgb(16 24 32 / 0.18);
+  font-size: 13px;
+}
+.specimen__issuer {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.specimen__doc {
+  margin: 14px 0 2px;
+  font-size: 19px;
+  font-weight: 700;
+}
+.specimen__org {
+  display: grid;
+  margin: 0 0 18px;
+  font-weight: 700;
+}
+.specimen__org span { font-weight: 400; color: var(--muted); }
+.specimen__lines { margin: 0; }
+.specimen__lines div {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 12px;
+  padding: 7px 0;
+  border-top: 1px solid var(--line-soft);
+}
+.specimen__lines dt { color: var(--muted); }
+.specimen__lines dd { margin: 0; font-variant-numeric: tabular-nums; }
+.specimen__hit mark {
+  padding: 1px 4px;
+  margin-left: -4px;
+  background: var(--highlight-bg);
+  box-shadow: inset 0 -2px 0 var(--highlight-ring);
+  color: var(--ink);
+}
+.specimen__page {
+  margin: 18px 0 0;
+  font-size: 11px;
+  color: var(--muted);
+  text-align: right;
+}
+
+/* The reviewer's note sits in the page margin; a leader runs from the marked date to it. */
+.specimen__hit { position: relative; }
+.specimen__hit dd:not(.specimen__note) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.specimen__hit dd:not(.specimen__note)::after {
+  content: "";
+  flex: 1;
+  margin-right: -30px;
+  border-top: 1px solid var(--highlight-ring);
+}
+.specimen__note {
+  position: absolute;
+  top: 0;
+  left: calc(100% + 54px);
+  width: 176px;
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.specimen__note::before {
+  content: "";
+  position: absolute;
+  top: 9px;
+  right: calc(100% + 6px);
+  width: 48px;
+  border-top: 1px solid var(--highlight-ring);
+}
+.specimen__note strong { color: var(--ink); font-size: 14px; line-height: 1.3; }
+.specimen__status {
+  justify-self: start;
+  margin-top: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+}
+.specimen__credit {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Ruled sections: heading on the left, rows on the right. */
+.landing__ruled {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 24px clamp(24px, 5vw, 72px);
+  padding-block: clamp(36px, 5vw, 56px);
+  border-top: 1px solid var(--rule);
+}
+.landing__ruled h2 {
+  margin: 0;
+  max-width: 16ch;
+  font-size: clamp(20px, 2.2vw, 26px);
+  font-weight: 900;
+  line-height: 1.2;
+}
+.landing__rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.landing__rows li {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  gap: 6px 24px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.landing__rows li:first-child { padding-top: 0; }
+.landing__rows li:last-child { border-bottom: 0; }
+.landing__rows strong { font-size: 15px; }
+.landing__rows p {
+  max-width: 62ch;
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.landing__close {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 32px;
+  padding-block: 32px clamp(48px, 7vw, 80px);
+  border-top: 1px solid var(--rule);
+}
+.landing__close p {
+  max-width: 60ch;
+  margin: 0;
+  font-size: 16px;
+}
+
+.landing__footer {
+  margin-top: auto;
+  padding-block: 18px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+@media (max-width: 960px) {
+  .landing__hero { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 1100px) and (min-width: 961px), (max-width: 720px) {
+  .specimen { padding-right: 0; }
+  .specimen__note {
+    position: static;
+    grid-column: 1 / -1;
+    width: auto;
+    margin-top: 8px;
+  }
+  .specimen__note::before,
+  .specimen__hit dd:not(.specimen__note)::after { display: none; }
+}
+@media (max-width: 720px) {
+  .landing__ruled,
+  .landing__rows li { grid-template-columns: minmax(0, 1fr); }
+}
