@@ -78,12 +78,13 @@ export function FicheArticleRows({ entries, canManage, onPassport }: {
             <span className="article-results__type">{term(entry.kind)}</span>
             {identifiers.map(value => <span key={value}>{value}</span>)}
             {lots.map(lot => <span key={lot}>{t("directory.field.lot")}: {lot}</span>)}
-            <ArticlePassport href={passport} canManage={canManage} showUnavailable onOpen={passport ? () => onPassport?.(passport) : undefined} />
+            {passport?.includes("?") ? <ArticlePassport href={passport} canManage={canManage} onOpen={() => onPassport?.(passport)} /> :
+              !passport && <ArticlePassport canManage={canManage} showUnavailable />}
           </th>
           <td><Values values={literals(entry.fields, ["description"])} /></td>
           <td><Values values={literals(entry.fields, ["supplier", "supplierId", "supplierName"])} /></td>
-          <td><Values values={quantities(entry)} /></td>
-          <td>{hasCost ? <dl>
+          <td className="article-results__numeric"><Values values={quantities(entry)} /></td>
+          <td className="article-results__numeric">{hasCost ? <dl>
             {(["unitCost", "extendedCost"] as const).map(field => entry.fields.some(value => value.field === field && value.literal?.trim()) &&
               <div key={field}><dt>{term(field)}</dt><dd><Values values={literals(entry.fields, [field], "cost")} /></dd></div>)}
           </dl> : <Values values={[]} />}</td>

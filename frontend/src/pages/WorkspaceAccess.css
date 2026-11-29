@@ -14,14 +14,16 @@
 }
 
 .signin__panel {
-  width: min(100%, 420px);
-  padding: clamp(20px, 6vw, 32px);
+  width: min(100%, 432px);
+  padding: clamp(20px, 4vw, 32px);
+  border-block-start: 3px solid var(--accent);
 }
 
 .signin__brand {
   display: flex;
   align-items: center;
   gap: 8px;
+  margin: 0 0 16px;
   font-weight: 900;
   color: var(--accent-ink);
 }
@@ -109,3 +111,8 @@
 .users td:nth-child(-n+2) {
   overflow-wrap: anywhere;
 }
+
+.signin h1 { line-height: 1.2; }
+.signin__panel > .muted { margin: 8px 0 24px; }
+.signin .account-form { gap: 16px; }
+.signin .account-form input, .signin .account-form .btn { min-block-size: 44px; }

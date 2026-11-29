@@ -23,15 +23,16 @@ function FirstPageAnalysis({ manufacturer }: { manufacturer: string }) {
 export function WorkspaceOverview({ real, lastScope, manufacturer = "", canScan = false }: {
   real: boolean; lastScope?: TrackerSelection; manufacturer?: string; canScan?: boolean;
 }) {
-  return <section className="private-proof"><header><h1>{t(real ? "demoUx.dashboard" : "hybrid.workspace")}</h1>
-    <p>{t("hybrid.workspaceIntro")}</p>
+  return <section className="private-proof workspace-overview"><header className="workspace-overview__header">
+    <div><h1>{t(real ? "demoUx.dashboard" : "hybrid.workspace")}</h1>
+      <p>{t("hybrid.workspaceIntro")}</p></div>
     {real && canScan && <a className="btn btn--primary" href="#/documents?upload=1">{t("demoUx.uploadDocuments")}</a>}</header>
   {real && canScan && <ResumeWork />}
   {real && <><WorkspaceAutomation /><WorkspaceEvidence lastScope={lastScope} canManage={canScan} /></>}
   {!real && <p>{t("documents.mockModeResultsAreInventedKeptIn")}</p>}
   <div className="workspace-overview__areas">
     <section className="panel private-proof"><h2>{t("productEvidence.products")}</h2>
-      <a className="btn btn--primary" href={lastScope ? trackerHref(lastScope) : "#/products"}>{lastScope ? t("hybrid.resume", lastScope.productKey, lastScope.revision) : t("hybrid.openProducts")}</a>
+      <a className="btn" href={lastScope ? trackerHref(lastScope) : "#/products"}>{lastScope ? t("hybrid.resume", lastScope.productKey, lastScope.revision) : t("hybrid.openProducts")}</a>
     </section>
     <section className="panel private-proof"><h2>{t("automation.humanReview")}</h2>
       <a href="#/review">{t("reviewQueue.reviewQueue")}</a>

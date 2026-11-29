@@ -54,7 +54,8 @@ function ReceiptBuyerLink({ href, count, unavailable }: { href?: string; count: 
       {failed === url && <p role="status">{t("receiptPassport.copyFailed")}</p>}
       <span aria-live="polite" className="visually-hidden">{copied && copied === url ? t("pp.copied") : ""}</span>
     </div>
-    {url && <div className="qr-card__code"><QRCodeSVG value={url} size={195} marginSize={4} title={t("demoUx.privateQr")} /></div>}
+    {url ? <div className="qr-card__code"><QRCodeSVG value={url} size={195} marginSize={4} title={t("demoUx.privateQr")} /></div> :
+      count > 0 && !unavailable && <div className="qr-card__code receipt-ps__qr-pending" aria-hidden="true" />}
   </section>;
 }
 

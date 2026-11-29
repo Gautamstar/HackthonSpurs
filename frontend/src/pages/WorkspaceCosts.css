@@ -14,10 +14,10 @@
 }
 .workspace-costs__sample p, .workspace-costs__amount dd { margin: 0; }
 .workspace-costs__sample p > span { color: var(--ink-2); font-size: .875em; }
-.workspace-costs__sample dl { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0; }
+.workspace-costs__sample dl { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 0; }
 .workspace-costs__amount { min-inline-size: 0; }
 .workspace-costs__amount dt { font-weight: 500; font-size: .875em; }
-.workspace-costs__amount strong { font-variant-numeric: tabular-nums; }
+.workspace-costs__amount strong { font-size: 1.1rem; font-variant-numeric: tabular-nums; }
 .workspace-costs__note { display: block; font-size: .875em; }
 @media (max-width: 650px) {
   .workspace-costs__sample > li { grid-template-columns: minmax(0, 1fr); }

@@ -35,8 +35,8 @@ export function OriginalPreview({ id, media }: { id: string; media: string }) {
     if (!next) { setSource(""); setFailed(false); setZoom(100); }
     setOpen(next);
   }}><summary>{t("demoUx.preview")}</summary>
-    {open && (failed ? <p role="status">{t("demoUx.previewFailed")}</p> : !source ? <p role="status">{t("fiche.loading")}</p> :
-      <><label>{t("demoUx.zoom")} <select value={zoom} onChange={e => setZoom(Number(e.target.value))}>
+    {open && (failed ? <p className="original-preview__status" role="status">{t("demoUx.previewFailed")}</p> : !source ? <p className="original-preview__status" role="status">{t("fiche.loading")}</p> :
+      <><label className="original-preview__tools">{t("demoUx.zoom")} <select value={zoom} onChange={e => setZoom(Number(e.target.value))}>
         {[75, 100, 150, 200].map(n => <option key={n} value={n}>{n}%</option>)}</select></label>
       <div className="original-preview__viewport" role="region" aria-label={t("demoUx.preview")} tabIndex={0}>
         {media === "application/pdf" ? <><PdfPageText id={id} zoom={zoom} />

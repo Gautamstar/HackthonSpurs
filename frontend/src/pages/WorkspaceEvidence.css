@@ -1,4 +1,4 @@
-.workspace-value, .workspace-evidence { min-inline-size: 0; gap: 12px; }
+.workspace-value, .workspace-evidence { min-inline-size: 0; gap: 12px; align-content: start; }
 .workspace-value header p, .workspace-evidence p { max-inline-size: 72ch; color: var(--ink-2); }
 .workspace-value > a, .workspace-evidence > a { justify-self: start; }
 .workspace-evidence__indicators {
@@ -9,11 +9,19 @@
   overflow-wrap: anywhere;
 }
 .workspace-evidence__indicators > div { padding: 8px 0; border-block-start: 1px solid var(--line); }
-.workspace-evidence__indicators dd { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; }
-.workspace-value__head dd { font-size: 1.2rem; }
-.workspace-value__dates { display: grid; gap: 8px; margin: 0; }
+.workspace-evidence__indicator, .workspace-value__head > div, .workspace-value__buckets > div {
+  display: grid;
+  grid-template-rows: minmax(min-content, 1fr) auto;
+  gap: 4px;
+}
+.workspace-evidence__indicators dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.workspace-evidence__indicator dd { font-size: 1.25rem; line-height: 1.25; }
+.workspace-evidence__indicator dd[data-unavailable] { font-size: .9rem; color: var(--ink-2); }
+.workspace-value__head dd { font-size: 1.4rem; line-height: 1.25; }
+.workspace-value__dates { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 0; font-size: .9rem; }
+.workspace-value__dates > div { flex: 1 1 10rem; }
 .workspace-value__dates dd { margin: 0; }
-.workspace-value__bar { block-size: 8px; display: flex; overflow: hidden; border-radius: var(--radius); }
+.workspace-value__bar { block-size: 10px; display: flex; overflow: hidden; border-radius: var(--radius); }
 .workspace-value__bar > span { flex-basis: 0; background: var(--origin-color); }
 .workspace-value [data-origin="regional"] { --origin-color: var(--ok-fg); }
 .workspace-value [data-origin="non-regional"] { --origin-color: var(--info-fg); }
@@ -25,7 +33,7 @@
   inline-size: 100%;
   min-block-size: 38px;
   padding: 5px 8px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--control-border);
   border-radius: var(--radius);
   background: var(--paper);
   color: var(--ink);

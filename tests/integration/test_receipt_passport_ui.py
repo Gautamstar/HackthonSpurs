@@ -101,6 +101,10 @@ class ReceiptPassportUi(unittest.TestCase):
             expect(page.locator(".share__meta a").first).to_be_visible()
             expect(preview.locator(".pp__source").first).to_be_visible()
             expect(qr.locator("svg")).to_be_visible()
+            heading_box = page.locator(".receipt-ps > .ps__head").bounding_box()
+            qr_box = qr.bounding_box()
+            self.assertLessEqual(heading_box["x"] + heading_box["width"], qr_box["x"])
+            self.assertLess(heading_box["y"], qr_box["y"] + qr_box["height"])
             controls = page.locator(".ps__controls")
             buyer_panel = page.locator(".ps__preview")
             for width in (1440, 1100, 1024):

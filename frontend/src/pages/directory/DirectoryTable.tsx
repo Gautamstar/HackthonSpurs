@@ -54,7 +54,7 @@ function FieldSummary({ collection, entry }: { collection: DirectoryCollection; 
   });
   if (!shown.length) return <span className="muted">{t("directory.noSummary")}</span>;
   return <dl className="directory__facts">
-    {shown.map(({ name, values }) => <div key={name}><dt>{t(FIELD_LABELS[name])}</dt>
+    {shown.map(({ name, values }) => <div key={name} data-numeric={["quantity", "extendedCost", "unitCost"].includes(name) || undefined}><dt>{t(FIELD_LABELS[name])}</dt>
       {values.length ? values.map((value) => <dd key={value}>{value}</dd>) :
         <dd className="muted">{t("directory.notIdentified")}</dd>}
     </div>)}
@@ -74,7 +74,7 @@ export function DirectoryTable({ collection, items, onOpen, invoiceArticles = fa
   const documents = collection === "documents", attention = collection === "exceptions";
   const title = t(invoiceArticles ? "catalog.articles" : `directory.${collection}`);
   return <div className="directory__scroll" role="region" aria-label={t("directory.table", title)} tabIndex={0}>
-    <table className="directory__table">
+    <table className="directory__table" data-layout={invoiceArticles ? "articles" : collection}>
       <caption className="visually-hidden">{title}</caption>
       <thead><tr>
         <th scope="col">{t(documents ? "directory.title" : invoiceArticles ? "demoArticles.article" : "directory.item")}</th>
@@ -85,6 +85,9 @@ export function DirectoryTable({ collection, items, onOpen, invoiceArticles = fa
       </tr></thead>
       <tbody>{items.map((entry) => {
         const { notes, problems } = documents ? readingNotes(entry, entry.issues) : { notes: [], problems: entry.issues };
+        const ocrContext: string[] = problems.filter(code => !isWorkIssue(code) &&
+          (code === "ocr_record_boundaries_unverified" || code === "unattributed_text"));
+        const visibleProblems = problems.filter(code => !ocrContext.includes(code));
         const needsAttention = problems.length > 0 || entry.readingState === "Failed" ||
           ["partial", "unclassified", "unavailable"].includes(entry.status);
         const statusLabel = notes.length > 0 && !needsAttention ?
@@ -106,19 +109,19 @@ export function DirectoryTable({ collection, items, onOpen, invoiceArticles = fa
             {(entry.label || documents && entry.kind !== "document") &&
               <span className="directory__meta">{invoiceArticles ? entry.fields.find(f => f.field === "description" && f.status === "candidate")?.literal : directoryKind(entry.kind)}</span>}
           </th>
-          <td>{statusLabel}
-            {problems.slice(0, 3).map((issue) => <span key={issue} className="directory__meta">{directoryIssue(issue, entry.readingState)}</span>)}
-            {problems.length > 3 && <span className="directory__meta">{t("directory.moreIssues")}</span>}
-            {notes.length > 0 && <details className="directory__meta reading-notes">
+          <td><span className="directory__status">{statusLabel}</span>
+            {visibleProblems.slice(0, 3).map(issue => <span key={issue} className="directory__meta">{directoryIssue(issue, entry.readingState)}</span>)}
+            {visibleProblems.length > 3 && <span className="directory__meta">{t("directory.moreIssues")}</span>}
+            {notes.length + ocrContext.length > 0 && <details className="directory__meta reading-notes">
               <summary>{t("fiche.ocrNotes")}</summary>
-              <ul>{notes.map(note => <li key={note}>{directoryIssue(note, entry.readingState)}</li>)}</ul>
+              <ul>{[...notes, ...ocrContext].map(note => <li key={note}>{directoryIssue(note, entry.readingState)}</li>)}</ul>
             </details>}
           </td>
-          <td>{documents ? <>
+          <td className={documents ? "directory__date" : undefined}>{documents ? <>
             <time dateTime={entry.createdAt}>{dates.format(new Date(entry.createdAt))}</time>
             <span className="directory__meta">{directoryFormat(entry.mediaType)}</span>
           </> : <FieldSummary collection={collection} entry={entry} />}</td>
-          <td>{invoiceArticles && <a className="directory__meta" href={ficheHref(entry.documentId)}
+          <td className={documents ? "directory__scope-count" : undefined}>{invoiceArticles && <a className="directory__meta" href={ficheHref(entry.documentId)}
             onClick={event => remember(event, entry, onOpen)}>
             {[number, directoryFormat(entry.mediaType), entry.documentId.slice(0, 8)].filter(Boolean).join(" · ")}
           </a>}{documents

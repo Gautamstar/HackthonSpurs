@@ -104,6 +104,7 @@ export function EvidenceDirectory({ collection, scope, navigation, action, befor
         <button className="btn" type="button" onClick={reload}>{t("directory.retry")}</button>}
     </div>}
     {ready && <>
+      {ready.items.length > 0 && <p className="directory__scroll-hint">{t("demoArticles.scroll")}</p>}
       {ready.items.length > 0 ? <DirectoryTable collection={articles ? "materials" : collection} invoiceArticles={articles} items={ready.items} onOpen={open} /> :
         <p className="directory__feedback" role="status">{articles && ready.nextCursor ? t("catalog.continue") : page > 1 ? t("directory.emptyPage") :
           t(filters.q || filters.kind || filters.status || scope ? "directory.noMatches" : articles ? "catalog.empty" : `directory.empty.${collection}`)}</p>}

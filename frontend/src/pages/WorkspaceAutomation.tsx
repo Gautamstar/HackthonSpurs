@@ -40,14 +40,16 @@ export function WorkspaceAutomation() {
         <h2 id="workspace-automation-title">{t("automation.title")}</h2>
         <p>{t("automation.scope")} <strong>{t("automation.notReview")}</strong></p>
       </header>
-      {loading && <p role="status">{t("automation.loading")}</p>}
-      {state.kind === "error" && <p role="alert">{t("automation.unavailable")}</p>}
-      {state.kind === "ready" && <>
-        <Distribution summary={state.data} />
-        {state.data.totalDocuments === 0 && <p>{t("automation.empty")}</p>}
-      </>}
+      <div className="workspace-automation__data">
+        {loading && <p role="status">{t("automation.loading")}</p>}
+        {state.kind === "error" && <p role="alert">{t("automation.unavailable")}</p>}
+        {state.kind === "ready" && <>
+          <Distribution summary={state.data} />
+          {state.data.totalDocuments === 0 && <p>{t("automation.empty")}</p>}
+        </>}
+      </div>
       <div className="private-proof__controls workspace-automation__actions">
-        <a className="btn btn--primary" href="#/documents">{t("automation.openDocuments")}</a>
+        <a className="btn" href="#/documents">{t("automation.openDocuments")}</a>
         <button className="btn" type="button" aria-disabled={loading} onClick={() => { if (!loading) reload(); }}>
           {t("automation.refresh")}
         </button>

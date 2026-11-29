@@ -26,6 +26,7 @@ export function DirectoryControls({ collection, initial, onApply }: {
 }) {
   const [draft, setDraft] = useState(initial);
   const kinds = KIND_FILTERS[collection];
+  const canClear = !!(draft.q || draft.status || draft.kind || draft.sort !== "newest");
   const statuses = collection === "documents" ?
     (["awaiting_reading", "awaiting_projection", "queued", "processing", ...TERMINAL] as const) : TERMINAL;
 
@@ -35,7 +36,7 @@ export function DirectoryControls({ collection, initial, onApply }: {
     onApply({ ...draft, q: draft.q.trim() });
   }
 
-  return <form className="directory__filters" role="search" aria-label={t("directory.searchTitle")} onSubmit={apply}>
+  return <form className="directory__filters" data-kind-filter={!!kinds} role="search" aria-label={t("directory.searchTitle")} onSubmit={apply}>
     <label>{t("directory.search")}
       <input name="q" type="search" value={draft.q} maxLength={128}
         onChange={(e) => setDraft({ ...draft, q: e.target.value })} />
@@ -59,8 +60,8 @@ export function DirectoryControls({ collection, initial, onApply }: {
     </label>
     <div className="directory__filter-actions">
       <button className="btn btn--primary" type="submit">{t("directory.apply")}</button>
-      {(draft.q || draft.status || draft.kind || draft.sort !== "newest") && <button className="btn" type="button"
-        onClick={() => { setDraft(DEFAULT_DIRECTORY_FILTERS); onApply(DEFAULT_DIRECTORY_FILTERS); }}>{t("directory.clear")}</button>}
+      <button className="btn directory__clear" type="button" disabled={!canClear}
+        onClick={() => { setDraft(DEFAULT_DIRECTORY_FILTERS); onApply(DEFAULT_DIRECTORY_FILTERS); }}>{t("directory.clear")}</button>
     </div>
   </form>;
 }

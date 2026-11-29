@@ -15,7 +15,7 @@ function Indicator({ title, href, state }: { title: MessageKey; href: string; st
   const amount = state?.kind === "ready" ? state.data.items.length : undefined;
   return <div className="workspace-evidence__indicator">
     <dt><a href={href}>{t(title)}</a></dt>
-    <dd>{amount === undefined ? t(state?.kind === "loading" ? "demoCosts.countLoading" : "demoCosts.nd")
+    <dd data-unavailable={amount === undefined || undefined}>{amount === undefined ? t(state?.kind === "loading" ? "demoCosts.countLoading" : "demoCosts.nd")
       : state?.kind === "ready" && state.data.nextCursor ? t("demoCosts.atLeast", amount) : amount}</dd>
   </div>;
 }
