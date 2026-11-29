@@ -90,8 +90,19 @@ class TrackerGapBrowser(unittest.TestCase):
             expect(page.get_by_role("rowheader", name=f"G{row}", exact=True)).to_be_focused()
             page.get_by_role("link", name="Back to business reading", exact=True).press("Enter")
             return_link.press("Enter")
-        expect(page).to_have_url(prior)
         expect(action).to_be_focused()
+        if native_back:
+            expect(page).to_have_url(prior)
+        else:
+            returned, original = [urlsplit(urlsplit(url).fragment) for url in (page.url, prior)]
+            self.assertEqual(returned.path, original.path)
+            now, then = parse_qs(returned.query), parse_qs(original.query)
+            for key, expected in {"focus": "priority" if priority else "material", "focusRow": record["rowKey"],
+                                  "focusVersion": str(payload["projectionVersion"]),
+                                  "focusFingerprint": expected_hash[0]}.items():
+                self.assertEqual(now.pop(key), [expected])
+                then.pop(key, None)
+            self.assertEqual(now, then, "Do not lose, replace or add user-selected source or revision parameters.")
 
     def test_discover_ranked_gap_and_keep_source_context_across_review_and_link(self):
         """Separate zero, review-only, explicit source link and neighboring revision in the rendered tracker."""
