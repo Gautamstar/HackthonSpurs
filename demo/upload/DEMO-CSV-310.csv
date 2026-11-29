@@ -1,0 +1,3 @@
+Product ID,Revision,Part Number,Description,Qty,Unit,Supplier,Origin,Unit Cost,Currency
+DEMO-CSV-310,R1,CSV-PIN-310,Invented demo pin,4,EA,Example Fasteners Demo,Canada,8.50,CAD
+DEMO-CSV-310,R1,CSV-CAP-310,Invented demo cap,2,EA,Example Castings Demo,Mexico,12.00,CAD

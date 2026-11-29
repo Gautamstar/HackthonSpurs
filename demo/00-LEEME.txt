@@ -1,0 +1,35 @@
+﻿ORIGIN VAULT | KIT FICTICIO DE DEMOSTRACIÓN
+Todos los valores y nombres son inventados. No contiene documentos de clientes ni contraseñas.
+Staging: https://web-staging-bf82b9b8.up.railway.app/
+Usa tu propio acceso autorizado; no compartas credenciales en el grupo.
+
+RECORRIDO RECOMENDADO (4 MINUTOS)
+1. Descomprime el ZIP. No subas el ZIP ni este instructivo.
+2. En Documentos, selecciona UX-271.xlsx, comprueba que indica procesamiento local y pulsa «Subir y procesar».
+3. En la ficha, busca SYN-UX-PIN-271: 2 EA, proveedor Invented Blueworks, origen declarado Canada, costo unitario CAD 23.50.
+   La segunda línea es SYN-UX-CAP-271: 3 EA, USD 71.25 por unidad. Su celda de origen está vacía: no debe inventarse.
+4. Desde Productos / Artículos abre el artículo, su documento fuente y, cuando esté disponible, el pasaporte privado.
+   Lo leído no es una certificación. No sumes importes de monedas diferentes.
+5. Para mostrar OCR, elige factura-demo-1042.png y confirma que indica SPUR antes de procesar.
+   La respuesta que debes contrastar: factura DEMO-1042; proveedor Metales Prisma Demo; una línea PL-204, Placa de acero;
+   lote LT-8821, 10 unidades, CAD 25.00 por unidad, CAD 250.00 de total y origen declarado Canadá.
+6. Consulta al agente de auditoría. Después del paso 5, espera un minuto a que la factura se indexe para la búsqueda.
+   En Documentos, abre «Herramientas de búsqueda e indexación», escribe una afirmación en «Auditar una afirmación contra la evidencia» y pulsa «Ejecutar auditoría».
+   Prueba: «La placa de acero PL-204 de la factura DEMO-1042 es de origen mexicano.»
+   Espera una discrepancia que cite la línea de la factura «País de origen declarado | Canadá».
+   Prueba también: «La factura DEMO-1042 de Metales Prisma Demo suma CAD 300.00.» Espera una discrepancia que cite «Total facturado | CAD 250.00».
+   Los hallazgos de la auditoría son sugerencias de IA con fuentes, no decisiones. Una persona comprueba cada uno con el archivo citado.
+   La auditoría busca en las transcripciones OCR indexadas, así que usa afirmaciones sobre la factura escaneada.
+
+PRUEBAS OPCIONALES
+• factura-demo-1042.pdf: misma factura que el PNG, en PDF. Sirve para comparar dos formatos.
+  Si subes ambos, son dos cargas/documentos fuente; no son dos compras distintas.
+• SYNTH-FRAME-301-B.xlsx (local): lista de materiales de la revisión B de SYNTH-FRAME-301.
+  Tres componentes: SYN-PIN 3 EA, SYN-CAP 1 EA y SYN-RAIL 2 EA, con importes CAD 15, 25 y 60, respectivamente.
+• DEMO-CSV-310.csv (local): CSV-PIN-310, 4 EA a CAD 8.50; CSV-CAP-310, 2 EA a CAD 12.00.
+• Carga mixta: selecciona juntos DEMO-CSV-310.csv y factura-demo-1042.pdf. Antes de enviar,
+  comprueba que el CSV indica lectura local y el PDF indica OCR/SPUR.
+
+Estos son valores de referencia de los archivos, no una garantía del resultado del OCR.
+Si un campo falta o cambia, abre el documento concreto, coteja la lectura y revisa «Needs attention».
+No vuelvas a enviar el mismo archivo solo porque sigue procesándose.
