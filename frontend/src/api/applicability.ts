@@ -5,13 +5,14 @@ export interface RelatedRow extends RowSelection {
   label: string | null; kind: string; locator: ObservedLocation;
   trackerScope: TrackerSelection | null; sourceFingerprint: string;
 }
-interface IdentityCheck { field: string; equal: boolean; source: ObservedEvidence[]; target: ObservedEvidence[] }
+export interface ApplicabilityCheck { field: string; equal: boolean; source: ObservedEvidence[]; target: ObservedEvidence[] }
 interface Suggestion {
-  target: RelatedRow; state: "candidate" | "restricted" | "ambiguous"; checks: IdentityCheck[]; reasons: string[];
+  target: RelatedRow; state: "candidate" | "restricted" | "ambiguous"; checks: ApplicabilityCheck[]; reasons: string[];
 }
 interface RecordedUse {
   linkId: string; lineId: string; target: RelatedRow | null; trackerScope: TrackerSelection | null;
   state: "usable" | "restricted" | "historical"; reasons: string[]; recordedAt: string;
+  declaredOriginCheck?: ApplicabilityCheck | null;
   evidenceDocumentId: string; sourceAssertions: { assertionId: string; version: number }[];
   targetIdentity: { productId: string; lineId: string; partId: string; lotId?: string | null; supplierId?: string | null };
 }

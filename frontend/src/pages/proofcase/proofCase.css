@@ -24,3 +24,21 @@
 .proof-case .proof-origin-conflict { margin-block: 1rem; padding: .25rem 1rem; border-inline-start: .2rem solid var(--warn-fg); background: var(--warn-bg); }
 .proof-origin-conflict li { margin-block: .6rem; }
 .proof-origin-conflict li p { margin-block-start: .2rem; }
+.proof-pair-conflict {
+  margin-block: 1rem;
+  padding: .85rem 1rem;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  overflow-wrap: anywhere;
+}
+.proof-case .proof-pair-conflict h2, .proof-case .proof-pair-originals h3 { margin: 0; }
+.proof-pair-conflict p { max-inline-size: 72ch; }
+.proof-pair-conflict > p { margin-block: .65rem; }
+.proof-pair-originals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+  gap: .7rem 1.25rem;
+}
+.proof-pair-originals > section { border-block-start: 1px solid var(--line); padding-block-start: .75rem; }
+.proof-pair-originals p { margin-block: .35rem 0; }
+.proof-pair-originals ul { padding-inline-start: 1.1rem; margin-block: .4rem 0; }

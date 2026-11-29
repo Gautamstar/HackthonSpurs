@@ -7,6 +7,7 @@ from urllib.parse import parse_qs, urlsplit
 from playwright.sync_api import expect, sync_playwright
 
 from proof_case_browser_stub import CaseBrowserStub, DIST, FIRST, KEYS, LINKS, MATERIAL, SECOND, assertion_refs, fiche, operand
+from recorded_origin_ui_cases import RecordedOriginCases
 
 
 def case_address(source=None):
@@ -31,7 +32,7 @@ def choose_action(page, name):
     return form
 
 
-class ProofCaseUi(unittest.TestCase):
+class ProofCaseUi(RecordedOriginCases, unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         """Launch a clean installed browser and refuse to substitute a development build."""
@@ -41,11 +42,11 @@ class ProofCaseUi(unittest.TestCase):
         cls.browser = driver.chromium.launch(channel=os.environ.get("SPURS_BROWSER_CHANNEL"))
         cls.addClassCleanup(cls.browser.close)
 
-    def page(self, role, target):
-        """Open a fresh browser with only a bounded synthetic workspace on the fixture origin."""
+    def page(self, role, target, stub_factory=CaseBrowserStub):
+        """Open target with a new context and the requested role on the chosen synthetic stub."""
         context = self.browser.new_context(locale="en-US", viewport={"width": 1280, "height": 800}, service_workers="block")
         self.addCleanup(context.close)
-        stub = CaseBrowserStub(role)
+        stub = stub_factory(role)
         context.route("**/*", stub.respond)
         page = context.new_page()
         page.goto(target)
