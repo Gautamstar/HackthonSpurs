@@ -9,9 +9,14 @@ review decisions and reliance events stay unchanged.
 
 This page describes V1, not authorization to enable V2. The later
 [guarded proof case API](product-proof.md#guarded-version-pinned-proof-cases)
-adds distinct case actions and a separately gated switch. After authorized V2
-writes, V1 remains a rollback reader of compatible proofs and renewal
-lineage; it does not provide the V2 case endpoint.
+adds distinct case actions and a separately gated switch. Historical V1 can
+read an unconflicted renewal lineage; it does not provide the V2 case endpoint.
+**Do not promote or switch using historical V1 as the rollback target.**
+A later correction to another physically distinct origin on the same scope can
+leave old reliance apparently current. The archival rehearsal below did not
+cover that state. A replacement read-compatible floor must show zero
+documented credit on the already contradictory populated clone, preserve
+every decision, and agree with the corrected writer before a shared switch.
 
 ## Read and authority boundary
 

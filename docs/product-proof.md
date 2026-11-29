@@ -155,7 +155,7 @@ and renewal storage. V2 POST additionally needs `ProductProof:ScopedWritesEnable
 separately authorized database switch record with the expected old constraint fences removed.
 Neither boot nor the migration runs [the operator switch](../deploy/scoped-proof-switch.sql).
 Before any shared switch, drain older V0 proof readers, rehearse backup/restore of database and
-private originals, and bind an independently validated exact V1 rollback artifact. Keep newer
+private originals, and bind an exact replacement rollback artifact independently tested on contradictory origins (historical V1 is insufficient). Keep newer
 tables, links, pins and decisions when rolling back binaries; V1 does not serve the V2 case route.
 Local synthetic evidence does not authorize a shared switch or staging release.
 

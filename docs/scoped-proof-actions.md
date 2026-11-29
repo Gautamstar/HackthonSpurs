@@ -64,7 +64,9 @@ fences. Do not invoke it via normal application boot/deployment, on a shared
 database without separate approval, or before proving the exact rollback
 floor and draining pre-floor consumers. Reverting code does not undo
 expansion or re-add old uniqueness. Pause scoped writes and restore the
-tested V1 compatibility binary. V0 cannot be used once scoped records exist.
+independently qualified compatibility binary. Historical V1 is **not approved**
+for rollback with competing corrected origin claims: see the [open floor
+gate](scoped-product-floor.md). V0 cannot be used once scoped records exist.
 Preserve the same database/objects; restoring backups over later decisions
 is not a rollback instruction.
 

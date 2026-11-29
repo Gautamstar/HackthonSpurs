@@ -1,5 +1,6 @@
 -- Explicit S4 switch. NOT part of normal boot, migrations or deployment automation.
--- Only a separately authorized operator may run this file after rehearsing the exact V1 floor and draining V0.
+-- Only a separately authorized operator may run this after draining V0 and qualifying the exact rollback floor.
+-- Historical V1 is not qualified for competing corrected origins. See docs/scoped-product-floor.md.
 \set ON_ERROR_STOP on
 BEGIN;
 SET LOCAL lock_timeout = '5s';
