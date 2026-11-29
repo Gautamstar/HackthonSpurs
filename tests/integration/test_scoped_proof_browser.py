@@ -122,7 +122,7 @@ class ScopedProofBrowser(WorkspaceBrowser):
                                                action=action, reason="Invented changed source position"))
             self.coverage(0)
         page.reload()
-        self.commit_action(page, "renew", "Authorize the new source versions", len(DECLARATION))
+        self.commit_action(page, "renew", "Renew authorization for this source", len(DECLARATION))
         self.coverage(68.98)
         self.commit_action(page, "rely", "Record reliance decision", rely_on_source=True)
         self.coverage(68.98)
