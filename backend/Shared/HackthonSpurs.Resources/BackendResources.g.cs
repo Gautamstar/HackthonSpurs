@@ -1042,6 +1042,31 @@ public static class ObservationHeaders
     public const string BasisDatePrefix = "Cost basis date:";
 }
 
+public static class PrintedInvoiceTable
+{
+    public const int MaxLines = 160;
+    public const string BilingualTitle = "Factura / Invoice ";
+    public const string FrenchTitle = "FACTURE N° ";
+    public const string NumberLabel = "Factura / Invoice No.";
+    public const string FrenchNumberLabel = "Numéro de facture";
+    public const string BilingualSection = "Conceptos / Line Items";
+    public const string FrenchSection = "Détail des articles facturés";
+    public const string BilingualColumns = "Partida / Item|Código / Part No.|Descripción / Description|Fracción / HS|Cantidad / Qty|Precio Unit. / Unit Price (USD)|Importe / Amount (USD)";
+    public const string FrenchColumns = "Code article|Description|Lot|Quantité|Unité|Prix unitaire|Montant";
+    public const string FrenchSummary = "Sommaire des taxes et du total";
+    public const string BilingualSubtotal = "Subtotal (USD)";
+    public const string FrenchCurrency = "Devise";
+    public const string Cad = "CAD";
+    public const string Usd = "USD";
+    public const string Freight = "TRANSPORT";
+    public const string FreightDescription = "Frais de transport";
+    public const string FlatRate = "forfait";
+    public const string FrenchMoney = "^(?:0|[1-9][0-9]{0,8}|[1-9][0-9]{0,2}(?:[ \\u00a0\\u202f][0-9]{3}){1,2}),[0-9]{2} *\\$$";
+    public const string UsdMoney = "^(?:0|[1-9][0-9]{0,8}|[1-9][0-9]{0,2}(?:,[0-9]{3}){1,2})\\.[0-9]{2}$";
+    public const string RowId = "^[A-Za-z0-9][A-Za-z0-9.-]*(?: [A-Za-z0-9.-]+)*$";
+    public const string Unit = "kg";
+}
+
 public static class InvoiceObservation
 {
     public const string DocumentType = "supplier_invoice";

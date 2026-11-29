@@ -46,7 +46,12 @@ internal static class PublishedInvoiceObservations
         if (string.IsNullOrWhiteSpace(text)) return;
         var pairs = publication.GetProperty(WireFields.ReaderVersion).GetString() == Wire.LocalPdfVersion ?
             InvoiceGeometryPairs.Read(source, text, ct) : [];
-        if (ReadFields(text, pairs, ct) is not { } match) return;
+        if (ReadFields(text, pairs, ct) is not { } match)
+        {
+            if (publication.GetProperty(WireFields.ReaderVersion).GetString()?.StartsWith(Wire.SpurTablePrefix, StringComparison.Ordinal) == true)
+                LocalizedInvoiceTable.Append(text, rows, ct);
+            return;
+        }
         var part = match.Single(field => field.Field == CandidateFields.PartId);
         var line = part.Evidence[0].Locator;
         var local = new List<string>();

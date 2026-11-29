@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import type { DirectoryEntry } from "../api/evidenceDirectory";
 import type { ObservedField, RowSelection } from "../api/observations";
-import type { PassportField } from "../data/dpp/lineQuantity";
+import { passportFieldValue, type PassportField } from "../data/dpp/lineQuantity";
 import { receiptBuyerDigest, receiptBuyerHref, receiptFieldMask } from "../data/dpp/receiptBuyer";
 import { receiptLocation } from "../data/ficheSource";
 import { t } from "../i18n/messages";
@@ -67,7 +67,7 @@ function SwitchField({ field, i, checked, change, selection }: {
   return <li className="share">
     <div className="share__text">
       <label htmlFor={id} className="share__label">{label}</label>
-      <div className="share__value">{field.reconciledQuantity ?? field.literal}</div>
+      <div className="share__value">{passportFieldValue(field)}</div>
       {field.reconciledQuantity && <small className="muted">{t("receiptPassport.quantityCheck", field.literal!)}</small>}
       <div className="share__meta">
         {field.evidence.filter(e => receiptLocation(e.locator)).map((e, key) =>

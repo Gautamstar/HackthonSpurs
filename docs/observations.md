@@ -91,6 +91,8 @@ For a stored one-page, single-fragment invoice, an explicit invoice title and nu
 
 For native PDF invoices with supplier and buyer columns, stored word boxes must reproduce the transcript in order and separate both parties and the item values. Unknown or misaligned body lines are not joined by proximity. The same arithmetic, currency and citation checks apply.
 
+Two single-page SPUR invoice layouts also support a guarded single merchandise line: the Spanish/English seven-column item table and the French article table. The number must agree with the labelled invoice header, currency and units must be printed, and the quantity times unit price must equal the line amount exactly. An explicitly labelled French freight charge is not merchandise. Wrapped identifiers keep their original OCR spacing. Summary, freight and tax amounts are never substituted for the line amount.
+
 New projections use the usual database-only observation worker. For a previously terminal **unclassified** receipt or the exact same already recovered **partial** invoice, an operator can run the updated Worker image once with the command below, using its existing PostgreSQL runtime credentials on the private database network. The command is not an HTTP API: supply **no** storage mount, model credentials, document bytes or OCR endpoint. Do not rerun admission or the technical reading.
 
 ```text

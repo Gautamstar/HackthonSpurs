@@ -13,6 +13,7 @@ ObservationChecks.Run();
 PublishedTextObservationChecks.Run();
 StoredInvoiceObservationChecks.Run();
 NativeInvoiceChecks.Run();
+LocalizedInvoiceChecks.Run();
 ObservedUnavailableLabelChecks.Run();
 CsvObservationBandsChecks.Run();
 NativeTabularSchemaChecks.Run();

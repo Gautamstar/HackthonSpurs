@@ -3,6 +3,15 @@ import type { ObservedField, ObservedLocation } from "../../api/observations";
 import type { PublishedReading } from "../../api/client";
 
 export type PassportField = ObservedField & { reconciledQuantity?: string };
+/** Show a unit only when it belongs to this published field and is not already present in its printed value. */
+export function passportFieldValue(field: PassportField) {
+  if (field.reconciledQuantity) return field.reconciledQuantity;
+  const value = field.literal?.trim() ?? "";
+  if (field.field === "quantity" && field.unit && /^\d+(?:[.,]\d+)?$/.test(value)) return value + " " + field.unit;
+  if ((field.field === "unitCost" || field.field === "extendedCost") && field.unit && /^[A-Z]{3}$/.test(field.unit) &&
+      !value.split(/\s+/).includes(field.unit)) return value + " " + field.unit;
+  return value;
+}
 const GROUPED = /^[1-9]\d{0,2}(?:,\d{3}){1,3}$/;
 const MONEY = /^(?:0|[1-9]\d{0,9}|[1-9]\d{0,2}(?:,\d{3}){1,3})\.\d{2}$/;
 
