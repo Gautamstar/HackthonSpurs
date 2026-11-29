@@ -21,7 +21,6 @@ function SheetFact({ field }: { field: ObservedField }) {
   return <div className="pp__field">
     <dt>{term(field.field)}</dt><dd>
       <span className={field.field === "lotId" ? "pp__value mono" : "pp__value"}>{field.literal}</span>
-      <span className="stamp pp__status pp__status--pending">{t("receiptPassport.readStatus")}</span>
       <span className="pp__source">{t("passportView.source")} {field.evidence.filter(e => receiptLocation(e.locator))
         .map(e => sourceLabel(e.locator)).join(" · ")}</span>
     </dd>

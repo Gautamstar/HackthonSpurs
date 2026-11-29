@@ -42,8 +42,7 @@ function ReceiptBuyerLink({ href, count, unavailable }: { href?: string; count: 
       setFailed(url);
     }
   }
-  return <section id="receipt-buyer-link" tabIndex={-1} className="panel qr-card" data-private-passport-qr aria-labelledby="receipt-qr-title">
-    {url && <div className="qr-card__code"><QRCodeSVG value={url} size={176} marginSize={4} title={t("demoUx.privateQr")} /></div>}
+  return <section className="panel qr-card receipt-ps__qr" data-private-passport-qr aria-labelledby="receipt-qr-title">
     <div className="qr-card__text">
       <h2 id="receipt-qr-title">{t("receiptPassport.privateLink")}</h2>
       <p className="muted small">{t("receiptPassport.qrHint")}</p>
@@ -54,6 +53,7 @@ function ReceiptBuyerLink({ href, count, unavailable }: { href?: string; count: 
       {failed === url && <p role="status">{t("receiptPassport.copyFailed")}</p>}
       <span aria-live="polite" className="visually-hidden">{copied && copied === url ? t("pp.copied") : ""}</span>
     </div>
+    {url && <div className="qr-card__code"><QRCodeSVG value={url} size={195} marginSize={4} title={t("demoUx.privateQr")} /></div>}
   </section>;
 }
 
@@ -68,7 +68,6 @@ function SwitchField({ field, i, checked, change, selection }: {
       <label htmlFor={id} className="share__label">{label}</label>
       <div className="share__value">{field.literal}</div>
       <div className="share__meta">
-        <span className="stamp pp__status pp__status--pending">{t("receiptPassport.readStatus")}</span>
         {field.evidence.filter(e => receiptLocation(e.locator)).map((e, key) =>
           <SourceLink key={key} selection={selection} locator={e.locator} />)}
       </div>
@@ -98,25 +97,27 @@ export function ReceiptPassportEditor({ entry, fingerprint, cursor }: {
     });
   }
 
-  return <div className="ps__grid">
-    <div className="ps__controls">
-      <section className="panel panel--flush ps__section receipt-ps__classification">
-        <div className="ps__section-head">
-          <h2>{t("pp.hsHeading")}</h2>
-          <span className="stamp pp__status pp__status--missing">{t("passports.notAvailable")}</span>
-        </div>
-        <p className="muted small">{t("receiptPassport.hsUnavailable")}</p>
-      </section>
-      <section className="panel panel--flush ps__section" aria-labelledby="receipt-share-title">
-        <div className="ps__section-head">
-          <h2 id="receipt-share-title">{t("pp.fieldsToShare")}</h2>
-          <span className="muted small">{t("receiptPassport.selectedCount", selected.size, fields.length)}</span>
-        </div>
-        <ul className="share-list">
-          {grouped.filter(({ field }) => !DOCUMENT_FIELDS.has(field.field)).map(({ field, i }) =>
-            <SwitchField key={i} field={field} i={i} selection={selection} checked={selected.has(i)} change={() => toggle(i)} />)}
-        </ul>
-        {grouped.some(({ field }) => DOCUMENT_FIELDS.has(field.field)) &&
+  return <>
+    <ReceiptBuyerLink href={href} count={selected.size} unavailable={!fingerprint || fields.length > 256 || !globalThis.crypto?.subtle} />
+    <div className="ps__grid">
+      <div className="ps__controls">
+        <section className="panel panel--flush ps__section receipt-ps__classification">
+          <div className="ps__section-head">
+            <h2>{t("pp.hsHeading")}</h2>
+            <span className="stamp pp__status pp__status--missing">{t("passports.notAvailable")}</span>
+          </div>
+          <p className="muted small">{t("receiptPassport.hsUnavailable")}</p>
+        </section>
+        <section className="panel panel--flush ps__section" aria-labelledby="receipt-share-title">
+          <div className="ps__section-head">
+            <h2 id="receipt-share-title">{t("pp.fieldsToShare")}</h2>
+            <span className="muted small">{t("receiptPassport.selectedCount", selected.size, fields.length)}</span>
+          </div>
+          <ul className="share-list">
+            {grouped.filter(({ field }) => !DOCUMENT_FIELDS.has(field.field)).map(({ field, i }) =>
+              <SwitchField key={i} field={field} i={i} selection={selection} checked={selected.has(i)} change={() => toggle(i)} />)}
+          </ul>
+          {grouped.some(({ field }) => DOCUMENT_FIELDS.has(field.field)) &&
           <details className="receipt-ps__document-fields">
             <summary>{t("receiptPassport.documentFields")}</summary>
             <ul className="share-list">
@@ -124,12 +125,12 @@ export function ReceiptPassportEditor({ entry, fingerprint, cursor }: {
                 <SwitchField key={i} field={field} i={i} selection={selection} checked={selected.has(i)} change={() => toggle(i)} />)}
             </ul>
           </details>}
+        </section>
+      </div>
+      <section className="panel panel--flush ps__preview" aria-labelledby="receipt-preview-label">
+        <h2 className="ps__preview-label" id="receipt-preview-label">{t("pp.buyerPreview")}</h2>
+        <div className="ps__preview-body"><ReceiptPassportSheet fields={fields.filter((_, i) => selected.has(i))} /></div>
       </section>
-      <ReceiptBuyerLink href={href} count={selected.size} unavailable={!fingerprint || fields.length > 256 || !globalThis.crypto?.subtle} />
     </div>
-    <section className="panel panel--flush ps__preview" aria-labelledby="receipt-preview-label">
-      <h2 className="ps__preview-label" id="receipt-preview-label">{t("pp.buyerPreview")}</h2>
-      <div className="ps__preview-body"><ReceiptPassportSheet fields={fields.filter((_, i) => selected.has(i))} /></div>
-    </section>
-  </div>;
+  </>;
 }

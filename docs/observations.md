@@ -106,7 +106,7 @@ For a recognized single-item invoice, the fiche shows the one published material
 
 The private passport index lists uploads, not merged product codes. Reading status and passport status are separate columns. A private draft requires a cited material at the same projection. When the bounded material lookup is incomplete or unavailable, the index does not infer that a passport is absent. Opening a draft loads the actual receipt-scoped materials.
 
-The authenticated receipt view uses the sample passport layout, not sample values. Operators can include or exclude located fields in a private buyer preview. Its QR and copy/open actions reference that selection on the same upload; neither displaying a draft nor changing its preview publishes data, verifies origin, or confirms a tariff code. Workbook preparation links still open the pinned workbook product.
+The authenticated receipt view uses the sample passport layout, not sample values. Operators can include or exclude located fields in a private buyer preview. The private QR and its copy/open actions appear above the field list and reference that selection on the same upload. Source citations stay beside the values without repeating a verification badge on every field; neither displaying a draft nor changing its preview publishes data, verifies origin, or confirms a tariff code. Workbook preparation links still open the pinned workbook product.
 
 ### Source-only headers and tabular registers
 

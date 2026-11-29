@@ -1459,7 +1459,6 @@
   "receiptPassport.view": "Ver pasaporte",
   "receiptPassport.index": "Pasaportes por documento cargado",
   "receiptPassport.declaredSupplier": "Proveedor en el documento: {0}",
-  "receiptPassport.readStatus": "Leído del documento · sin verificar",
   "receiptPassport.lots": "Lotes de este documento",
   "receiptPassport.previewNote": "Vista previa privada. Los valores se leyeron de esta carga y no acreditan certificación ni cumplimiento.",
   "receiptPassport.privateLink": "Enlace privado de la vista previa",

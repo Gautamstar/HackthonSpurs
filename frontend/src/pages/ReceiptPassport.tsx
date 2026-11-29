@@ -87,10 +87,8 @@ export function ReceiptPassport({ id, buyer, invalidBuyer = false }: {
     </nav>
     <header className="ps__head">
       <h2>{entry ? materialName(entry) : t("receiptPassport.title")}</h2>
-      <p className="ps__summary"><span className="stamp pp__status pp__status--pending">{t("receiptPassport.readStatus")}</span>
+      <p className="ps__summary">
         <span className="muted small">{t("fiche.source")}: {directoryFormat(doc.mediaType)} · {id.slice(0, 8)}</span>
-        {entry && <button className="btn btn--sm" type="button" onClick={() =>
-          window.document.getElementById("receipt-buyer-link")?.focus()}>{t("receiptPassport.privateLink")}</button>}
       </p>
     </header>
     <p className="notice">{t("demoPassport.scope")}</p>

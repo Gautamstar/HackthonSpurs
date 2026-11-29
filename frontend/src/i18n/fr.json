@@ -1459,7 +1459,6 @@
   "receiptPassport.view": "Voir le passeport",
   "receiptPassport.index": "Passeports par document déposé",
   "receiptPassport.declaredSupplier": "Fournisseur indiqué : {0}",
-  "receiptPassport.readStatus": "Lu dans le document · non vérifié",
   "receiptPassport.lots": "Lots de ce document",
   "receiptPassport.previewNote": "Aperçu privé. Les valeurs proviennent de ce dépôt et ne prouvent ni certification ni conformité.",
   "receiptPassport.privateLink": "Lien privé de l’aperçu",

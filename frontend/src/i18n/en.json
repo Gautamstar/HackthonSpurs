@@ -1459,7 +1459,6 @@
   "receiptPassport.view": "View passport",
   "receiptPassport.index": "Passports by uploaded document",
   "receiptPassport.declaredSupplier": "Supplier on document: {0}",
-  "receiptPassport.readStatus": "Read from document · not verified",
   "receiptPassport.lots": "Lots on this document",
   "receiptPassport.previewNote": "Private preview. Values were read from this upload and do not establish certification or compliance.",
   "receiptPassport.privateLink": "Private preview link",
