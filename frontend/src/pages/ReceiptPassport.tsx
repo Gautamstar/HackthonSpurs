@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { api } from "../api/client";
+import { pendingLineQuantity, reconcileLineQuantity, type PassportField } from "../data/dpp/lineQuantity";
 import { getDirectoryPage, type DirectoryEntry } from "../api/evidenceDirectory";
 import { observationsUrl, type ObservationPage } from "../api/observations";
 import { validCaseRow } from "../api/proofCases";
@@ -16,20 +18,45 @@ import "./Passports.css";
 import "./ReceiptPassport.css";
 
 /** Render a buyer selection only when its digest still matches this authenticated material and field subset. */
-function SelectedBuyer({ entry, fingerprint, pin }: { entry: DirectoryEntry; fingerprint: string; pin: ReceiptBuyerSelection }) {
-  const [fields] = useState(() => passportFields(entry));
-  const [state, setState] = useState<"waiting" | "valid" | "invalid">("waiting");
+function SelectedBuyer({ entry, fingerprint, pin, fields, original }: {
+  entry: DirectoryEntry; fingerprint: string; pin: ReceiptBuyerSelection; fields: PassportField[]; original: PassportField[];
+}) {
+  const [state, setState] = useState<"waiting" | "invalid" | PassportField[]>("waiting");
   useEffect(() => {
     let active = true;
-    void receiptBuyerDigest(entry, fields, fingerprint, pin.mask).then(digest => {
-      if (active) setState(digest === pin.digest ? "valid" : "invalid");
-    }).catch(() => { if (active) setState("invalid"); });
+    /** Preserve old selections without exposing a quantity that was not part of their field digest. */
+    async function verify() {
+      for (const options of fields === original ? [fields] : [original, fields]) {
+        const selected = receiptMaskIndices(pin.mask, options.length);
+        if (selected && await receiptBuyerDigest(entry, options, fingerprint, pin.mask) === pin.digest) {
+          if (active) setState(options.filter((_, i) => selected.has(i)));
+          return;
+        }
+      }
+      if (active) setState("invalid");
+    }
+    void verify().catch(() => { if (active) setState("invalid"); });
     return () => { active = false; };
-  }, [entry, fields, fingerprint, pin]);
-  const selected = receiptMaskIndices(pin.mask, fields.length);
-  if (!selected || state === "invalid") return <p role="alert">{t("receiptPassport.invalidLink")}</p>;
+  }, [entry, fields, original, fingerprint, pin]);
+  if (state === "invalid") return <p role="alert">{t("receiptPassport.invalidLink")}</p>;
   if (state === "waiting") return <p role="status">{t("fiche.loading")}</p>;
-  return <ReceiptPassportSheet fields={fields.filter((_, i) => selected.has(i))} />;
+  return <ReceiptPassportSheet fields={state} />;
+}
+
+/** Load supporting arithmetic only for a selected private material that actually needs disambiguation. */
+function PassportMaterial({ entry, fingerprint, pin, cursor }: {
+  entry: DirectoryEntry; fingerprint: string | null; pin?: ReceiptBuyerSelection; cursor?: string;
+}) {
+  const original = useMemo(() => passportFields(entry), [entry]);
+  const needed = !!fingerprint && pendingLineQuantity(entry);
+  const read = useCallback(async (signal: AbortSignal) => needed && fingerprint ?
+    reconcileLineQuantity(entry, fingerprint, await api.result(entry.documentId, signal)) : undefined, [needed, entry, fingerprint]);
+  const { state } = usePrivateQuery(read);
+  const proof = state.kind === "ready" ? state.data : undefined;
+  const fields = useMemo(() => proof ? [...original, proof] : original, [original, proof]);
+  if (needed && state.kind === "loading") return <p role="status">{t("fiche.loading")}</p>;
+  return pin && fingerprint ? <SelectedBuyer entry={entry} fields={fields} original={original} fingerprint={fingerprint} pin={pin} /> :
+    <ReceiptPassportEditor entry={entry} fields={fields} fingerprint={fingerprint} cursor={cursor} />;
 }
 
 /** Name a material using only its currently retrieved, cited product identity. */
@@ -67,7 +94,7 @@ export function ReceiptPassport({ id, buyer, invalidBuyer = false }: {
     <a href={receiptHref}>{t("receiptPassport.backEditor")}</a>
     <h2>{t("receiptPassport.privateBuyerTitle")}</h2>
     {entry && doc.sourceFingerprint && buyer.version === doc.projectionVersion ?
-      <SelectedBuyer key={entryKey} entry={entry} fingerprint={doc.sourceFingerprint} pin={buyer} /> :
+      <PassportMaterial key={entryKey} entry={entry} fingerprint={doc.sourceFingerprint} pin={buyer} /> :
       <p role="alert">{t("receiptPassport.invalidLink")}</p>}
   </section>;
 
@@ -92,7 +119,7 @@ export function ReceiptPassport({ id, buyer, invalidBuyer = false }: {
       </p>
     </header>
     <p className="notice">{t("demoPassport.scope")}</p>
-    {entry ? <ReceiptPassportEditor key={entryKey} entry={entry} fingerprint={doc.sourceFingerprint} cursor={cursor} /> :
+    {entry ? <PassportMaterial key={entryKey} entry={entry} fingerprint={doc.sourceFingerprint} cursor={cursor} /> :
       <p role="status">{t("receiptPassport.empty")} <a href={directoryHref("exceptions", { documentId: id })}>
         {t("demoPassport.attention")}</a></p>}
   </section>;

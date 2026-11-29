@@ -1,4 +1,5 @@
 import { LogoIcon } from "../components/icons";
+import type { PassportField } from "../data/dpp/lineQuantity";
 import type { ObservedField } from "../api/observations";
 import { passportValue } from "../data/dpp/receiptBuyer";
 import { receiptLocation, sourceLabel } from "../data/ficheSource";
@@ -17,10 +18,10 @@ function rank(field: ObservedField) {
 }
 
 /** Print a selected literal with just its source coordinates, never an unselected excerpt or consent status. */
-function SheetFact({ field }: { field: ObservedField }) {
+function SheetFact({ field }: { field: PassportField }) {
   return <div className="pp__field">
     <dt>{term(field.field)}</dt><dd>
-      <span className={field.field === "lotId" ? "pp__value mono" : "pp__value"}>{field.literal}</span>
+      <span className={field.field === "lotId" ? "pp__value mono" : "pp__value"}>{field.reconciledQuantity ?? field.literal}</span>
       <span className="pp__source">{t("passportView.source")} {field.evidence.filter(e => receiptLocation(e.locator))
         .map(e => sourceLabel(e.locator)).join(" · ")}</span>
     </dd>

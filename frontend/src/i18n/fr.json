@@ -1475,6 +1475,7 @@
   "receiptPassport.privateBuyerTitle": "Vue privée de l’acheteur",
   "receiptPassport.material": "Matière",
   "receiptPassport.linkUnavailable": "Impossible de créer un lien privé pour cette matière.",
+  "receiptPassport.quantityCheck": "Lecture initiale : {0}. La quantité concorde avec le prix unitaire et le montant de la ligne.",
   "receiptPassport.title": "Passeport produit de ce document",
   "receiptPassport.open": "Voir le passeport du document",
   "receiptPassport.empty": "Aucune matière sourcée sur cette page.",

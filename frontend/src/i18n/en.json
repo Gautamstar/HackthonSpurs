@@ -1475,6 +1475,7 @@
   "receiptPassport.privateBuyerTitle": "Private buyer view",
   "receiptPassport.material": "Material",
   "receiptPassport.linkUnavailable": "A private preview link is not available for this material.",
+  "receiptPassport.quantityCheck": "Originally read: {0}. Quantity reconciles with the unit price and line amount.",
   "receiptPassport.title": "Product passport for this upload",
   "receiptPassport.open": "View document passport",
   "receiptPassport.empty": "No cited materials on this page.",

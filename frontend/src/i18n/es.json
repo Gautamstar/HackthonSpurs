@@ -1475,6 +1475,7 @@
   "receiptPassport.privateBuyerTitle": "Vista privada del comprador",
   "receiptPassport.material": "Material",
   "receiptPassport.linkUnavailable": "No se puede crear un enlace privado para este material.",
+  "receiptPassport.quantityCheck": "Lectura original: {0}. La cantidad coincide con el precio y el importe de la línea.",
   "receiptPassport.title": "Pasaporte del producto de este documento",
   "receiptPassport.open": "Ver pasaporte del documento",
   "receiptPassport.empty": "No hay materiales con fuente en esta página.",

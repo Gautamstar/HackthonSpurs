@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import type { DirectoryEntry } from "../api/evidenceDirectory";
 import type { ObservedField, RowSelection } from "../api/observations";
-import { passportFields, receiptBuyerDigest, receiptBuyerHref, receiptFieldMask } from "../data/dpp/receiptBuyer";
+import type { PassportField } from "../data/dpp/lineQuantity";
+import { receiptBuyerDigest, receiptBuyerHref, receiptFieldMask } from "../data/dpp/receiptBuyer";
 import { receiptLocation } from "../data/ficheSource";
 import { t } from "../i18n/messages";
 import { ReceiptPassportSheet } from "./ReceiptPassportSheet";
@@ -59,14 +60,15 @@ function ReceiptBuyerLink({ href, count, unavailable }: { href?: string; count: 
 
 /** Show a field read from the selected material and control only whether it appears in the private buyer view. */
 function SwitchField({ field, i, checked, change, selection }: {
-  field: ObservedField; i: number; checked: boolean; change: () => void; selection: RowSelection;
+  field: PassportField; i: number; checked: boolean; change: () => void; selection: RowSelection;
 }) {
   const id = "receipt-share-" + i;
   const label = term(field.field);
   return <li className="share">
     <div className="share__text">
       <label htmlFor={id} className="share__label">{label}</label>
-      <div className="share__value">{field.literal}</div>
+      <div className="share__value">{field.reconciledQuantity ?? field.literal}</div>
+      {field.reconciledQuantity && <small className="muted">{t("receiptPassport.quantityCheck", field.literal!)}</small>}
       <div className="share__meta">
         {field.evidence.filter(e => receiptLocation(e.locator)).map((e, key) =>
           <SourceLink key={key} selection={selection} locator={e.locator} />)}
@@ -79,10 +81,9 @@ function SwitchField({ field, i, checked, change, selection }: {
 const DOCUMENT_FIELDS = new Set(["documentType", "invoiceNumber", "documentDate"]);
 
 /** Prepare the selected receipt material in the sample's two-column layout without approving or publishing anything. */
-export function ReceiptPassportEditor({ entry, fingerprint, cursor }: {
-  entry: DirectoryEntry; fingerprint: string | null; cursor?: string;
+export function ReceiptPassportEditor({ entry, fingerprint, cursor, fields }: {
+  entry: DirectoryEntry; fingerprint: string | null; cursor?: string; fields: PassportField[];
 }) {
-  const [fields] = useState(() => passportFields(entry));
   const [selected, setSelected] = useState(() => new Set(fields.map((_, i) => i)));
   const selection = { documentId: entry.documentId, rowKey: entry.rowKey!, projectionVersion: entry.projectionVersion! };
   const href = useBuyerLink(entry, fields, selected, fingerprint, cursor);
