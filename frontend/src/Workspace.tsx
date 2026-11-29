@@ -81,6 +81,7 @@ export function Workspace({ route, user, accountChanged, onSignOut, signingOut, 
       ) : null}
       {id === "workspace" ? <WorkspaceOverview real={real} lastScope={lastScope} manufacturer={scanName} canScan={canManage} /> : id === "problems" ? (
         real ? <RealProblems address={route.documentId} receipts={links.ids} manufacturer={scanName} canScan={canManage}
+          onForget={links.forget}
           sample={<>{fixtureNotice}<Problems product={intake.product} certificates={intake.certificates}
             unread={intake.unread.length} canUpload={canManage} nested /></>} />
           : <Problems product={intake.product} certificates={intake.certificates} unread={intake.unread.length}
@@ -90,7 +91,7 @@ export function Workspace({ route, user, accountChanged, onSignOut, signingOut, 
           : <p role="alert">{msg("money.adminOnly")}</p>
       ) : id === "documents" ? (
         <Documents documentId={route.documentId} locator={route.documentLocator} canUpload={canManage}
-          rememberReceipt={links.remember} />
+          rememberReceipt={links.remember} saved={links.ids} forgetReceipt={links.forget} />
       ) : id === "search" ? (
         <DocumentsSearch key={route.documentId} documentId={route.documentId} />
       ) : id === "products" ? (

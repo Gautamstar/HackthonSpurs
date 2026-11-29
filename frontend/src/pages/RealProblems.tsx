@@ -13,9 +13,11 @@ const PAGES: [Page, string, MessageKey][] = [
 ];
 
 /** Open problems on a real workspace, one kind of result per page so they are never confused. */
-export function RealProblems({ address, receipts, manufacturer, canScan, sample }: {
+export function RealProblems({ address, receipts, manufacturer, canScan, sample, onForget }: {
   /** The part of the address after "problems": empty, "reviewed", "sample" or a receipt id. */
   address: string; receipts: string[]; manufacturer: string; canScan: boolean; sample: ReactNode;
+  /** Take a document out of this browser's list, so it stops feeding these checks. */
+  onForget?: (id: string) => void;
 }) {
   // Readers cannot run the checks, so they start with reviewed evidence.
   const page: Page = address === "sample" ? "sample" : address || !canScan ? "reviewed" : "found";
@@ -27,7 +29,7 @@ export function RealProblems({ address, receipts, manufacturer, canScan, sample 
           <a key={id} href={href} aria-current={id === page ? "page" : undefined}>{msg(label)}</a>
         ))}
       </nav>
-      {page === "found" ? <ReceiptFindings receipts={receipts} manufacturer={manufacturer} />
+      {page === "found" ? <ReceiptFindings receipts={receipts} manufacturer={manufacturer} onForget={onForget} />
         : page === "reviewed"
           ? <ReceiptEvidencePanel receipt={address === "reviewed" ? "" : address} screen="problems" />
           : sample}

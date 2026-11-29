@@ -18,7 +18,8 @@ export function useReceiptLinks(actorId: string, enabled: boolean) {
   const key = "origin-vault:receipt-links:" + actorId;
   const [ids, setIds] = useState(() => enabled ? readLinks(key) : []);
   useEffect(() => {
-    if (!enabled || !ids.length) return;
+    // An empty list is saved too, so removing the last receipt survives a reload.
+    if (!enabled) return;
     try { window.localStorage.setItem(key, JSON.stringify(ids)); } catch { /* in-memory navigation still works */ }
   }, [enabled, ids, key]);
   const remember = useCallback((receipt: string) => {
@@ -29,5 +30,10 @@ export function useReceiptLinks(actorId: string, enabled: boolean) {
       return [id, ...current.filter((entry) => entry !== id)].slice(0, limit);
     });
   }, []);
-  return { ids, remember };
+  /** Drop a receipt from this browser's list. The server keeps the document; it can be added back. */
+  const forget = useCallback((receipt: string) => {
+    const id = receipt.toLowerCase();
+    setIds((current) => current.filter((entry) => entry !== id));
+  }, []);
+  return { ids, remember, forget };
 }

@@ -657,3 +657,6 @@
 .queue__status--uncertain {
   color: var(--danger-fg, var(--warn-fg));
 }
+.inventory__saved {
+  justify-self: start;
+}
