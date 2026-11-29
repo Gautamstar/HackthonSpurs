@@ -11,20 +11,16 @@ namespace HackthonSpurs.Application.Queries;
 public sealed class ApplicabilityRecordedQueries(IApplicabilityReads reads, IProductLineReads lines, ICandidateReviewReads reviews,
     ProductLineQueries proof, NativeBomProjection bom)
 {
-    /// <summary>Read one bounded set of recorded relationships for the selected observed source inside the caller's read snapshot.</summary>
+    /// <summary>Qualify the bounded saved links for source and reference at one instant, without changing their history.</summary>
     internal async Task<(IReadOnlyList<ApplicabilityRecordedUse> Items, bool Truncated)> ReadAsync(ApplicabilityRow source,
-        ApplicabilityReference reference, DateTimeOffset at, CancellationToken ct)
+        ApplicabilityReference reference, IReadOnlyList<ApplicabilityLink> uses, DateTimeOffset at, CancellationToken ct)
     {
         bool fromInput = reference.TrackerScope is not null;
-        var uses = fromInput ? await FromInputAsync(source, reference.TrackerScope!, ct)
-            : reference.Kind is ObservationWire.Declaration or ObservationWire.SourceRow
-                ? await reads.ForSourceAsync(reference, ApplicabilityWire.MaxMatches + 1, ct) : [];
         List<ApplicabilityRecordedUse> items = [];
         foreach (var use in uses.Take(ApplicabilityWire.MaxMatches))
         {
             ct.ThrowIfCancellationRequested();
             var link = use.Link;
-            if (!fromInput && !await MatchSavedAsync(source, link.Source, link.Location, ct)) continue;
             var target = fromInput ? await CounterpartAsync(link.Source, link.Location, ct)
                 : await CounterpartAsync(use.Line.Source, use.Line.Location, ct);
             var targetRef = target is null ? null : ApplicabilityRules.Reference(target);
@@ -37,15 +33,13 @@ public sealed class ApplicabilityRecordedQueries(IApplicabilityReads reads, IPro
         return (items, uses.Count > ApplicabilityWire.MaxMatches);
     }
 
-    /// <summary>Find only the old baseline at the selected physical input; other siblings are unrelated.</summary>
-    private async Task<IReadOnlyList<ApplicabilityLink>> FromInputAsync(ApplicabilityRow source, ApplicabilityTrackerScope scope,
-        CancellationToken ct)
+    /// <summary>Find a proof baseline only at source's own physical input in scope, with the original saved citations.</summary>
+    internal async Task<Guid?> FindBaselineAsync(ApplicabilityRow source, ApplicabilityTrackerScope scope, CancellationToken ct)
     {
-        if (ApplicabilityRules.Identity(source).Line is not { } key) return [];
+        if (ApplicabilityRules.Identity(source).Line is not { } key) return null;
         var candidates = await lines.ForBomAsync(scope.ProductKey, scope.BomReceiptId, [key], ct);
-        var baseline = candidates.SingleOrDefault();
-        if (baseline?.Source is not { } anchor || !await MatchSavedAsync(source, anchor, baseline.Location, ct)) return [];
-        return await reads.ForLineAsync(baseline.Id, ApplicabilityWire.MaxMatches + 1, ct);
+        return candidates is [var baseline] && baseline.Source is { } anchor &&
+            await MatchSavedAsync(source, anchor, baseline.Location, ct) ? baseline.Id : null;
     }
 
     /// <summary>Resolve the other side only when the saved citations identify exactly one current observed row.</summary>

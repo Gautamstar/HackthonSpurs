@@ -9,18 +9,19 @@ public interface IApplicabilityReads
     /// <summary>Report whether a terminal version-current projection exists for receiptId.</summary>
     Task<bool> ReadyAsync(Guid receiptId, CancellationToken ct);
 
-    /// <summary>Find one bounded batch in the opposing kind using independently observable exact competing keys.</summary>
-    Task<IReadOnlyList<ApplicabilityRow>> CandidatesAsync(ApplicabilityIdentity keys, ApplicabilityReference source, string targetKind, int limit,
-        CancellationToken ct);
+    /// <summary>Read a bounded link window and an independently bounded distinct unrecorded suggestion window.</summary>
+    /// <param name="keys">Exact observed source identifiers for matching possible counterparts.</param>
+    /// <param name="source">Exact projected receipt and row identity.</param>
+    /// <param name="targetKind">Opposing candidate kind, or null when a candidate lookup is not supported.</param>
+    /// <param name="baselineId">Exact already-resolved proof line for input-side history, when present.</param>
+    /// <param name="reverse">Whether to read history from the evidence side, matching saved assertions on source.</param>
+    /// <param name="limit">Maximum rows to return independently from each side, including a truncation probe.</param>
+    /// <param name="ct">Cancellation for this read.</param>
+    Task<ApplicabilityWindow> WindowAsync(ApplicabilityIdentity keys, ApplicabilityReference source, string? targetKind,
+        Guid? baselineId, bool reverse, int limit, CancellationToken ct);
 
     /// <summary>Locate observation rows physically overlapping location in receiptId, without deciding identity.</summary>
     Task<IReadOnlyList<ApplicabilityRow>> PhysicalAsync(Guid receiptId, ProductSourceLocation location, int limit, CancellationToken ct);
-
-    /// <summary>Read stored links to baseline id within the given limit.</summary>
-    Task<IReadOnlyList<ApplicabilityLink>> ForLineAsync(Guid id, int limit, CancellationToken ct);
-
-    /// <summary>Read stored links at the physical place of source without assuming that overlapping workbook columns belong together.</summary>
-    Task<IReadOnlyList<ApplicabilityLink>> ForSourceAsync(ApplicabilityReference source, int limit, CancellationToken ct);
 
     /// <summary>Load exact saved original assertions for reference, independent of their current review heads.</summary>
     Task<IReadOnlyList<CandidateAssertion>> SavedAssertionsAsync(ProductSourceRef reference, CancellationToken ct);

@@ -37,7 +37,6 @@ public sealed class ApplicabilityQueries(IApplicabilityReads reads, IDocumentRea
         var reference = ApplicabilityRules.Reference(row);
         var at = clock.GetUtcNow();
         DateOnly today = DateOnly.FromDateTime(at.UtcDateTime);
-        var uses = await recorded.ReadAsync(row, reference, at, ct);
         var keys = ApplicabilityRules.Identity(row);
         var opposingKind = reference.Kind switch
         {
@@ -46,13 +45,15 @@ public sealed class ApplicabilityQueries(IApplicabilityReads reads, IDocumentRea
             _ => null
         };
         bool find = opposingKind is not null && ApplicabilityRules.CanLookUp(keys);
-        var targets = find
-            ? await reads.CandidatesAsync(keys, reference, opposingKind!, ApplicabilityWire.MaxMatches + 1, ct) : [];
-        var proposals = targets.Take(ApplicabilityWire.MaxMatches)
-            .Where(target => !uses.Items.Any(use => use.Target is { } known &&
-                known.DocumentId == target.Reference.DocumentId && known.RowKey == target.Reference.RowKey))
-            .Select(target => ApplicabilityRules.Suggest(row, target, today)).OfType<ApplicabilitySuggestion>().ToArray();
-        bool capped = targets.Count > ApplicabilityWire.MaxMatches;
+        var baseline = reference.TrackerScope is { } scope ? await recorded.FindBaselineAsync(row, scope, ct) : null;
+        bool reverse = reference.Kind is ObservationWire.Declaration or ObservationWire.SourceRow;
+        var window = await reads.WindowAsync(keys, reference, find ? opposingKind : null, baseline, reverse,
+            ApplicabilityWire.MaxMatches + 1, ct);
+        var uses = await recorded.ReadAsync(row, reference, window.Links, at, ct);
+        var evaluated = window.Candidates.Select(target => ApplicabilityRules.Suggest(row, target, today))
+            .OfType<ApplicabilitySuggestion>().ToArray();
+        bool capped = evaluated.Length > ApplicabilityWire.MaxMatches;
+        var proposals = evaluated.Take(ApplicabilityWire.MaxMatches).ToArray();
         bool truncated = uses.Truncated || capped;
         var lookup = opposingKind is null ? ApplicabilityWire.LookupUnsupported : !find ? ApplicabilityWire.LookupInsufficient
             : capped ? ApplicabilityWire.LookupLimited : ApplicabilityWire.LookupSearched;
