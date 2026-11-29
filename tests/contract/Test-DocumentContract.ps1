@@ -74,7 +74,8 @@ $observations = $spec.paths['/api/documents/{id}/observations'].get
 $directory = $spec.paths['/api/workspace/evidence/{collection}'].get
 $applicability = $spec.paths['/api/documents/{id}/applicability'].get
 $continuation = $spec.paths['/api/workspace/continuation']
-Require ($spec.paths.Count -eq 34 -and $continuation.get -and $continuation.post -and $applicability -and $directory -and $observations -and $tracker -and $trackerScopes -and $spec.paths['/api/product-lines/{id}/history'].get -and $spec.paths['/api/documents'].get -and $spec.paths['/api/product-lines'].post -and $spec.paths['/api/product-lines/{id}'].get -and $spec.paths['/api/product-lines/{id}/links'].post -and $spec.paths['/api/product-lines/{id}/reliance'].post -and $reviews -and $reviewDetail -and $reviewSave -and $chunks -and $reindex -and $upload -and $status -and $result -and $candidates -and $index -and $search -and $stats) 'Unexpected public routes.'
+$caseRoute = $spec.paths['/api/documents/{id}/proof-case']
+Require ($spec.paths.Count -eq 35 -and $caseRoute.get -and $caseRoute.post -and $continuation.get -and $continuation.post -and $applicability -and $directory -and $observations -and $tracker -and $trackerScopes -and $spec.paths['/api/product-lines/{id}/history'].get -and $spec.paths['/api/documents'].get -and $spec.paths['/api/product-lines'].post -and $spec.paths['/api/product-lines/{id}'].get -and $spec.paths['/api/product-lines/{id}/links'].post -and $spec.paths['/api/product-lines/{id}/reliance'].post -and $reviews -and $reviewDetail -and $reviewSave -and $chunks -and $reindex -and $upload -and $status -and $result -and $candidates -and $index -and $search -and $stats) 'Unexpected public routes.'
 Require ($upload.parameters[0].name -ceq 'Idempotency-Key' -and $upload.parameters[0].required) 'Missing upload key.'
 $ocr = $upload.parameters | Where-Object name -CEQ 'X-OCR-Provider'
 Require ($ocr -and !$ocr.required -and $ocr.schema.enum -ccontains 'spur') 'SPUR must be an explicit optional header.'
@@ -128,7 +129,7 @@ $partialTracker.evidenceCoveragePercent = $null
 $partialTracker.regionalEvidencePercent = 20
 Require (-not (Matches-Schema $spec.components.schemas.PrivateValueTracker $partialTracker)) 'Incomplete tracker must not claim demonstrated regional percentage.'
 Require (-not (Matches-Schema $spec.components.schemas.TrackerHsHint @{value='8479.90'})) 'A documentary HS hint requires the exact source citation.'
-foreach ($op in @($continuation.get, $continuation.post, $applicability, $directory, $observations, $upload, $status, $result, $candidates, $reviews, $reviewDetail, $reviewSave, $index, $search, $stats, $chunks, $reindex)) {
+foreach ($op in @($caseRoute.get, $caseRoute.post, $continuation.get, $continuation.post, $applicability, $directory, $observations, $upload, $status, $result, $candidates, $reviews, $reviewDetail, $reviewSave, $index, $search, $stats, $chunks, $reindex)) {
     foreach ($entry in $op.responses.GetEnumerator()) {
         $response = $entry.Value
         if ($response.'$ref') { $response = Resolve-LocalRef $response.'$ref' }
@@ -144,6 +145,39 @@ foreach ($op in @($continuation.get, $continuation.post, $applicability, $direct
         }
     }
 }
+
+$caseParams = @($caseRoute.parameters | Where-Object in -CEQ 'query')
+$mandatory = @($caseParams | Where-Object required | ForEach-Object name)
+$optional = @($caseParams | Where-Object { -not $_.required } | ForEach-Object name)
+Require (($mandatory -join ',') -ceq 'projectionVersion,rowKey' -and
+    ($optional -join ',') -ceq 'sourceDocumentId,sourceProjectionVersion,sourceRowKey') 'Exact proof-case query operands drifted.'
+foreach ($item in $caseParams) {
+    Require (Matches-Schema $item.schema $item.example) "Invalid exact selector example: $($item.name)"
+}
+Require (-not (Matches-Schema $spec.components.schemas.ProofCaseRowKey ' guessed-row ')) 'Proof case must reject padded row selectors.'
+$caseMedia = $caseRoute.post.requestBody.content['application/json']
+Require ($caseRoute.post.requestBody.required) 'Scoped proof actions must require an intent body.'
+foreach ($caseExample in $caseMedia.examples.GetEnumerator()) {
+    Require (Matches-Schema $caseMedia.schema $caseExample.Value.value) "Invalid proof action example: $($caseExample.Key)"
+}
+$wrong = $caseMedia.examples.link.value.Clone()
+$wrong.actorId = $caseMedia.examples.renew.value.linkId
+Require (-not (Matches-Schema $caseMedia.schema $wrong)) 'Proof action allowed a caller-supplied actor.'
+$wrong = $caseMedia.examples.renew.value.Clone()
+$wrong.linkId = $null
+Require (-not (Matches-Schema $caseMedia.schema $wrong)) 'Renewal must name its exact prior authorization.'
+$wrong = $caseMedia.examples.relyOnSource.value.Clone()
+$wrong.Remove('assertionId')
+Require (-not (Matches-Schema $caseMedia.schema $wrong)) 'Reliance cannot omit the selected link assertion.'
+$wrong = $caseMedia.examples.unresolved.value.Clone()
+$wrong.linkId = $caseMedia.examples.renew.value.linkId
+Require (-not (Matches-Schema $caseMedia.schema $wrong)) 'An unresolved action cannot also select a link.'
+$wrong = $caseMedia.examples.establish.value.Clone()
+$wrong.assertions = @(@{assertionId=('a' * 64);version=0})
+Require (-not (Matches-Schema $caseMedia.schema $wrong)) 'An unreviewed assertion is not an approved pin.'
+$wrong = $caseRoute.get.responses['200'].content['application/json'].examples.disabledPending.value.Clone()
+$wrong.availableActions = @('establish')
+Require (-not (Matches-Schema $spec.components.schemas.ProofCaseView $wrong)) 'Disabled installations must not advertise case actions.'
 
 $continueInput = $continuation.post.requestBody.content['application/json']
 $continueOutput = $continuation.get.responses['200'].content['application/json']

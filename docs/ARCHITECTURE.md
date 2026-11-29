@@ -11,6 +11,12 @@ The [backend resource catalog and error dictionary](backend-resources.md) is sha
 **Private product tracking:** [Product proof](product-proof.md) describes the reference-line,
 reviewed-source link, conflict and versioned reliance workflow. The HTTP workspace uses private
 server state for product lines, not the sample BOM or browser fixture choices.
+The [guarded proof case API](api/README.md#guarded-exact-proof-cases) separates exact physical
+row inspection from an administrator's explicit establish, link, renew and reliance actions.
+V1 is a [read-compatible expansion](scoped-product-floor.md); V2 writes remain off until both
+installation gates are met. Neither the V2 code nor a local rollback rehearsal authorizes a
+shared database switch. Receipt review, case actions and private work continuation have
+separate authority and history; none delegates to a public route or an external provider.
 
 Five roles: **React/TypeScript UI, ASP.NET Core API, .NET Worker, private document reader/OCR and PostgreSQL**. The API accepts durable work. Workers claim eligible jobs for their configured lane from PostgreSQL. Fixture and OCR lanes use a private HTTP reader; the workbook lane reads selected ZIP/XML parts in process. All return evidence, not decisions. Original files belong on a private volume.
 

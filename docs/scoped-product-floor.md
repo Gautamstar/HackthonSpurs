@@ -7,6 +7,12 @@ not backfill, adopt, or rename any line. No scoped writer or switch is supplied
 by this release. The existing payload bytes, assertion IDs, recorded links,
 review decisions and reliance events stay unchanged.
 
+This page describes V1, not authorization to enable V2. The later
+[guarded proof case API](product-proof.md#guarded-version-pinned-proof-cases)
+adds distinct case actions and a separately gated switch. After authorized V2
+writes, V1 remains a rollback reader of compatible proofs and renewal
+lineage; it does not provide the V2 case endpoint.
+
 ## Read and authority boundary
 
 - The storage adapter hydrates scope metadata outside the legacy line payload.

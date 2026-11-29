@@ -123,6 +123,42 @@ The receipt view reads all pages of current review heads. Its native lines group
 
 See the [OpenAPI examples](openapi.json) for each action, response and machine-readable problem. See [review migration and rollback](../ARCHITECTURE.md#candidate-review-migration-and-rollback) before deploying.
 
+## Guarded exact proof cases
+
+Read `GET /api/documents/{id}/proof-case` with the current `projectionVersion` and exact
+`rowKey` from Observations. To inspect a second operand, pass `sourceDocumentId`,
+`sourceProjectionVersion` **and** `sourceRowKey`. Send all three or none. A missing, repeated
+or unknown selector fails; a stale generation never substitutes a different row. Both signed-in
+roles may inspect original located claims, review heads, the baseline, availability blockers,
+any current comparison and up to five recent attributed case actions. A missing review is
+version zero, not a reviewed value. A recorded link is not necessarily usable evidence.
+
+Only administrators may POST an explicit intent to the same URL with
+`X-Workspace-Request: 1`. This also requires the deployment flag and the recorded operator
+database switch. `writesEnabled` and `availableActions` are case signals, not role grants.
+Send the current `caseId`, `expectedDigest`, a fresh `operationId` and a plain-text reason.
+Use the server's exact assertion references; do not submit an actor, a locator copy, an excerpt,
+an arbitrary URL, or a source hash. The server validates the action and both exact operands
+against current review versions and documentary qualifications.
+
+| Intent | Additional inputs |
+|---|---|
+| `establish` | Approved identity assertion versions on the target row. For exact legacy adoption, also supply the presented `legacyLineId`; omit it for a new baseline. |
+| `link` | Full source selector and current assertion versions for identity, origin and necessary documentary qualification. Not a review or reliance decision. |
+| `renew` | Same full source selector, fresh pins and `linkId` set to GET's exact `renewableLinkId`. Appends one replacement; the previous chain remains historical. |
+| `rely` | `field`, the comparison's opaque `revision`, `expectedVersion` (zero before the first decision) and `decision`. Only `rely_on_source` takes both the eligible `linkId` and its `assertionId`. `keep_baseline` requires eligible reviewed baseline evidence. `unresolved` selects no source. |
+
+Use the receipt's Review API for review itself. A reapproved value at a new version cannot
+silently renew a link. Copy the comparison `revision`, not the printed BOM revision.
+The POST returns the action acknowledgement, not the current case; re-read GET. Retry an
+uncertain result with the same actor, URL operands and payload while writes remain enabled.
+Another intent with the same operation ID conflicts. After a stale case or comparison, reopen
+it and reconsider instead of incrementing the version blindly.
+
+See [guarded proof and rollback](../product-proof.md#guarded-version-pinned-proof-cases) and the
+[canonical OpenAPI wire](openapi.json). The populated synthetic V2 → exact V1 → V2 integration
+harness checks live response shapes inside its existing isolated test environment.
+
 ## Private value tracker
 
 An authenticated administrator or reader explicitly selects a native BOM receipt from the

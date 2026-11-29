@@ -66,10 +66,11 @@ A new Product reliance decision may choose only the comparison's current operand
 renew the tracker pins. Retrying the same operation does not replace them, and a new duplicate
 link to the same source remains a conflict. Existing historical decisions and links are retained.
 
-This tracker is not a statutory regional value content calculation or a trade eligibility decision. An unselected
-revision is never assumed current. Existing reference-line uniqueness means a second revision of the same product/line
-may require a separate workspace for proof setup; the tracker does not carry an older revision's evidence forward. See the
-[scoped read compatibility floor](scoped-product-floor.md) for the forward-only expansion and rollback boundary.
+This tracker is not a statutory regional value content calculation or a trade eligibility decision.
+An unselected revision is never assumed current. Legacy creation retains the unqualified
+product/line identity. Only an enabled, authorized [scoped case action](#guarded-version-pinned-proof-cases)
+can establish a distinct baseline for the same line in a different exact BOM receipt/revision.
+The tracker never carries an older revision's evidence forward.
 
 - Identify a physical row inside its own receipt: a native sheet, contiguous header block and row,
   or an unambiguous OCR table header and row within one physical page fragment. Page-wide proximity
@@ -125,6 +126,39 @@ may require a separate workspace for proof setup; the tracker does not carry an 
   secret storage keys or excerpts. Private product evidence and decisions do not use the fixture
   store, localStorage, public QR, passport, semantic search or an external provider.
 
+## Guarded version-pinned proof cases
+
+Use the [exact-case API](api/README.md#guarded-exact-proof-cases) to inspect a native BOM
+material and, optionally, a specific declaration observation. The effective identity includes
+the BOM receipt, publication generation, result fingerprint, physical row, product and revision.
+The case pairs each original candidate citation with its current review ID, version and effective
+value. Approval records what the source says; it does not associate a second receipt.
+
+An administrator first establishes that exact scoped baseline (or explicitly adopts the one
+matching its exact legacy row), then names current approved source pins to link one qualified
+independent row. Linking requires reviewed identity, one supported country, applicable document
+qualification and current pinned review versions. V2 records the necessary detached qualification
+pins separately from the physical row; it does not accept the legacy blanket or unique-part HS
+options. Selecting a currently eligible link and exact assertion for one comparison is another
+explicit, versioned reliance action. None of these steps edits the original or groups reviews.
+
+If an old link's review pins change, inspect the quote and compare the new review heads. Only
+an explicit renewal of the current stale leaf appends a successor with a `renewedFrom` reference.
+It does not rewrite a parent, relabel earlier decisions or choose a reliance action. A replay of
+the same authorized operation returns its original receipt, even after that successor has been
+superseded. The case response exposes recent action/reason/actor history plus the existing
+comparison audit data; it does not elevate provisional observations or resolve an unknown origin.
+
+The [V1 compatibility floor](scoped-product-floor.md) preserves scoped reads and refuses legacy
+writes to scoped targets. V2's `20261129113000_ScopedProofActionsExpand` additively supplies action
+and renewal storage. V2 POST additionally needs `ProductProof:ScopedWritesEnabled=true` and a
+separately authorized database switch record with the expected old constraint fences removed.
+Neither boot nor the migration runs [the operator switch](../deploy/scoped-proof-switch.sql).
+Before any shared switch, drain older V0 proof readers, rehearse backup/restore of database and
+private originals, and bind an independently validated exact V1 rollback artifact. Keep newer
+tables, links, pins and decisions when rolling back binaries; V1 does not serve the V2 case route.
+Local synthetic evidence does not authorize a shared switch or staging release.
+
 ## Validate and roll back safely
 
 The authenticated collection is `GET /api/documents`. Product lines live under
@@ -141,6 +175,11 @@ volumes, loopback gateway and native XLSX worker. Set `SPURS_BROWSER_CHANNEL` or
 `SPURS_TEST_SUBNET` if a system browser or an unused Docker subnet is required.
 Run the Application checks, OpenAPI contract, backend resource/size checks and frontend lint/build.
 This synthetic workflow does not establish accuracy on private scans.
+
+For the guarded V2 flow use `python -B tests/integration/test_explicit_scoped_proof.py -v` with
+Docker, PowerShell 7.6 and `SPURS_SCOPE_FLOOR_MANIFEST` pointing to the retained, hash-verified
+V1 test image archive manifest. It checks actual case responses against OpenAPI in the same
+synthetic stack, alongside populated-clone rollback and independent tracker/applicability reads.
 
 `python -B tests/integration/test_product_table_proof.py -v` exercises a two-page synthetic
 declaration via the real review, comparison and storage APIs. Only the reading result is injected
