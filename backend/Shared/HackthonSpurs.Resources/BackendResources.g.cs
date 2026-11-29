@@ -90,6 +90,9 @@ public static class Errors
     public static readonly BackendError InvalidObjectName = new("invalid_object_name", "Invalid object name.", 400, false);
     public static readonly BackendError LegacyStorageDisabled = new("storage_not_configured", "The administrative bucket is not configured.", 503, false);
     public static readonly BackendError ObjectNotFound = new("object_not_found", "Storage object not found.", 404, false);
+    public static readonly BackendError CsvNoValues = new("csv_no_values", "The CSV contains no nonempty field values.", null, false);
+    public static readonly BackendError CsvOverBudget = new("csv_over_budget", "The native CSV reading exceeds the supported file, cell or text limits.", null, false);
+    public static readonly BackendError CsvUnreadable = new("csv_unreadable", "This file does not contain readable UTF-8 CSV using commas and valid quoting.", null, false);
 
     public static readonly FrozenDictionary<string, BackendError> ByCode =
         new BackendError[]
@@ -115,6 +118,7 @@ public static class Errors
             ProductSourceUnconfirmed, ProductVersionConflict, ProductOperationConflict, ProductLinkConflict,
             ProductLinkLimit, ProductRelianceUnavailable, ProductBodyTooLarge, HsUnavailable,
             HsProviderFailed, InvalidObjectName, LegacyStorageDisabled, ObjectNotFound,
+            CsvNoValues, CsvOverBudget, CsvUnreadable,
         }.ToFrozenDictionary(error => error.Code, StringComparer.Ordinal);
 }
 
@@ -174,6 +178,7 @@ public static class SettingNames
     public const string LegacyEndpoint = "AWS_ENDPOINT_URL_S3";
     public const string LegacyRegion = "AWS_REGION";
     public const string LegacyBucket = "S3_BUCKET";
+    public const string ReserveFixtureCsv = "Workbook:ReserveFixtureCsv";
 }
 
 public static class ServiceDefaults
@@ -340,6 +345,9 @@ public static class Policy
     public const int MirrorRetrySeconds = 5;
     public const int MirrorMaxRetrySeconds = 300;
     public const int MirrorPollSeconds = 2;
+    public const int MaxCsvCellText = 32767;
+    public const int MaxCsvCells = 5000;
+    public const int MaxCsvText = 524288;
 }
 
 public static class ResourceText
@@ -512,6 +520,7 @@ public static class Wire
     public const string ParentPath = "..";
     public const string PostgresUrl = "postgresql://";
     public const string PostgresShortUrl = "postgres://";
+    public const string CsvVersion = "native-csv/1";
 }
 
 public static class Media
@@ -989,6 +998,9 @@ public static class ObservationWire
     public const string MissingPriceBasis = "cost_basis_unavailable";
     public const string CostBasisDate = "costBasisDate";
     public const int MaxJsonChars = 12582912;
+    public const string CsvInfo = "csv";
+    public const string BlankCells = "blankCells";
+    public const string RowCount = "rowCount";
 }
 
 public static class ObservationHeaders

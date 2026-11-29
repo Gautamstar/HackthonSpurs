@@ -33,7 +33,7 @@ public static class DocumentObservationParser
             }
             if (root.GetProperty(WireFields.Fragments).GetArrayLength() > Policy.MaxWorkbookCells) return Unavailable(ObservationWire.Limit);
             if (reader == Wire.WorkbookVersion) WorkbookObservations.Read(receiptId, root, rows, issues, cancellationToken);
-            else if (reader == Wire.LocalPdfVersion || reader == Wire.FixtureVersion ||
+            else if (reader == Wire.LocalPdfVersion || reader == Wire.FixtureVersion || reader == Wire.CsvVersion ||
                 reader.StartsWith(Wire.SpurPrefix, StringComparison.Ordinal) || reader.StartsWith(Wire.SpurTablePrefix, StringComparison.Ordinal))
                 PublishedTextObservations.Read(receiptId, root, rows, issues, cancellationToken);
             else return Unavailable(ObservationWire.Unsupported, reader);

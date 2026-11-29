@@ -29,13 +29,13 @@ internal static class PublishedTextObservationChecks
         ];
         var warning = new { code = Errors.NoReadableText.Code, locator = new { kind = Wire.Page, page = 4 } };
         var projected = Project(id, Wire.LocalPdfVersion, fragments, [warning]);
-        var declarations = projected.Rows.Where(row => row.Kind == ObservationWire.Declaration).ToArray();
-        Check.Require(projected.Outcome == ObservationWire.Partial && declarations.Length == 2,
-            "A partially identified optical source must not become an unqualified success or merge rows across pages.");
-        Check.Require(declarations[0].Locator is { Page: 1, Row: 3, Line: null, Fragment: 1 } &&
-            declarations[0].Fields.Single(field => field.Field == CandidateFields.DeclaredOrigin) is
+        var statements = projected.Rows.Where(row => row.Locator is { Page: 1, Row: 3 or 4 }).ToArray();
+        Check.Require(projected.Outcome == ObservationWire.Partial && statements.Length == 2 && statements.All(row => row.Kind == ObservationWire.SourceRow),
+            "A partially identified optical source never invents a certificate from an untyped origin statement.");
+        Check.Require(statements[0].Locator is { Page: 1, Row: 3, Line: null, Fragment: 1 } &&
+            statements[0].Fields.Single(field => field.Field == CandidateFields.DeclaredOrigin) is
                 { Literal: "Mexique", Normalized: "MX", Evidence: [{ Locator.Row: 3 }, { Locator.Row: 2 }] } &&
-            declarations[1].Fields.Single(field => field.Field == CandidateFields.DeclaredOrigin) is
+            statements[1].Fields.Single(field => field.Field == CandidateFields.DeclaredOrigin) is
                 { Literal: "Inconnu", Normalized: null }, "Visual field citations point to the original value and header bands.");
         Check.Require(projected.Rows.Single(row => row.Locator is { Page: 2, Row: 3 }).Fields is
             [{ Field: CandidateFields.DeclaredOrigin, Literal: "Chine", Normalized: "CN", Evidence: [{ Locator.Row: 3 }] }],
@@ -60,11 +60,13 @@ internal static class PublishedTextObservationChecks
             PART-2|L-B|Inconnu||Imaginary Foundry
             Private-looking unsupported prose
             Origin: China
+            Article|Lot|Origine|Document Type
+            PART-3|L-C|Chine|Supplier Declaration
             """;
         var projected = Project(id, Wire.SpurTablePrefix + "synthetic", [Page(1, text, [])], []);
         var first = projected.Rows.Single(row => row.Locator.Line == 2);
         var alternatives = first.Fields.Where(field => field.Field == CandidateFields.DeclaredOrigin).ToArray();
-        Check.Require(first.Kind == ObservationWire.Declaration && first.Locator.Row is null &&
+        Check.Require(first.Kind == ObservationWire.SourceRow && first.ScopeKey is null && first.Locator.Row is null &&
             alternatives.Select(field => (field.Literal, field.Normalized, field.Status))
                 .SequenceEqual([("Mexique", "MX", CandidateLexicon.Conflict), ("Canada", "CA", CandidateLexicon.Conflict)]) &&
             first.Fields.Any(field => field is { Field: CandidateFields.Supplier, Literal: "Fictive Company" }),
@@ -77,6 +79,9 @@ internal static class PublishedTextObservationChecks
             "Repeated header anchors to the new line; an explicitly blank different column cannot inherit a value.");
         Check.Require(projected.Rows.Single(row => row.Locator.Line == 5).Kind == ObservationWire.SourceRow,
             "Unsupported prose is a located fallback, not a manufactured value.");
+
+        Check.Require(projected.Rows.Where(row => row.Kind == ObservationWire.Declaration).Single().Locator.Line == 8,
+            "Only a physically co-located explicit and normalized declaration type can classify the row.");
     }
 
     /// <summary>Preserve row and column on native cell observations, including literal blanks and safe typed fields.</summary>

@@ -95,8 +95,9 @@ internal static class WorkerComposition
         if (config.GetValue<bool>(SettingNames.WorkbookWorker))
         {
             services.AddSingleton<IReadingJobs>(sp =>
-                new PostgresReadingJobs(sp.GetRequiredService<NpgsqlDataSource>(), ReadingLane.Workbook, string.Empty));
-            services.AddSingleton<IDocumentReader, NativeWorkbookReader>();
+                new PostgresReadingJobs(sp.GetRequiredService<NpgsqlDataSource>(), ReadingLane.Workbook, FixtureLane.Hash,
+                    config.GetValue<bool>(SettingNames.ReserveFixtureCsv)));
+            services.AddSingleton<IDocumentReader, NativeTabularReader>();
             RegisterObservationLane(services, config);
             return;
         }

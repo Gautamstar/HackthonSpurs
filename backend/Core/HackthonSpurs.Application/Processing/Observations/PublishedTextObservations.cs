@@ -47,6 +47,8 @@ internal static class PublishedTextObservations
                 PublishedTextObservationsTranscript.Read(locator, text, rows, issues, ct);
         }
 
+        if (root.GetProperty(WireFields.ReaderVersion).GetString() == Wire.CsvVersion)
+            PublishedTextObservationsCsv.IncludeBlanks(root, cells);
         PublishedTextObservationsCsv.Read(cells, rows, issues, ct);
         ReadUnreadPages(root, seenPages, rows, issues, ct);
     }
@@ -60,18 +62,19 @@ internal static class PublishedTextObservations
         var anchor = fields.FirstOrDefault(field => OcrTableCandidates.IsAnchor(field.Field) &&
             field.Status == CandidateLexicon.Candidate && field.Normalized is not null);
         var typed = fields.Any(field => field.Field != ObservationWire.SourceText);
-        var declaration = fields.Any(field => field.Field is CandidateFields.DeclaredOrigin or CandidateFields.ManufacturingOrigin
-            or CandidateFields.DocumentType);
+        bool declaration = fields.Any(field => field is { Field: CandidateFields.DocumentType, Status: CandidateLexicon.Candidate,
+            Normalized: ProductWire.OriginCertificate or ProductWire.SupplierDeclaration });
+        bool originStatement = fields.Any(field => field.Field is CandidateFields.DeclaredOrigin or CandidateFields.ManufacturingOrigin);
         bool record = anchor is not null && fields.Any(field => field.Field != anchor.Field &&
             field.Field != ObservationWire.SourceText && field.Status != ObservationWire.Missing);
         var kind = header ? ObservationWire.Header
-            : record ? declaration ? ObservationWire.Declaration : ObservationWire.Material
+            : record ? declaration ? ObservationWire.Declaration : originStatement ? ObservationWire.SourceRow : ObservationWire.Material
             : typed && !table ? ObservationWire.DocumentContext : ObservationWire.SourceRow;
         if (!header && fields.Any(field => field.Status == ObservationWire.Missing)) local.Add(ObservationWire.MissingFields);
         if (!header && fields.Any(field => field.Status is CandidateLexicon.Unresolved or CandidateLexicon.Conflict))
             local.Add(ObservationWire.Uncertain);
         if (!typed && !header) local.Add(ObservationWire.Unattributed);
-        if (table && kind == ObservationWire.SourceRow) local.Add(ObservationWire.PossibleCrop);
+        if (table && !record) local.Add(ObservationWire.PossibleCrop);
         if (typed && fields.Any(field => field.Field == ObservationWire.SourceText)) local.Add(ObservationWire.UnmappedFields);
         issues.UnionWith(local);
         var key = Key(locator);

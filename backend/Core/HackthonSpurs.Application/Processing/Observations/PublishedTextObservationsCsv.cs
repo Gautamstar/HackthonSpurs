@@ -1,10 +1,29 @@
 using HackthonSpurs.Resources;
+using System.Text.Json;
+using HackthonSpurs.Application.Queries;
 
 namespace HackthonSpurs.Application.Processing;
 
 /// <summary>Interpret native CSV cell fragments by their explicit source row and column, never from concatenated text.</summary>
 internal static class PublishedTextObservationsCsv
 {
+    /// <summary>Read explicit empty coordinates from a native CSV publication, never inventing a zero or a row.</summary>
+    internal static void IncludeBlanks(JsonElement root, List<ObservationEvidence> cells)
+    {
+        var info = root.GetProperty(ObservationWire.CsvInfo);
+        var rowCount = info.GetProperty(ObservationWire.RowCount).GetInt32();
+        var blank = info.GetProperty(ObservationWire.BlankCells);
+        if (rowCount < 1 || rowCount > Policy.MaxCsvCells || blank.GetArrayLength() + cells.Count > Policy.MaxCsvCells)
+            throw new CandidateProjectionLimitException();
+        foreach (var item in blank.EnumerateArray())
+        {
+            int row = item.GetProperty(WireFields.Row).GetInt32(), column = item.GetProperty(WireFields.Column).GetInt32();
+            if (item.GetProperty(WireFields.Kind).GetString() != Wire.CsvCell || row < 1 || row > rowCount ||
+                column < 1 || column > Policy.MaxCsvCells) throw new FormatException();
+            cells.Add(new(new(Wire.CsvCell, Row: row, Column: column), string.Empty));
+        }
+    }
+
     /// <summary>Append source rows, preserving exact headers, explicit empty fields and any unclassifiable structure.</summary>
     internal static void Read(List<ObservationEvidence> cells, List<ObservationRow> rows, HashSet<string> issues,
         CancellationToken ct)

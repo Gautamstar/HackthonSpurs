@@ -26,53 +26,62 @@ internal static class WorkbookObservations
             var contextRows = bom?.BasisNotes.Select(c => c.Row).ToHashSet() ?? [];
             var scope = bom is null ? [] : ScopeFields(bom, cells);
             var groups = cells.GroupBy(c => c.Row).OrderBy(g => g.Key);
-            Dictionary<int, WorkbookCandidateHeading> headings = [];
-            bool ambiguous = false;
+            WorkbookObservationBands? bands = null;
             var last = 0;
             foreach (var g in groups)
             {
                 ct.ThrowIfCancellationRequested();
-                if (bom is null && last != 0 && g.Key != last + 1) headings.Clear();
+                if (bom is null && last != 0 && g.Key != last + 1) bands = null;
                 last = g.Key;
                 var physical = g.OrderBy(c => c.Column).ToArray();
                 var key = string.Concat(sheet, '/', g.Key.ToString(CultureInfo.InvariantCulture));
                 var location = ObservationCells.Evidence(physical[0]).Locator;
-                var labels = physical.Select(ObservationCells.Heading).OfType<WorkbookCandidateHeading>().ToArray();
-                if (labels.Select(c => c.Field).Distinct().Count() >= 2)
+                if (WorkbookObservationBands.From(physical) is { } header)
                 {
-                    ambiguous = labels.Length > Policy.MaxCandidateHeadingColumns ||
-                        labels.GroupBy(h => h.Field).Any(col => col.Count() > 1);
-                    headings = ambiguous ? [] : labels.ToDictionary(h => h.Cell.Column);
+                    bands = header;
                     rows.Add(new(key, ObservationWire.Header, null, null, location, physical.Select(ObservationCells.Raw).ToArray(),
-                        ambiguous ? [ObservationWire.MixedHeader] : []));
+                        header.Ambiguous ? [ObservationWire.MixedHeader] : []));
                     continue;
                 }
                 var scoped = inputs.Contains(g.Key);
-                if (headings.Count == 0 || bom is not null && !scoped)
+                if (bands is null || bom is not null && !scoped)
                 {
-                    bool knownContext = !ambiguous && contextRows.Contains(g.Key);
+                    bool knownContext = contextRows.Contains(g.Key);
                     rows.Add(new(key, knownContext ? ObservationWire.DocumentContext : ObservationWire.SourceRow, null, physical[0].Text,
                         location, physical.Select(Context).ToArray(), knownContext ? [] : [ObservationWire.RawOnly]));
                     continue;
                 }
-                var fields = Fields(physical, headings);
-                if (scoped) fields.AddRange(scope);
-                if ((fieldBudget -= fields.Count) < 0) throw new CandidateProjectionLimitException();
-                var kind = fields.Any(f => f.Field == CandidateFields.DocumentType &&
-                    f.Normalized is ProductWire.OriginCertificate or ProductWire.SupplierDeclaration)
-                    ? ObservationWire.Declaration : scoped || (fields.Any(f => f.Field == CandidateFields.PartId && f.Normalized is not null)
-                        && headings.Values.Any(h => h.Field == CandidateFields.Quantity))
-                    ? ObservationWire.Material : ObservationWire.SourceRow;
-                var label = fields.FirstOrDefault(f => f.Field == CandidateFields.PartId)?.Literal ?? physical[0].Text;
-                var rowIssues = new List<string>();
-                if (fields.Any(f => f.Status == ObservationWire.Missing)) rowIssues.Add(ObservationWire.MissingFields);
-                if (fields.Any(f => f.Status == CandidateLexicon.Unresolved)) rowIssues.Add(ObservationWire.Uncertain);
-                if (fields.Any(f => f.Field == ObservationWire.SourceText)) rowIssues.Add(ObservationWire.UnmappedFields);
-                if (kind == ObservationWire.SourceRow) rowIssues.Add(ObservationWire.RawOnly);
-                rows.Add(new(key, kind, scoped ? sheet : kind == ObservationWire.Declaration ? key : null,
-                    label, location, fields, rowIssues));
+                var groupsInRow = bands.Groups(physical).ToArray();
+                foreach (var (column, group, headings) in groupsInRow)
+                {
+                    var separate = bands.Multiple || groupsInRow.Length != 1 || column < 0;
+                    var blockKey = separate ? string.Concat(key, '/', column.ToString(CultureInfo.InvariantCulture)) : key;
+                    var fields = Fields(group, headings);
+                    if (scoped && !separate) fields.AddRange(scope);
+                    if ((fieldBudget -= fields.Count) < 0) throw new CandidateProjectionLimitException();
+                    rows.Add(Row(blockKey, group, fields, headings, scoped && !separate ? sheet : null));
+                }
             }
         }
+    }
+
+    /// <summary>Classify one contiguous data block; never classify a neighboring table from its row number.</summary>
+    private static ObservationRow Row(string key, WorkbookCandidateCell[] physical, List<ObservationField> fields,
+        Dictionary<int, WorkbookCandidateHeading> headings, string? scope)
+    {
+        var kind = fields.Any(f => f.Field == CandidateFields.DocumentType &&
+            f.Normalized is ProductWire.OriginCertificate or ProductWire.SupplierDeclaration)
+            ? ObservationWire.Declaration : scope is not null || (fields.Any(f => f.Field == CandidateFields.PartId && f.Normalized is not null)
+                && headings.Values.Any(h => h.Field == CandidateFields.Quantity))
+            ? ObservationWire.Material : ObservationWire.SourceRow;
+        var label = fields.FirstOrDefault(f => f.Field == CandidateFields.PartId)?.Literal ?? physical[0].Text;
+        var rowIssues = new List<string>();
+        if (fields.Any(f => f.Status == ObservationWire.Missing)) rowIssues.Add(ObservationWire.MissingFields);
+        if (fields.Any(f => f.Status == CandidateLexicon.Unresolved)) rowIssues.Add(ObservationWire.Uncertain);
+        if (fields.Any(f => f.Field == ObservationWire.SourceText)) rowIssues.Add(ObservationWire.UnmappedFields);
+        if (kind == ObservationWire.SourceRow) rowIssues.Add(ObservationWire.RawOnly);
+        return new(key, kind, scope ?? (kind == ObservationWire.Declaration ? key : null),
+            label, ObservationCells.Evidence(physical[0]).Locator, fields, rowIssues);
     }
 
     /// <summary>Map named columns, retain blanks and retain populated unrecognized columns at their original addresses.</summary>
@@ -96,9 +105,11 @@ internal static class WorkbookObservations
     {
         var refs = bom.Scope.Source.Cells.ToHashSet();
         var source = cells.Where(c => refs.Contains(c.Evidence.Locator.Range!)).Select(ObservationCells.Evidence).ToArray();
+        var drawing = source.Single(s => s.Excerpt.Split('|', StringSplitOptions.TrimEntries).Any(clause =>
+            clause.StartsWith(ValueTrackerWorkbookText.BomDrawingPrefix, StringComparison.OrdinalIgnoreCase)));
         return [new(CandidateFields.ProductId, bom.Title.Text, bom.Scope.ProductKey, null,
             CandidateLexicon.Candidate, [ObservationCells.Evidence(bom.Title)]),
-            new(TrackerWire.Revision, source.First(s => s.Locator.Range != bom.Title.Evidence.Locator.Range).Excerpt,
+            new(TrackerWire.Revision, drawing.Excerpt,
                 bom.Scope.Revision, null, CandidateLexicon.Candidate, source)];
     }
 

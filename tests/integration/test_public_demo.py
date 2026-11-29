@@ -42,7 +42,7 @@ class PublicDemo(unittest.TestCase):
         """Build an isolated fixture project, sign in through web, and check that reader rights stay limited."""
         project = "spurs-demo-test-" + uuid.uuid4().hex[:12]
         env = {k: v for k, v in os.environ.items() if not k.upper().startswith(
-            ("COMPOSE_", "SPUR_", "AUTH__", "POSTGRES_", "LOCAL_DEMO_"))}
+            ("COMPOSE_", "SPUR_", "AUTH__", "POSTGRES_", "LOCAL_DEMO_", "RESERVE_FIXTURE_CSV"))}
         env.update(COMPOSE_DISABLE_ENV_FILE="1", LOCAL_DEMO_PORT="0")
         cmd = ["docker", "compose", "-p", project, "-f", "compose.demo.yaml"]
         if subnet := env.get("SPURS_TEST_SUBNET"):
@@ -60,7 +60,7 @@ class PublicDemo(unittest.TestCase):
         for vol in cfg["volumes"].values():
             self.assertTrue(vol["name"].startswith(project + "_"))
         self.assertEqual(set(cfg["services"]),
-                         {"web", "api", "postgres", "worker", "fixture-reader", "workbook-worker", "pdf-worker"})
+                         {"web", "api", "postgres", "workbook-worker", "pdf-worker"})
         self.assertTrue(cfg["networks"]["local-reading"]["internal"])
         for reader in ("workbook-worker", "pdf-worker"):
             self.assertEqual(set(cfg["services"][reader]["networks"]), {"local-reading"})
@@ -90,6 +90,11 @@ class PublicDemo(unittest.TestCase):
                     self.assertEqual(scanned["readerVersion"], "local-pdf/1:tesseract")
                     self.assertTrue(any(f["locator"] == {"kind": "page", "page": 2} and
                                         f["text"] == "SCANNED SECOND PAGE" and f["words"] for f in scanned["fragments"]))
+                    fixture = ROOT / "backend/Testing/HackthonSpurs.Reader.Fixture/worker-demo.csv"
+                    csv = self.reading(url, cookie, "invented.csv", "text/csv", fixture.read_bytes())
+                    self.assertEqual(csv["readerVersion"], "native-csv/1")
+                    self.assertTrue(any(f["locator"] == {"kind": "csvCell", "row": 2, "column": 1} and
+                                        f["text"] == "DEMO-ONLY-014" for f in csv["fragments"]))
 
 
 if __name__ == "__main__":

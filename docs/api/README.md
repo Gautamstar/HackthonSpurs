@@ -2,7 +2,7 @@
 
 [OpenAPI contract](openapi.json) · [Architecture and demo walkthrough](../ARCHITECTURE.md)
 
-**Status: locally implemented.** Run the [API, PostgreSQL and local readers](../../README.md) or use the invented examples below without a backend. Local XLSX uploads produce cell evidence; [local PDFs](../../README.md#offline-pdf-tables) produce page-scoped OCR words without a provider. Only the [optional synthetic Worker profile](../../README.md#run-the-synthetic-worker-demo) publishes a reading for the exact demo CSV. The optional [SPUR overlay](../spur-ocr.md) renders explicitly submitted PDF/Office/text documents for external OCR and accepts PNG/JPEG directly; the same receipt and result routes return the transcription. If a narrowly selected service set omits the required reader, its jobs are not processed by another lane. The OpenAPI file is the source of truth for field names, casing, media types, examples and errors.
+**Status: locally implemented.** Run the [API, PostgreSQL and local readers](../../README.md) or use the invented examples below without a backend. Local XLSX and CSV uploads produce cell evidence; [local PDFs](../../README.md#offline-pdf-tables) produce page-scoped OCR words without a provider. The [optional synthetic Worker profile](../../README.md#run-the-synthetic-worker-demo) reserves its exact demo CSV for a private HTTP reader test. The optional [SPUR overlay](../spur-ocr.md) renders explicitly submitted PDF/Office/text documents for external OCR and accepts PNG/JPEG directly; the same receipt and result routes return the transcription. If a narrowly selected service set omits the required reader, its jobs are not processed by another lane. The OpenAPI file is the source of truth for field names, casing, media types, examples and errors.
 
 ## Workspace session
 
@@ -169,6 +169,24 @@ For an HTTP mock, if [Prism](https://github.com/stoplightio/prism/blob/master/do
 | `materialsRow` + `unreadableSection` | The IDs still match. Show the page-1 reading warning and invite inspection of the original. Do not claim the origin statement is absent. |
 
 `Materiales` is the synthetic worksheet's literal name, not UI copy. Display original page numbers or worksheet names and A1 ranges; CSV rows and columns are one-based. Render text as untrusted plain text. A technical `Completed` may have warnings and no usable fragments. Never infer an evidence verdict from an empty warnings list. Original-file preview/download and an internal Worker/reader contract are not exposed by the public API; locators are not public file URLs.
+
+### Native CSV coordinates and limits
+
+The `native-csv/1` reader uses one-based logical record and physical column
+coordinates (`csvCell`). Quoted commas, doubled quotes and embedded line breaks
+remain part of the literal field; native reading never evaluates a formula.
+CSV does not declare display or numeric types. A file with a single column must
+be declared `text/csv`. The `csv` extension describes the logical `rowCount` and
+explicit `blankCells`; blank locations never carry a fabricated text or numeric
+value. The `nativeCsvCells` example shows a gap between two populated columns.
+
+The same strict UTF-8 grammar is used for admission and verification. The
+local tabular worker reads up to 5,000 explicit cells, including blanks, 32,767
+UTF-16 units in one value, and 524,288 units in all values. Inputs over the
+processing budget fail with `csv_over_budget`; a bad CSV fails with
+`csv_unreadable`. A syntactically valid all-blank CSV publishes a located
+`csv_no_values` warning with no fragments. No local outcome starts OCR or a
+semantic-index request.
 
 ## Verification and delivery boundary
 

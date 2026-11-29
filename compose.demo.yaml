@@ -56,6 +56,7 @@ services:
     environment:
       <<: *storage
       Workbook__Worker: "true"
+      Workbook__ReserveFixtureCsv: ${RESERVE_FIXTURE_CSV:-false}
     read_only: true
     tmpfs: [/tmp]
     volumes:
@@ -81,18 +82,25 @@ services:
     depends_on: [api]
 
   worker:
+    profiles: [synthetic]
     build:
       context: .
       dockerfile: backend/Hosts/HackthonSpurs.Worker/Dockerfile
       target: fixture
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - 'test "$$RESERVE_FIXTURE_CSV" = true || { echo "Set RESERVE_FIXTURE_CSV=true for the synthetic worker." >&2; exit 1; }; exec dotnet HackthonSpurs.Worker.dll'
     environment:
       <<: *storage
       Reader__Endpoint: http://fixture-reader:8080/internal/read
+      RESERVE_FIXTURE_CSV: ${RESERVE_FIXTURE_CSV:-false}
     volumes:
       - demo-originals:/data/originals:ro
-    depends_on: [api, fixture-reader]
+    depends_on: [api, fixture-reader, workbook-worker]
 
   fixture-reader:
+    profiles: [synthetic]
     build:
       context: .
       dockerfile: backend/Testing/HackthonSpurs.Reader.Fixture/Dockerfile

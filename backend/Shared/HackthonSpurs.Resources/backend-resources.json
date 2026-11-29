@@ -330,6 +330,15 @@
     "ObjectNotFound": {
       "code": "object_not_found",
       "status": 404
+    },
+    "CsvNoValues": {
+      "code": "csv_no_values"
+    },
+    "CsvOverBudget": {
+      "code": "csv_over_budget"
+    },
+    "CsvUnreadable": {
+      "code": "csv_unreadable"
     }
   },
   "SettingNames": {
@@ -386,7 +395,8 @@
     "LegacySecret": "AWS_SECRET_ACCESS_KEY",
     "LegacyEndpoint": "AWS_ENDPOINT_URL_S3",
     "LegacyRegion": "AWS_REGION",
-    "LegacyBucket": "S3_BUCKET"
+    "LegacyBucket": "S3_BUCKET",
+    "ReserveFixtureCsv": "Workbook:ReserveFixtureCsv"
   },
   "ServiceDefaults": {
     "DemoAdminUsername": "demo.admin",
@@ -546,7 +556,10 @@
     "MirrorTimeoutSeconds": 120,
     "MirrorRetrySeconds": 5,
     "MirrorMaxRetrySeconds": 300,
-    "MirrorPollSeconds": 2
+    "MirrorPollSeconds": 2,
+    "MaxCsvCellText": 32767,
+    "MaxCsvCells": 5000,
+    "MaxCsvText": 524288
   },
   "ResourceText": {
     "ConnectionRequired": "ConnectionStrings:Documents is required.",
@@ -710,7 +723,8 @@
     "StorageSignedObject": "/objects/{name}/signed-url",
     "ParentPath": "..",
     "PostgresUrl": "postgresql://",
-    "PostgresShortUrl": "postgres://"
+    "PostgresShortUrl": "postgres://",
+    "CsvVersion": "native-csv/1"
   },
   "Media": {
     "Json": "application/json",
@@ -1163,7 +1177,10 @@
     "PossibleCrop": "incomplete_or_unclassified_text",
     "MissingPriceBasis": "cost_basis_unavailable",
     "CostBasisDate": "costBasisDate",
-    "MaxJsonChars": 12582912
+    "MaxJsonChars": 12582912,
+    "CsvInfo": "csv",
+    "BlankCells": "blankCells",
+    "RowCount": "rowCount"
   },
   "ObservationHeaders": {
     "Aliases": "article=partId|ligne=lineId|référence=partId|reference=partId|quantité=quantity|unité=quantityUnit|coût unitaire=unitCost|coût étendu=extendedCost|devise=currency|révision=revision|revision=revision|origine=declaredOrigin|fournisseur=supplier|nº de lot=lotId",

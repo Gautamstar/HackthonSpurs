@@ -35,6 +35,14 @@ internal static class ObservationChecks
         Check.Require(reject.Rows.All(r => r.Kind != "material" && r.Kind != "declaration") &&
             reject.Rows.Any(r => r.Issues.Contains("ambiguous_columns")),
             "Adjacent repeated headings cannot silently form one business record.");
+        var bands = DocumentObservationParser.Project(id, Cells(id, [(1, "A", "Part"), (1, "B", "Qty"),
+            (1, "D", "Unit"), (1, "E", "Supplier"), (2, "A", "CAP-1"), (2, "B", "2"),
+            (2, "D", "kg"), (2, "E", "Separate vendor")]), default).Rows.Where(r => r.Locator.Row == 2).ToArray();
+        var material = bands.Single(r => r.Kind == "material");
+        Check.Require(bands.Length == 2 && material.Fields.All(f => f.Field != "supplier") &&
+            material.Fields.Single(f => f.Field == "quantity") is { Literal: "2", Unit: null, Normalized: null } &&
+            bands.Single(r => r != material).Fields.Any(f => f.Field == "supplier" && f.Literal == "Separate vendor"),
+            "A blank header column divides two row groups; the material cannot borrow a vendor or quantity unit.");
     }
 
     /// <summary>Build a bounded synthetic reading from explicit physical coordinates for the expected receipt.</summary>

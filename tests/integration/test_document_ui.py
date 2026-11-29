@@ -23,6 +23,8 @@ class WorkspaceBrowser(unittest.TestCase):
     def setUpClass(cls):
         """Start isolated API, Vite and browser processes and register cleanup."""
         cls.addClassCleanup(compose, *cls.profiles, "down", "-v", "--remove-orphans", "--rmi", "local")
+        if "synthetic" in cls.profiles:
+            backend.ENV["RESERVE_FIXTURE_CSV"] = "true"
         compose(*cls.profiles, "up", "--build", "-d", "--wait")
         backend.DocumentsAPI.ready(authenticate=cls.authenticate_fixture)
         api_port = backend.DocumentsAPI.base.rsplit(":", 1)[1]
@@ -111,6 +113,9 @@ class DocumentBrowser(WorkspaceBrowser):
         upload.click()
         expect(page.get_by_role("alert")).to_contain_text("non-empty")
 
+        # Keep this one warning example queued independently of default native CSV processing.
+        compose("stop", "workbook-worker")
+        self.addCleanup(compose, "start", "workbook-worker")
         accepted = {}
         def lose_receipt(route):
             """Lose the first upload response only, never intercept an inventory read or replay."""
@@ -134,7 +139,7 @@ class DocumentBrowser(WorkspaceBrowser):
         page.reload()
         expect(self.receipt_status(page)).to_have_text("Queued · Attempt 0")
 
-        # Private fixture stands in for future Worker publication, not a real reading.
+        # Private fixture stands in for a Worker publication, not a real reading.
         result = dict(RESULT_EXAMPLES["unreadableSection"]["value"], documentId=doc)
         sql(f"""UPDATE document_jobs SET "State"='Completed', "Attempt"=1,
             "ResultJson"=$fixture${json.dumps(result)}$fixture$ WHERE "Id"='{doc}';""")

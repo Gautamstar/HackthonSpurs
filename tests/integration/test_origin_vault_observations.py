@@ -5,7 +5,7 @@ import unittest
 from uuid import UUID
 
 from origin_vault_baseline import admit, bootstrap_reader, configure, stack
-from origin_vault_fixtures import originals
+from origin_vault_fixtures import XLSX, book, originals
 from origin_vault_metrics import FIELD_NAMES, load_oracle, workbook_fields
 
 
@@ -19,7 +19,15 @@ class OriginVaultObservations(unittest.TestCase):
                       "api", "workbook-worker", "pdf-worker")
         stack.DocumentsAPI.ready()
         reader = bootstrap_reader()
-        cls.docs = {name: str(UUID(admit(name, mime, data, reader))) for name, (mime, data) in originals().items()}
+        sources = originals()
+        sources["adjacent.xlsx"] = (XLSX, book((("Blocks", (
+            ("Part", "Qty", None, "Part", "Supplier", "Currency"),
+            ("LEFT-PART", 2, None, "RIGHT-PART", "Separate supplier", "CAD"),
+            ("Part", "Unit cost", None, "Unit", "Currency"),
+            ("COST-PART", 15, None, "kg", "USD"),
+        )),)))
+        sources["position.csv"] = ("text/csv", b"Part,Qty,Unit\r\nSYN-ONE,,EA\r\nSYN-TWO,2,EA")
+        cls.docs = {name: str(UUID(admit(name, mime, data, reader))) for name, (mime, data) in sources.items()}
         cls.oracle = load_oracle()
         for _ in range(120):
             count = stack.sql("SELECT count(*) FROM document_observation_runs WHERE queue_state='terminal';")
@@ -84,6 +92,25 @@ class OriginVaultObservations(unittest.TestCase):
             self.assertEqual(len(matching), 1, annotated["literals"])
             self.assertTrue(matching[0]["locator"].get("row") or matching[0]["locator"].get("line"))
         self.assertTrue(any(r["locator"]["page"] == 3 and r["issues"] for r in rows))
+        self.assertFalse(any(r["kind"] == "declaration" for r in rows), "An origin mention is not a certificate.")
+
+    def test_split_blocks_and_csv_blanks(self):
+        """Separate independent identity blocks and units/currencies; preserve an explicitly empty CSV coordinate."""
+        rows = self.rows("adjacent.xlsx")
+        for num in (2, 4):
+            sections = [r for r in rows if r["locator"]["row"] == num]
+            self.assertEqual(len(sections), 2)
+            sections.sort(key=lambda r: r["locator"]["column"])
+            left, right = sections
+            self.assertTrue(all(e["locator"]["column"] <= 2 for f in left["fields"] for e in f["evidence"]))
+            self.assertTrue(all(e["locator"]["column"] >= 4 for f in right["fields"] for e in f["evidence"]))
+            measure, = [f for f in left["fields"] if f["key"] in ("quantity", "unitCost")]
+            self.assertIsNone(measure["normalized"])
+        data = self.rows("position.csv")
+        row, = [r for r in data if r["locator"]["row"] == 2]
+        missing, = [f for f in row["fields"] if f["key"] == "quantity"]
+        self.assertEqual((missing["status"], missing["normalized"]), ("missing", None))
+        self.assertTrue(any(e["locator"]["row"] == 2 and e["locator"]["column"] == 2 for e in missing["evidence"]))
 
 
 if __name__ == "__main__":

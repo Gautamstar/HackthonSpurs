@@ -1,6 +1,6 @@
 # HackthonSpurs · Document API
 
-Local, authenticated shared-workspace API for the Track 2 demo. It accepts PDF, XLSX and CSV uploads, stores the original privately, and queues one durable PostgreSQL job per operation. It serves status and persisted reading results using the [published OpenAPI contract](docs/api/openapi.json). The default stack includes a [local XLSX worker](docs/api/README.md#native-workbook-evidence) and [offline PDF OCR](#offline-pdf-tables); neither does external OCR or indexing. The optional [synthetic Worker demo](#run-the-synthetic-worker-demo) processes one known CSV. Other local CSV uploads remain unprocessed. The SPUR overlay is a separate, external OCR option.
+Local, authenticated shared-workspace API for the Track 2 demo. It accepts PDF, XLSX and CSV uploads, stores the original privately, and queues one durable PostgreSQL job per operation. It serves status and persisted reading results using the [published OpenAPI contract](docs/api/openapi.json). The default stack includes [native XLSX and CSV reading](docs/api/README.md) and [offline PDF OCR](#offline-pdf-tables); neither does external OCR or indexing. The optional [synthetic Worker demo](#run-the-synthetic-worker-demo) tests the private HTTP reader using one known CSV. The SPUR overlay is a separate, external OCR option.
 
 - [Optional isolated SPUR vision reader](docs/spur-ocr.md) — one authorized page image per request; document upload, queued reading and transcript in Documents.
 - [Optional semantic search](docs/semantic-search.md) — automatically index readable OCR transcripts, then follow ranked excerpts to their original page.
@@ -32,9 +32,8 @@ Open **http://127.0.0.1:8081**. Every fresh demo uses the same public fixture ac
 
 These are public test values, **not secrets**. Use invented data only; never publish this port,
 forward it through a tunnel or proxy, or combine this file with the full SPUR stack.
-The demo has its own database and originals volumes. It processes the
-[synthetic CSV](backend/Testing/HackthonSpurs.Reader.Fixture/worker-demo.csv), native XLSX and local
-PDF without a provider. For real provider integration, use the private full stack below.
+The demo has its own database and originals volumes. It processes synthetic XLSX, CSV and PDF
+without a provider. For real provider integration, use the private full stack below.
 Restarting does not overwrite a password changed under **Users**. To stop the demo and
 keep its data, run `docker compose -f compose.demo.yaml down`.
 If Docker reports exhausted address pools, choose an **unused** private `SPURS_SUBNET` for
@@ -45,7 +44,7 @@ demo file in each command.
 
 Use Linux containers and a current Docker Compose with `include` and `!reset` support.
 No host Node.js or .NET install is needed. This starts the compiled React UI, API,
-PostgreSQL/pgvector, local workbook and PDF workers, private SPUR reader, external OCR worker and semantic index worker.
+PostgreSQL/pgvector, local spreadsheet and PDF workers, private SPUR reader, external OCR worker and semantic index worker.
 
 1. From the repository root, create a **private** `.env` from [.env.example](.env.example)
    **only if it does not already exist**. Set a unique `POSTGRES_PASSWORD`, a real
@@ -99,23 +98,24 @@ mount. Stop just this lane with `docker compose stop pdf-worker`.
 See [Product proof](docs/product-proof.md) for the review and classification gates.
 
 **Upgrade behavior:** starting `workbook-worker` and `pdf-worker` on existing volumes also claims
-previously queued local XLSX and PDF jobs. It does not create new reading jobs, rewrite terminal
+previously queued local XLSX, CSV and PDF jobs. It does not create new reading jobs, rewrite terminal
 receipts or use a provider. Enable that queue drain deliberately. If selecting individual services
 instead of starting the stack, include `workbook-worker` and `pdf-worker` alongside `api`.
 
 ### Run the synthetic Worker demo
 
-After configuring the local Compose secret above, run:
+For the private HTTP fixture test only, reserve exactly its known CSV from the ordinary reader. After
+configuring the local Compose secret above, run (POSIX shell):
 
 ```sh
-docker compose --profile synthetic up --build -d
+RESERVE_FIXTURE_CSV=true docker compose --profile synthetic up --build -d
 npm --prefix frontend ci
 npm --prefix frontend run dev:api
 ```
 
-In **Documents**, check the **Local API** label and upload the [exact demo CSV](backend/Testing/HackthonSpurs.Reader.Fixture/worker-demo.csv) from disk. Do not recreate or resave it: its bytes are allowlisted by SHA-256. Follow the receipt until **Completed · Attempt 1** (the short Processing state may be missed). Expect **synthetic-fixture/1**, **Row 2, column 1**, and **DEMO-ONLY-014**. Reload the receipt to read the same persisted result. A modified CSV stays queued. No result seeding, document comparison or OCR is involved.
+In PowerShell, set `$env:RESERVE_FIXTURE_CSV = 'true'` before starting the profile. In **Documents**, check the **Local API** label and upload the [exact demo CSV](backend/Testing/HackthonSpurs.Reader.Fixture/worker-demo.csv) from disk. Do not recreate or resave it: its bytes are allowlisted by SHA-256. Follow the receipt until **Completed · Attempt 1** (the short Processing state may be missed). Expect **synthetic-fixture/1**, **Row 2, column 1**, and **DEMO-ONLY-014**. Reload the receipt to read the same persisted result. Any valid nonfixture CSV stays on the native lane. No result seeding, document comparison or external OCR is involved.
 
-Stop this profile with `docker compose --profile synthetic down` (no `-v`); the demo job and result survive. The profile also picks up previously queued copies of the exact fixture. No provider endpoint, key or challenge data is needed. See the [internal contract and recovery notes](docs/reader-fixture.md).
+Stop this profile with `docker compose --profile synthetic down` (no `-v`); the demo job and result survive. Remove the fixture reservation from the environment before restarting an ordinary stack. The profile also picks up previously queued copies of the exact fixture. No provider endpoint, key or challenge data is needed. See the [internal contract and recovery notes](docs/reader-fixture.md).
 
 ### Try an upload and check its status
 
@@ -132,7 +132,7 @@ Invoke-RestMethod "$api/api/documents/$($receipt.id)" -WebSession $workspace
 Invoke-RestMethod "$api/api/auth/logout" -Method Post -Headers $headers -WebSession $workspace
 ```
 
-Follow the relative `Location` with GET. The status starts at `Queued`, attempt 0; appending `/result` returns `409/result_not_ready`. Replay the same file and key to recover the receipt after an interrupted response. Use a new key only for a new operation. A result becomes readable only after atomic publication by a Worker. There is no public result-seeding or original-download endpoint.
+Follow the relative `Location` with GET. The admission response is queued; status may already advance by the first GET. While the job is not ready, appending `/result` returns `409/result_not_ready`. Replay the same file and key to recover the receipt after an interrupted response. Use a new key only for a new operation. A result becomes readable only after atomic publication by a Worker. There is no public result-seeding or original-download endpoint.
 
 ## Configuration and storage
 

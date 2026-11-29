@@ -804,6 +804,19 @@
                       ]
                     }
                   },
+                  "nativeCsvCells": {
+                    "value": {
+                      "documentId": "10000000-0000-4000-8000-000000000001",
+                      "version": "1",
+                      "readerVersion": "native-csv/1",
+                      "fragments": [
+                        {"method":"native","locator":{"kind":"csvCell","row":1,"column":1},"text":"SYN-PART"},
+                        {"method":"native","locator":{"kind":"csvCell","row":1,"column":3},"text":"quoted, literal"}
+                      ],
+                      "warnings": [],
+                      "csv": {"rowCount":1,"blankCells":[{"kind":"csvCell","row":1,"column":2}]}
+                    }
+                  },
                   "csvCell": {
                     "value": {
                       "documentId": "10000000-0000-4000-8000-000000000001",
@@ -2003,6 +2016,15 @@
           "locator": {"$ref":"#/components/schemas/Locator"}
         }
       },
+      "CsvReadingLayout": {
+        "type": "object",
+        "required": ["rowCount","blankCells"],
+        "properties": {
+          "rowCount": {"type":"integer","minimum":1,"maximum":5000,"description":"One-based logical CSV record count; newlines inside a quoted field are not record separators."},
+          "blankCells": {"type":"array","maxItems":5000,"items":{"type":"object","required":["kind","row","column"],"properties":{"kind":{"const":"csvCell"},"row":{"type":"integer","minimum":1},"column":{"type":"integer","minimum":1}}}}
+        },
+        "description": "Coordinate-only explicit empty fields. Do not treat them as zero or coerce a missing coordinate to an empty field."
+      },
       "ReadResult": {
         "type": "object",
         "required": ["documentId","version","readerVersion","fragments","warnings"],
@@ -2012,6 +2034,7 @@
           "readerVersion": {"type":"string","minLength":1},
           "fragments": {"type":"array","items":{"$ref":"#/components/schemas/Fragment"}},
           "warnings": {"type":"array","items":{"$ref":"#/components/schemas/Warning"}},
+          "csv": {"$ref":"#/components/schemas/CsvReadingLayout"},
           "workbook": {
             "type":"object",
             "required":["sheets"],
@@ -2023,6 +2046,19 @@
           {
             "if": {"properties":{"fragments":{"maxItems":0}}},
             "then": {"properties":{"warnings":{"minItems":1}}}
+          },
+          {
+            "if": {"properties":{"readerVersion":{"const":"native-csv/1"}}},
+            "then": {
+              "required":["csv"],
+              "properties":{"fragments":{"maxItems":5000,"items":{
+                "properties":{
+                  "method":{"const":"native"},
+                  "locator":{"properties":{"kind":{"const":"csvCell"}}},
+                  "text":{"maxLength":32767}
+                }
+              }}}
+            }
           },
           {
             "if": {"properties":{"readerVersion":{"const":"workbook/1"}}},
