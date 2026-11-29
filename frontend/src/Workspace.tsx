@@ -102,6 +102,8 @@ export function Workspace({ route, user, accountChanged, onSignOut, signingOut, 
         </section> : <>
           <EvidenceDirectory key={directoryHref(id, scope)} collection={id} scope={scope} navigation={directory} />
           {id === "products" && <nav className="directory__product-tools" aria-label={msg("directory.productTools")}>
+            <a href={directoryHref("materials", scope || undefined)}>{msg("directory.materials")}</a>
+            <a href={directoryHref("results", scope || undefined)}>{msg("directory.results")}</a>
             <a href="#/products/lines">{msg("privateProduct.title")}</a>
             <a href={trackerHref(lastScope)}>{lastScope ? msg("hybrid.resume", lastScope.productKey, lastScope.revision) : msg("tracker.open")}</a>
             <a href="#/products/demo">{msg("tracker.openDemoProduct")}</a>
@@ -137,11 +139,12 @@ export function Workspace({ route, user, accountChanged, onSignOut, signingOut, 
       ) : id === "passports" ? (
         real && canManage ? <RealPassports address={route.documentId} receipts={links.ids}
           sample={<>{fixtureNotice}<Passports passport={intake.passport} linkFields={sampleLinkFields} hs={hs} /></>} />
-          : <>
-            {real ? fixtureNotice : <p className="notice">{msg("intake.passportNotice")}</p>}
-            {canManage ? <Passports passport={intake.passport} linkFields={sampleLinkFields} hs={hs} />
-              : <PassportView passport={intake.passport} />}
-          </>
+          : real && route.documentId && route.documentId !== "sample" ?
+            <p role="alert">{msg("demoPassport.admin")} <a href="#/documents">{msg("documents.documents")}</a></p> : <>
+              {real ? fixtureNotice : <p className="notice">{msg("intake.passportNotice")}</p>}
+              {canManage ? <Passports passport={intake.passport} linkFields={sampleLinkFields} hs={hs} />
+                : <PassportView passport={intake.passport} />}
+            </>
       ) : id === "access" ? (
         canManage ? <>{real && <p className="notice">{msg("hybrid.buyerDemo")}</p>}<BuyerAccess passport={sampleData.passport} /></>
           : <p role="alert">{msg("workspace.onlyAdministratorsCanManageBuyerAccess")}</p>

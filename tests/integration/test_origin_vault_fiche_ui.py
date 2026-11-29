@@ -52,6 +52,7 @@ class BusinessFicheBrowser(WorkspaceBrowser):
         expect(page).to_have_url(re.compile(r"productKey=SYNTH-ROTOR-02&revision=R2"))
         page.go_back()
         expect(fiche.get_by_role("heading", name="What we read")).to_be_visible()
+        fiche.get_by_text("See physical rows in source order", exact=True).click()
         fiche.get_by_role("link", name="Next rows").click()
         expect(page).to_have_url(re.compile(r"after="))
         page_url = page.url
@@ -105,6 +106,10 @@ class BusinessFicheBrowser(WorkspaceBrowser):
         page = self.reader_page()
         doc = self.docs[SCAN]
         page.goto(self.url + "/" + doc)
+        expect(page.get_by_role("heading", name="What we read")).to_be_visible()
+        physical = page.get_by_text("See physical rows in source order", exact=True)
+        if physical.count():
+            physical.click()
         rows = page.locator("article.fiche .fiche-rows")
         citation = rows.get_by_role("link", name=re.compile(r"Page 1.*visual row")).first
         citation.click()

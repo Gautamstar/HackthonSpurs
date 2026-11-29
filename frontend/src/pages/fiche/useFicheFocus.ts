@@ -18,6 +18,7 @@ export function useFicheFocus(route: string, ready: boolean, rowKey?: string) {
         return !!citation && revealFicheLink(citation, root!);
       }
       const found = previousFicheLink(root!, wanted);
+      if (found?.closest("details:not([open])")) return revealFicheLink(found, root!);
       if (found) { found.focus(); return true; }
       return false;
     }

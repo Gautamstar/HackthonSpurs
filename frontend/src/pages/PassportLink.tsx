@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { logActivity } from "../data/settings";
 import { t } from "../i18n/messages";
@@ -12,6 +12,10 @@ interface PassportLinkProps {
 /** Display the sanitized synthetic passport URL, and record the productId and fieldCount after copying it. */
 export function PassportLink({ url, productId, fieldCount }: PassportLinkProps) {
   const [copied, setCopied] = useState(false);
+  const panel = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (window.location.hash === "#/passports/sample?view=qr") panel.current?.focus();
+  }, []);
 
   /** Copy the current link and report success only after the clipboard write completes. */
   async function copy() {
@@ -26,9 +30,9 @@ export function PassportLink({ url, productId, fieldCount }: PassportLinkProps) 
   }
 
   return (
-    <section className="panel qr-card" aria-labelledby="qr-title">
+    <section ref={panel} tabIndex={-1} className="panel qr-card" aria-labelledby="qr-title">
       <div className="qr-card__code">
-        <QRCodeSVG value={url} size={148} marginSize={2} title={t("passports.qRCodeForThePassport", productId)} />
+        <QRCodeSVG value={url} size={176} marginSize={4} title={t("passports.qRCodeForThePassport", productId)} />
       </div>
       <div className="qr-card__text">
         <h2 id="qr-title">{t("pp.buyerLink")}</h2>

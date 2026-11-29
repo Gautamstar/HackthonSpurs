@@ -2,7 +2,7 @@ import { t as msg } from "../i18n/messages";
 import type { WorkspaceUser } from "../api/auth";
 import { apiMode } from "../api/client";
 import type { NavItem, RouteId } from "./nav";
-import { businessNavGroups, navGroups, secondaryNav } from "./nav";
+import { businessMoreGroups, businessNavGroups, navGroups, secondaryNav } from "./nav";
 import { UserCard } from "./UserCard";
 
 /** Live counts shown next to a section, e.g. values waiting for review. */
@@ -81,7 +81,7 @@ export function Sidebar({ active, badges, open, user, onDismiss, onNavigate, onS
         {primary.map(group)}
         <details className="hybrid-more" key={String(more)} open={more || undefined}>
           <summary>{msg("hybrid.moreTools")}</summary>
-          {navGroups.slice(1).map(group)}
+          {(apiMode === "http" ? businessMoreGroups : navGroups.slice(1)).map(group)}
           <NavLinks items={secondaryNav.filter((item) => item.id !== "users" || user.role === "admin")}
             active={active} onNavigate={onNavigate} />
         </details>

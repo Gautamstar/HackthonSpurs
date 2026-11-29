@@ -5,9 +5,35 @@ from proof_case_browser_stub import BASE, CREATED, KEYS, MATERIAL, CaseBrowserSt
 
 SUMMARY = "/api/workspace/automation-summary"
 INVENTORY = "/api/documents"
+COSTS = "/api/workspace/evidence/materials"
+PRODUCTS = "/api/workspace/evidence/products"
+CERTIFICATES = "/api/workspace/evidence/certificates"
+EXCEPTIONS = "/api/workspace/evidence/exceptions"
+CATALOG = {COSTS, PRODUCTS, CERTIFICATES, EXCEPTIONS}
 SAMPLE = dict(totalDocuments=123, availableDocuments=73, partialDocuments=21, pendingDocuments=15,
               unavailableDocuments=8, unclassifiedDocuments=6)
 ZERO = dict.fromkeys(SAMPLE, 0)
+
+
+
+def cost_field(basis, value, currency, cell, status="candidate"):
+    """Invent one located cost observation with an explicit or unresolved currency."""
+    return dict(field=basis, literal=value, normalized=value if status == "candidate" else None, unit=currency,
+                status=status, evidence=[dict(locator=dict(kind="cells", sheet="Fixture", range=cell),
+                                              excerpt=value, cellSource="literal")])
+
+
+def cost_sample():
+    """Keep two currencies, conflicting currency evidence, and a missing amount apart."""
+    rows = [
+        ("COST-A", [cost_field("unitCost", "12.5000", "CAD", "D4"), cost_field("extendedCost", "83.75", "USD", "E4")]),
+        ("COST-B", [cost_field("extendedCost", "17.10", None, "E5", status="conflict")]),
+        ("COST-C", []), ("COST-D", []), ("COST-E", []), ("COST-F", []),
+    ]
+    return [dict(id=label, documentId=MATERIAL, label=label, projectionVersion=1,
+                 rowKey=KEYS[MATERIAL] if index == 0 else f"BOM/{index + 4}/1",
+                 mediaType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", fields=fields)
+            for index, (label, fields) in enumerate(rows)]
 
 
 class AutomationFixture(CaseBrowserStub):
@@ -35,6 +61,10 @@ class AutomationFixture(CaseBrowserStub):
                     self.release = lambda: route.fulfill(json=self.payload, status=self.summary_status)
                     return
                 return route.fulfill(json=self.payload, status=self.summary_status)
+            if method == "GET" and url.path == COSTS:
+                return route.fulfill(json=dict(items=cost_sample(), nextCursor="not-the-next-page"))
+            if method == "GET" and url.path in CATALOG:
+                return route.fulfill(json=dict(items=[], nextCursor=None))
             if method == "GET" and url.path == INVENTORY:
                 return route.fulfill(json=dict(items=[
                     dict(id=MATERIAL, state="Completed", mediaType="application/pdf", createdAt=CREATED, sendToOcr=False),

@@ -99,3 +99,5 @@ a.directory__meta { color: var(--accent-ink); }
   .directory__filters label:first-child, .directory__filter-actions { grid-column: 1 / -1; }
   .directory__pager { justify-content: start; }
 }
+
+.directory__row-actions { display: grid; gap: .35rem; align-content: start; }

@@ -43,9 +43,16 @@ function businessItems(...ids: RouteId[]) {
 }
 
 export const businessNavGroups: typeof navGroups = [
-  { label: "directory.nav.documents", items: businessItems("documents", "results", "certificates") },
-  { label: "directory.nav.products", items: businessItems("products", "materials", "suppliers") },
-  { label: "directory.nav.work", items: businessItems("exceptions", "review", "workspace") },
+  { label: "demoUx.primary", items: businessItems("workspace", "documents", "products", "passports", "exceptions").map(item => ({
+    ...item, label: item.id === "workspace" ? "demoUx.dashboard" : item.id === "products" ? "demoUx.products" :
+      item.id === "exceptions" ? "demoUx.attention" : item.label,
+  })) },
+];
+
+export const businessMoreGroups: typeof navGroups = [
+  { label: "directory.nav.documents", items: businessItems("results", "certificates", "review") },
+  { label: "directory.nav.products", items: businessItems("materials", "suppliers", "money") },
+  { label: "hybrid.investigate", items: businessItems("search", "problems", "access") },
 ];
 
 export const secondaryNav: NavItem[] = [

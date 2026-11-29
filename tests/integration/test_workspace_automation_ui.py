@@ -6,7 +6,7 @@ import unittest
 from playwright.sync_api import expect, sync_playwright
 
 from proof_case_browser_stub import BASE, DIST, MATERIAL, fiche
-from workspace_automation_fixture import INVENTORY, SAMPLE, SUMMARY, ZERO, AutomationFixture
+from workspace_automation_fixture import CATALOG, INVENTORY, SAMPLE, SUMMARY, ZERO, AutomationFixture
 
 TOKENS = {
     "en": ("Document processing", "Total documents", "This does not count human reviews.", "Open documents",
@@ -53,8 +53,10 @@ class WorkspaceAutomationUi(unittest.TestCase):
             page.screenshot(path=target / f"{filename}.png")
 
     def assert_passive(self, stub, summary_reads=1):
-        """Reject inventory, per-document fan-out, any mutation, or a paged aggregate on entry."""
-        allowed_reads = {SUMMARY, "/api/auth/me", "/api/workspace/continuation"}
+        """Allow one bounded page per catalog but reject cursor fan-out, paged counts and mutations."""
+        allowed_reads = CATALOG | {SUMMARY, "/api/auth/me", "/api/workspace/continuation"}
+        self.assertCountEqual([(path, q) for _, path, q in stub.requests if path in CATALOG],
+                              [(path, "sort=newest&limit=6") for path in CATALOG] if summary_reads else [])
         self.assertTrue(all(method == "GET" and path in allowed_reads for method, path, _ in stub.requests), stub.requests)
         self.assertEqual([(method, query) for method, path, query in stub.requests if path == SUMMARY],
                          [("GET", "")] * summary_reads)
@@ -76,7 +78,17 @@ class WorkspaceAutomationUi(unittest.TestCase):
                 expect(region.get_by_role("definition")).to_have_text([str(value) for value in SAMPLE.values()])
                 expect(region.get_by_role("link")).to_have_count(1)
                 expect(region.get_by_role("link", name=documents)).to_have_attribute("href", "#/documents")
-                expect(page.get_by_role("main").locator("a[href='#/products']")).to_be_visible()
+                costs = page.locator("section.workspace-costs")
+                expect(costs.get_by_text("12.5000", exact=True)).to_be_visible()
+                expect(costs.get_by_text("83.75", exact=True)).to_be_visible()
+                expect(costs.get_by_text("CAD", exact=True)).to_be_visible()
+                expect(costs.get_by_text("USD", exact=True)).to_be_visible()
+                expect(costs.get_by_text("17.10", exact=True)).to_be_visible()
+                expect(costs.get_by_role("link", name="Fixture · D4")).to_have_attribute(
+                    "href", f"#/documents/{MATERIAL}/cell?sheet=Fixture&range=D4&rowKey=BOM%2F4%2F1&projectionVersion=1")
+                expect(costs.get_by_text("96.25", exact=True)).to_have_count(0)
+                expect(costs.get_by_role("listitem").filter(has_text="COST-C").get_by_role("definition")).to_have_count(0)
+                expect(page.locator(".workspace-overview__areas a[href='#/products']")).to_be_visible()
                 expect(page.get_by_role("main").locator("a[href='#/review']")).to_be_visible()
                 expect(page.locator("main details > summary")).to_have_count(int(role == "admin"))
                 self.assertTrue(page.evaluate("(w) => document.documentElement.scrollWidth <= w && "
@@ -84,6 +96,7 @@ class WorkspaceAutomationUi(unittest.TestCase):
                                               "document.querySelector('main').clientWidth", width))
                 self.assert_passive(stub)
                 self.capture(page, f"{lang}-{width}-{theme}-{role}")
+                self.capture(costs, f"costs-{lang}-{width}-{theme}-{role}")
 
     def test_loading_failure_malformed_and_true_zero_are_distinct(self):
         """Keep the refresh button focused and never substitute a zero for unavailable data."""

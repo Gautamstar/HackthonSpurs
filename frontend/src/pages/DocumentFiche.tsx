@@ -1,3 +1,4 @@
+import { directoryHref, type DirectoryNavigation } from "../data/directoryNavigation";
 import { changeFichePage, ficheCursor, pageHref, visitedPages } from "../data/fichePaging";
 import { followFicheLink } from "../data/ficheNavigation";
 import { useFicheFocus } from "./fiche/useFicheFocus";
@@ -7,6 +8,9 @@ import { proofHref, requestedCaseSource, sameCaseRow, validCaseRow } from "../ap
 import { ficheHref } from "../data/receiptRoutes";
 import { matchesTrackerObservation, withTrackerOrigin, type TrackerOrigin } from "../data/trackerNavigation";
 import { t } from "../i18n/messages";
+import { FicheArticleResults } from "./fiche/FicheArticleResults";
+import { ArticlePassport } from "./fiche/FicheArticleRows";
+import { articlePassportHref } from "./fiche/articlePassport";
 import { FicheHeader } from "./fiche/FicheHeader";
 import { FicheFields, SourceLink, Reasons } from "./fiche/FicheEvidence";
 import { FicheRelations } from "./fiche/FicheRelations";
@@ -18,7 +22,7 @@ import { SaveWork, SelectedWorkIssue } from "./work/SaveWork";
 import { requestedWorkIssue } from "./work/workTargets";
 import "../styles/fiche.css";
 
-interface FicheProps { documentId: string; rowKey?: string; projectionVersion?: number; canManage?: boolean; tracker?: TrackerOrigin }
+interface FicheProps { documentId: string; rowKey?: string; projectionVersion?: number; canManage?: boolean; tracker?: TrackerOrigin; navigation: DirectoryNavigation }
 
 /** Poll only nonterminal publications so admission leads to a business result without manual reselection. */
 function isPending(page: ObservationPage) {
@@ -26,7 +30,7 @@ function isPending(page: ObservationPage) {
 }
 
 /** Present published results before approval, or inspect one exact row and its two distinct relationship windows. */
-export function DocumentFiche({ documentId, rowKey, projectionVersion, canManage = false, tracker }: FicheProps) {
+export function DocumentFiche({ documentId, rowKey, projectionVersion, canManage = false, tracker, navigation }: FicheProps) {
   const query = new URLSearchParams(window.location.hash.split("?")[1]);
   const issue = requestedWorkIssue(query);
   const cursor = ficheCursor(query.get("after"));
@@ -63,6 +67,21 @@ export function DocumentFiche({ documentId, rowKey, projectionVersion, canManage
       <a href={base}>{t("fiche.openCurrent")}</a></article>;
   const prior = visitedPages(documentId, cursor);
   const previous = prior[prior.length - 1] ?? null;
+  const physical = <>
+    {doc.items.length > 0 ? <section><h2>{t("fiche.rows")}</h2>
+      <ul className="fiche-rows">{doc.items.map(row => <li key={row.rowKey}>
+        <a href={ficheHref(documentId, row.rowKey, doc.projectionVersion) + (cursor ? "&after=" + cursor : "")}>
+          {row.label || term(row.kind)}</a>
+        <span>{term(row.kind)} · <SourceLink selection={{ documentId, rowKey: row.rowKey,
+          projectionVersion: doc.projectionVersion }} locator={row.locator} fields={row.fields} /></span>
+        <Reasons codes={row.issues} unavailableValue={row.unavailableValue} />
+      </li>)}</ul></section> : !isPending(doc) && <p>{t("fiche.empty")}</p>}
+    {(cursor || doc.nextCursor) && <nav className="fiche-actions" aria-label={t("fiche.rows")}>
+      {cursor && <a href={pageHref(documentId, previous)} onClick={event =>
+        changeFichePage(event, documentId, previous, prior.slice(0, -1))}>{t(prior.length ? "fiche.previous" : "fiche.first")}</a>}
+      {doc.nextCursor && <a href={pageHref(documentId, doc.nextCursor)} onClick={event =>
+        changeFichePage(event, documentId, doc.nextCursor!, [...prior, cursor ?? null])}>{t("fiche.next")}</a>}</nav>}
+  </>;
   return <article ref={panel} onClick={followFicheLink} className="panel fiche">
     {selection && selected ? <>
       <a href={base} data-fiche-return>{t("fiche.doc")}</a>
@@ -75,23 +94,17 @@ export function DocumentFiche({ documentId, rowKey, projectionVersion, canManage
       {(selected.issues.length > 0 || selected.unavailableValue) && <aside><h2>{t("fiche.issues")}</h2>
         <Reasons codes={selected.issues} unavailableValue={selected.unavailableValue} /></aside>}
       {canManage && selected.kind !== "header" && <SaveWork selection={selection} issues={selected.issues} initialIssue={workIssue} />}
+      <div><ArticlePassport href={articlePassportHref(selection, selected)} canManage={canManage} /></div>
       <FicheFields selection={selection} fields={selected.fields} workIssue={workIssue} tracker={tracker} />
       <FicheRelations selection={selection} workIssue={workIssue} tracker={tracker} />
     </> : <>
       <FicheHeader key={documentId + doc.status} doc={doc} pending={isPending(doc)} />
-      {doc.items.length > 0 ? <section><h2>{t("fiche.rows")}</h2>
-        <ul className="fiche-rows">{doc.items.map(row => <li key={row.rowKey}>
-          <a href={ficheHref(documentId, row.rowKey, doc.projectionVersion) + (cursor ? "&after=" + cursor : "")}>
-            {row.label || term(row.kind)}</a>
-          <span>{term(row.kind)} · <SourceLink selection={{ documentId, rowKey: row.rowKey,
-            projectionVersion: doc.projectionVersion }} locator={row.locator} fields={row.fields} /></span>
-          <Reasons codes={row.issues} unavailableValue={row.unavailableValue} />
-        </li>)}</ul></section> : !isPending(doc) && <p>{t("fiche.empty")}</p>}
-      {(cursor || doc.nextCursor) && <nav className="fiche-actions" aria-label={t("fiche.rows")}>
-        {cursor && <a href={pageHref(documentId, previous)} onClick={event =>
-          changeFichePage(event, documentId, previous, prior.slice(0, -1))}>{t(prior.length ? "fiche.previous" : "fiche.first")}</a>}
-        {doc.nextCursor && <a href={pageHref(documentId, doc.nextCursor)} onClick={event =>
-          changeFichePage(event, documentId, doc.nextCursor!, [...prior, cursor ?? null])}>{t("fiche.next")}</a>}</nav>}
+      {!cursor && !isPending(doc) && doc.rowCount > 0 && (doc.status === "available" || doc.status === "partial") ?
+        <FicheArticleResults key={doc.projectionVersion} doc={doc} navigation={navigation} canManage={canManage}
+          refreshPublication={request.retry}>{physical}</FicheArticleResults> : <>
+          {!isPending(doc) && <p><a href={directoryHref("exceptions", { documentId })}>{t("demoArticles.exceptions")}</a></p>}
+          {physical}
+        </>}
     </>}
   </article>;
 }

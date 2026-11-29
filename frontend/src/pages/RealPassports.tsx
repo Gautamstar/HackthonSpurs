@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { t as msg, type MessageKey } from "../i18n/messages";
+import { ContextualDpp } from "./ContextualDpp";
 import { Dpp } from "./Dpp";
 import "./Problems.css";
 
@@ -19,7 +20,8 @@ export function RealPassports({ address, receipts, sample }: { address: string; 
           <a key={href} href={href} aria-current={id === showSample ? "page" : undefined}>{msg(label)}</a>
         ))}
       </nav>
-      {showSample ? sample : <Dpp receipts={receipts} />}
+      {showSample ? sample : address ? <ContextualDpp key={window.location.hash} id={address}
+        query={window.location.hash.split("?")[1] ?? ""} /> : <Dpp receipts={receipts} />}
     </div>
   );
 }

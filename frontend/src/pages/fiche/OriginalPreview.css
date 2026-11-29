@@ -1,0 +1,11 @@
+.original-preview { margin-block: 1rem; }
+.original-preview summary { cursor: pointer; font-weight: 650; }
+.original-preview label { display: block; margin: .75rem 0; }
+.original-preview__viewport { max-width: 100%; max-height: 62vh; overflow: auto; border: 1px solid var(--line); }
+.original-preview__viewport img { display: block; max-width: none; }
+.original-preview__viewport object { display: block; width: 100%; height: 56vh; }
+
+.original-preview__text { padding: clamp(1rem, 3vw, 2.5rem); }
+.original-preview__text header { color: var(--muted); margin-block-end: 1.5rem; }
+.original-preview__text p { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; }
+.original-preview__native { margin: 1rem; }

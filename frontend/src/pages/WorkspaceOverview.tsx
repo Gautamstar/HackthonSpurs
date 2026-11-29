@@ -3,6 +3,7 @@ import { trackerHref, type TrackerSelection } from "../data/trackerAddress";
 import { t } from "../i18n/messages";
 import { KpiStrip } from "./KpiStrip";
 import { WorkspaceAutomation } from "./WorkspaceAutomation";
+import { WorkspaceEvidence } from "./WorkspaceEvidence";
 import { ResumeWork } from "./work/ResumeWork";
 import "./PrivateProducts.css";
 
@@ -22,10 +23,11 @@ function FirstPageAnalysis({ manufacturer }: { manufacturer: string }) {
 export function WorkspaceOverview({ real, lastScope, manufacturer = "", canScan = false }: {
   real: boolean; lastScope?: TrackerSelection; manufacturer?: string; canScan?: boolean;
 }) {
-  return <section className="private-proof"><header><h1>{t("hybrid.workspace")}</h1>
-    <p>{t("hybrid.workspaceIntro")}</p></header>
+  return <section className="private-proof"><header><h1>{t(real ? "demoUx.dashboard" : "hybrid.workspace")}</h1>
+    <p>{t("hybrid.workspaceIntro")}</p>
+    {real && canScan && <a className="btn btn--primary" href="#/documents?upload=1">{t("demoUx.uploadDocuments")}</a>}</header>
   {real && canScan && <ResumeWork />}
-  {real && <WorkspaceAutomation />}
+  {real && <><WorkspaceAutomation /><WorkspaceEvidence lastScope={lastScope} canManage={canScan} /></>}
   {!real && <p>{t("documents.mockModeResultsAreInventedKeptIn")}</p>}
   <div className="workspace-overview__areas">
     <section className="panel private-proof"><h2>{t("productEvidence.products")}</h2>

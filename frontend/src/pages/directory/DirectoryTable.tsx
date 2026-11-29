@@ -1,5 +1,7 @@
 import type { MouseEvent } from "react";
 import type { DirectoryCollection, DirectoryEntry } from "../../api/evidenceDirectory";
+import { directoryHref } from "../../data/directoryNavigation";
+import { isWorkIssue } from "../work/workTargets";
 import { ficheSourceHref } from "../../data/ficheSource";
 import { ficheHref } from "../../data/receiptRoutes";
 import { getLanguage } from "../../i18n/locale";
@@ -66,7 +68,7 @@ export function DirectoryTable({ collection, items, onOpen }: {
   collection: DirectoryCollection; items: DirectoryEntry[]; onOpen: (entry: DirectoryEntry) => void;
 }) {
   const dates = new Intl.DateTimeFormat(getLanguage(), { dateStyle: "medium" });
-  const documents = collection === "documents";
+  const documents = collection === "documents", attention = collection === "exceptions";
   return <div className="directory__scroll" role="region" aria-label={t("directory.table", t(`directory.${collection}`))} tabIndex={0}>
     <table className="directory__table">
       <caption className="visually-hidden">{t(`directory.${collection}`)}</caption>
@@ -75,9 +77,12 @@ export function DirectoryTable({ collection, items, onOpen }: {
         <th scope="col">{t("directory.status")}</th>
         <th scope="col">{t(documents ? "directory.received" : "directory.details")}</th>
         <th scope="col">{t(documents ? "directory.scopes" : "directory.source")}</th>
+        {(documents || attention) && <th scope="col">{t("demoUx.actions")}</th>}
       </tr></thead>
       <tbody>{items.map((entry) => {
-        const href = ficheHref(entry.documentId, entry.rowKey, entry.projectionVersion);
+        const source = ficheHref(entry.documentId, entry.rowKey, entry.projectionVersion);
+        const issue = attention && entry.rowKey && entry.projectionVersion && entry.issues.find(isWorkIssue);
+        const href = issue ? source + "&" + new URLSearchParams({ issue }) : source;
         const further = entry.locator && entry.rowKey && entry.projectionVersion ?
           ficheSourceHref({ documentId: entry.documentId, rowKey: entry.rowKey, projectionVersion: entry.projectionVersion }, entry.locator) : undefined;
         const revision = collection === "products" && entry.fields.find((field) => field.field === "revision" && field.normalized)?.literal;
@@ -109,6 +114,16 @@ export function DirectoryTable({ collection, items, onOpen }: {
               </a>}
             </> : <span className="muted">{t("directory.noLocation")}</span>}
           </td>
+          {documents && <td><div className="directory__row-actions">
+            {(["products", "materials"] as const).map(c => <a key={c} href={directoryHref(c, { documentId: entry.documentId })}>
+              {t(`directory.${c}`)}</a>)}
+            {(entry.issues.length > 0 || ["partial", "unclassified", "failed"].includes(entry.status)) &&
+              <a href={directoryHref("exceptions", { documentId: entry.documentId })}>{t("demoUx.attention")}</a>}
+          </div></td>}
+          {attention && <td><span className="directory__meta">{t(entry.readingState === "Failed" ||
+            entry.status === "unclassified" || entry.issues.some(i => ["no_readable_text", "incomplete_or_unclassified_text"].includes(i))
+            ? "demoUx.checkReading" : "demoUx.checkSource")}</span>
+          <a href={href} data-attention-action onClick={event => remember(event, entry, onOpen)}>{t("demoUx.review")}</a></td>}
         </tr>;
       })}</tbody>
     </table>

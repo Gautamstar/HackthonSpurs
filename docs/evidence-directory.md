@@ -71,6 +71,24 @@ detail. A schema match does not certify the business values, coverage arithmetic
 
 ## Use the directory in the workspace
 
+The Workspace dashboard uses one six-row material sample ordered by newest receipt.
+A cost preview shows the observed value, its basis (unit cost or extended line cost),
+the currency carried by that exact field when identified, and the source citation.
+It is neither a workspace-wide total nor a conversion, and no second page is loaded.
+An absent currency or cost stays unknown. Open Materials to browse the full collection. The
+same page supplies the material-row indicator. Other observed catalog indicators
+read a single bounded page each; a continuation marks the figure as a lower bound.
+Issued passports have no workspace-wide catalog count.
+
+Material value and origin evidence use the existing tracker request for one exact
+native BOM receipt and one observed product revision. If there is no already
+selected scope, a single eligible scope is opened only when the product page
+proves it is the only one; otherwise the dashboard offers source choices and the
+tracker. The value chart is shown only when a positive comparable material
+denominator is complete. Regional, non-regional and unestablished origin remain
+distinct; a missing denominator never becomes zero. The cost-basis date comes
+from the native source, not the evidence evaluation date.
+
 With no explicit start-page preference or incoming address, a private account
 opens **Documents**. All seven side navigation links use this API in HTTP mode.
 They sort and filter the full authorized collection; only the current page is

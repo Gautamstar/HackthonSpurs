@@ -31,17 +31,17 @@ export interface DirectoryEntry {
   fields: ObservedField[];
 }
 
-interface DirectoryPage { items: DirectoryEntry[]; nextCursor: string | null }
+export interface DirectoryPage { items: DirectoryEntry[]; nextCursor: string | null }
 
 /** Check whether a private route names one of the actual server directory collections. */
 export function isDirectoryCollection(value: string): value is DirectoryCollection {
   return DIRECTORY_COLLECTIONS.some((collection) => collection === value);
 }
 
-/** Read one server-filtered page for an authorized collection; forward the opaque cursor unchanged. */
+/** Read one authorized server-filtered page at the requested limit, forwarding the opaque cursor unchanged. */
 export function getDirectoryPage(collection: DirectoryCollection, filters: DirectoryFilters,
-  scope?: DirectoryScope, cursor?: string, signal?: AbortSignal) {
-  const query = new URLSearchParams({ sort: filters.sort, limit: "25" });
+  scope?: DirectoryScope, cursor?: string, signal?: AbortSignal, limit = 25) {
+  const query = new URLSearchParams({ sort: filters.sort, limit: String(limit) });
   if (filters.q) query.set("q", filters.q);
   if (filters.kind) query.set("kind", filters.kind);
   if (filters.status) query.set("status", filters.status);

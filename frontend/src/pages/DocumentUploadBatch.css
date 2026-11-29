@@ -1,0 +1,12 @@
+.upload-batch__files, .upload-batch__consent-files { padding: 0; margin-block: 12px; list-style: none; }
+.upload-batch__file { display: flex; justify-content: space-between; align-items: baseline; gap: 8px 16px; margin-block: 4px; }
+.upload-batch__file > div { min-inline-size: 0; }
+.upload-batch__file > div:first-child { display: grid; gap: 2px; }
+.upload-batch__file .docs__selected-name { max-inline-size: 44ch; overflow-wrap: anywhere; }
+.upload-batch__state { display: flex; flex-wrap: wrap; justify-content: end; gap: 4px 14px; }
+.upload-batch__consent-files { list-style: disc; padding-inline-start: 20px; overflow-wrap: anywhere; }
+.upload-batch__help { max-inline-size: 72ch; }
+@media (max-width: 650px) {
+  .upload-batch__file { flex-direction: column; align-items: start; }
+  .upload-batch__state { justify-content: start; }
+}

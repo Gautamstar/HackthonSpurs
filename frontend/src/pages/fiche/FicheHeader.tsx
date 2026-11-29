@@ -1,3 +1,4 @@
+import { OriginalPreview } from "./OriginalPreview";
 import { describeProblem } from "../../api/client";
 import type { ObservationPage } from "../../api/observations";
 import { documentOriginalUrl } from "../../api/storage";
@@ -47,5 +48,6 @@ export function FicheHeader({ doc, pending }: { doc: ObservationPage; pending: b
     {!pending && doc.readingState === "Completed" && formatLabel(doc.mediaType) === "XLSX" && <FicheScopes doc={doc} />}
     <div className="fiche-actions"><a href={readingHref(doc.documentId)}>{t("fiche.raw")}</a>
       {doc.originalDownloadAllowed && <a href={documentOriginalUrl(doc.documentId, true)} download>{t("fiche.original")}</a>}</div>
+    {doc.originalDownloadAllowed && <OriginalPreview key={doc.documentId} id={doc.documentId} media={doc.mediaType} />}
   </header>;
 }

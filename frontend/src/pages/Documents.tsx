@@ -1,5 +1,5 @@
 import { backToBusinessHref, followFicheLink } from "../data/ficheNavigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { apiMode } from "../api/client";
 import { observationsUrl, type ObservationPage } from "../api/observations";
 import type { DirectoryScope } from "../api/evidenceDirectory";
@@ -18,6 +18,7 @@ import { ReadProblem } from "./fiche/ReadProblem";
 import { usePrivateRead } from "./fiche/usePrivateRead";
 import "../styles/ui.css";
 import "./Documents.css";
+import { emptyBatch, type UploadBatch } from "./uploadBatch";
 
 interface DocumentsProps {
   documentId: string;
@@ -78,7 +79,7 @@ function DocumentDetail({ documentId, address, addressKey, navigation, canUpload
         : <a ref={back} href={returnList}>{t("directory.return", t(`directory.${origin?.collection ?? "documents"}`))}</a>}
     </nav>
     <DocumentFiche key={addressKey ?? documentId} documentId={documentId}
-      rowKey={address?.rowKey} projectionVersion={address?.projectionVersion} canManage={canUpload} tracker={fromTracker} />
+      rowKey={address?.rowKey} projectionVersion={address?.projectionVersion} canManage={canUpload} tracker={fromTracker} navigation={navigation} />
   </section>;
 }
 
@@ -86,6 +87,8 @@ function DocumentDetail({ documentId, address, addressKey, navigation, canUpload
 export function Documents(props: DocumentsProps) {
   const { documentId, scope, navigation, canUpload, rememberReceipt } = props;
   const add = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (props.addressKey === "documents?upload=1" && canUpload) add.current?.focus(); }, [props.addressKey, canUpload]);
+  const [batch, setBatch] = useState<UploadBatch>(emptyBatch);
   const real = apiMode === "http";
 
   /** Route a newly accepted real receipt to its own fiche without asking for another file. */
@@ -113,7 +116,7 @@ export function Documents(props: DocumentsProps) {
       <p className="docs__subtitle">{t("documents.mockModeResultsAreInventedKeptIn")}</p>
     </div></header>}
     {canUpload && <div ref={add} className="directory__upload" tabIndex={-1}>
-      <DocumentUploadPanel onSelect={() => undefined} onAccepted={openReceipt} />
+      <DocumentUploadPanel batch={batch} setBatch={setBatch} onSelect={() => undefined} onAccepted={openReceipt} />
     </div>}
     {real && <DocumentUtilities canManage={canUpload} />}
   </section>;

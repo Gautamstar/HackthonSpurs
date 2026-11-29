@@ -1,0 +1,86 @@
+import type { DirectoryEntry } from "../../api/evidenceDirectory";
+import type { ObservedField, RowSelection } from "../../api/observations";
+import { receiptLocation } from "../../data/ficheSource";
+import { ficheHref } from "../../data/receiptRoutes";
+import { t } from "../../i18n/messages";
+import { directoryTitle, directoryStatus } from "../directory/presentation";
+import { articlePassportHref } from "./articlePassport";
+import { Reasons, SourceLink } from "./FicheEvidence";
+import { term } from "./labels";
+
+/** Preserve every different printed literal and mark non-candidates without resolving them. */
+function literals(fields: ObservedField[], names: readonly string[], units?: "cost" | "quantity") {
+  return [...new Set(fields.flatMap(field => {
+    if (!names.includes(field.field) || !field.literal?.trim()) return [];
+    const unit = field.unit?.trim();
+    const value = field.literal + (units && unit ? " · " + unit : units === "cost" ? " · " + t("demoArticles.noCurrency") : "");
+    return [field.status === "candidate" ? value : value + " · " + term(field.status)];
+  }))];
+}
+
+/** Render an absent summary value without inventing data from nearby rows or other files. */
+function Values({ values }: { values: string[] }) {
+  return values.length > 0 ? values.map(value => <span key={value}>{value}</span>) :
+    <span className="muted">{t("demoArticles.missing")}</span>;
+}
+
+/** Provide private preparation or explain the existing administrator-only permission. */
+export function ArticlePassport({ href, canManage, onOpen, showUnavailable = false }: {
+  href?: string; canManage: boolean; onOpen?: () => void; showUnavailable?: boolean;
+}) {
+  if (!href) return showUnavailable ? <small>{t("demoArticles.passportUnavailable")}</small> : null;
+  return canManage ? <a className="article-results__passport" data-article-passport={href}
+    href={href} onClick={(event) => {
+      if (!event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey)
+        onOpen?.();
+    }}>{t("demoArticles.passport")}</a> :
+    <small>{t("demoArticles.adminRequired")}</small>;
+}
+
+/** Render the bounded, document-scoped results with exact row and source actions. */
+export function FicheArticleRows({ entries, canManage, onPassport }: {
+  entries: DirectoryEntry[]; canManage: boolean; onPassport: (href: string) => void;
+}) {
+  return <div className="article-results__scroll" tabIndex={0} role="region" aria-label={t("demoArticles.tableRegion")}>
+    <table className="article-results__table">
+      <caption className="visually-hidden">{t("demoArticles.title")}</caption>
+      <thead><tr>{(["article", "description", "supplier", "quantity", "cost", "origin", "reading"] as const)
+        .map(col => <th key={col} scope="col">{t(`demoArticles.${col}`)}</th>)}</tr></thead>
+      <tbody>{entries.map(entry => {
+        const selection: RowSelection = { documentId: entry.documentId, rowKey: entry.rowKey!,
+          projectionVersion: entry.projectionVersion! };
+        const title = directoryTitle(entry, "results");
+        const identifiers = literals(entry.fields, ["partId", "productId", "revision"]).filter(value => value !== title);
+        const hasCost = entry.fields.some(field => ["unitCost", "extendedCost"].includes(field.field) && field.literal?.trim());
+        const passport = entry.locator ? articlePassportHref(selection, {
+          rowKey: selection.rowKey, label: entry.label, kind: entry.kind, scopeKey: entry.scopeKey,
+          locator: entry.locator, fields: entry.fields, issues: entry.issues,
+        }) : undefined;
+        const source = entry.locator && receiptLocation(entry.locator) ? entry.locator :
+          entry.fields.flatMap(field => field.evidence).find(evidence => !!receiptLocation(evidence.locator))?.locator ?? entry.locator;
+        return <tr key={entry.id}>
+          <th scope="row">
+            <a href={ficheHref(selection.documentId, selection.rowKey, selection.projectionVersion)}>{title}</a>
+            <span className="article-results__type">{term(entry.kind)}</span>
+            {identifiers.map(value => <span key={value}>{value}</span>)}
+            <ArticlePassport href={passport} canManage={canManage} showUnavailable onOpen={passport ? () => onPassport(passport) : undefined} />
+          </th>
+          <td><Values values={literals(entry.fields, ["description"])} /></td>
+          <td><Values values={literals(entry.fields, ["supplier", "supplierId", "supplierName"])} /></td>
+          <td><Values values={literals(entry.fields, ["quantity", "quantityUnit"], "quantity")} /></td>
+          <td>{hasCost ? <dl>
+            {(["unitCost", "extendedCost"] as const).map(field => entry.fields.some(value => value.field === field && value.literal?.trim()) &&
+              <div key={field}><dt>{term(field)}</dt><dd><Values values={literals(entry.fields, [field], "cost")} /></dd></div>)}
+          </dl> : <Values values={[]} />}</td>
+          <td><Values values={literals(entry.fields, ["declaredOrigin"])} /></td>
+          <td>
+            <strong>{directoryStatus(entry)}</strong>
+            <Reasons codes={entry.issues} />
+            {source ? <div><SourceLink selection={selection} locator={source} fields={entry.fields} /></div> :
+              <span className="muted">{t("fiche.unavailableLocation")}</span>}
+          </td>
+        </tr>;
+      })}</tbody>
+    </table>
+  </div>;
+}

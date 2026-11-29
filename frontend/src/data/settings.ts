@@ -1,6 +1,5 @@
 import { t as msg } from "../i18n/messages";
 import { useEffect, useSyncExternalStore } from "react";
-import { apiMode } from "../api/client";
 import { mainNav, type RouteId } from "../components/nav";
 
 export type ThemeChoice = "system" | "light" | "dark";
@@ -61,7 +60,7 @@ const DEFAULTS: Settings = {
   defaultAccessDays: 90,
   theme: legacyTheme(),
   density: "comfortable",
-  startPage: apiMode === "http" ? "documents" : "workspace",
+  startPage: "workspace",
 };
 
 function load(): State {
