@@ -42,6 +42,7 @@ function parseHash(hash: string, startPage: RouteId): Route {
     id: allNav.find((n) => n.id === id)?.id ?? startPage,
     documentId: parts[1] ?? "",
     documentLocator: id === "documents" ? parseReadingLocator(parts[2], parts[3] ?? "", query) : undefined,
+    documentQuote: id === "documents" ? new URLSearchParams(query).get("quote")?.slice(0, 200) || undefined : undefined,
     assertionId: id === "review" && parts[2] === "assertion" ? parts[3] ?? "" : undefined,
     productLineId: id === "products" && parts[1] === "line" ? parts[2] ?? "" : undefined,
     tracker: id === "products" && path === "products/tracker" ? parseTrackerAddress(query) : undefined,

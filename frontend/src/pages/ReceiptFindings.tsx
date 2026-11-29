@@ -15,7 +15,9 @@ function show(id: GroupId) {
 }
 
 /** What the text rules notice in this browser's receipts, clearly apart from reviewed evidence. */
-export function ReceiptFindings({ receipts, manufacturer }: { receipts: string[]; manufacturer: string }) {
+export function ReceiptFindings({ receipts, manufacturer, onForget }: {
+  receipts: string[]; manufacturer: string; onForget?: (id: string) => void;
+}) {
   const scan = useReceiptScan(receipts, manufacturer);
   const groups = groupFindings(scan.findings);
   return (
@@ -39,14 +41,14 @@ export function ReceiptFindings({ receipts, manufacturer }: { receipts: string[]
       {groups.filter((g) => g.findings.length).map((g) => (
         <section key={g.id} className="panel pr__panel" aria-labelledby={`pr-group-${g.id}`}>
           <h2 id={`pr-group-${g.id}`} tabIndex={-1}>{msg(GROUP_LABEL[g.id])}</h2>
-          <FindingList findings={g.findings} />
+          <FindingList findings={g.findings} onForget={onForget} />
         </section>
       ))}
       {scan.readingNotes.length ? (
         <details className="panel pr__panel pr__notes">
           <summary>{msg("intake.readingNotes", scan.readingNotes.length)}</summary>
           <p className="muted">{msg("intake.readingNotesHint")}</p>
-          <FindingList findings={scan.readingNotes} />
+          <FindingList findings={scan.readingNotes} onForget={onForget} />
         </details>
       ) : null}
       {scan.read && !scan.findings.length ? <p className="muted">{msg("intake.noneFound")}</p> : null}

@@ -14,6 +14,8 @@ export interface SourceRef {
   where: string;
   /** Receipt id when the source is an upload, so it can be opened. */
   documentId?: string;
+  /** Exact text the value was read from, so the reading can point it out. */
+  quote?: string;
 }
 
 export interface BomLine {

@@ -657,3 +657,38 @@
 .queue__status--uncertain {
   color: var(--danger-fg, var(--warn-fg));
 }
+.inventory__saved {
+  justify-self: start;
+}
+
+/* The text a finding was read from, shown before the full reading. */
+.cited {
+  margin: 12px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+.cited--missing {
+  border-left-color: var(--warn-fg);
+}
+.cited__label {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.cited__quote {
+  margin: 0 0 8px;
+  color: var(--ink);
+  white-space: pre-wrap;
+}
+.cited__mark {
+  background: var(--accent-soft, rgb(255 214 10 / 0.35));
+  color: inherit;
+  padding: 0 2px;
+  border-radius: 2px;
+}

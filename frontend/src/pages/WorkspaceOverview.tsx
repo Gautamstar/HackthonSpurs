@@ -5,6 +5,7 @@ import { trackerHref, type TrackerSelection } from "../data/trackerAddress";
 import { t } from "../i18n/messages";
 import { KpiStrip } from "./KpiStrip";
 import { ReceiptPending } from "./ReceiptPending";
+import { StartHere } from "./StartHere";
 import "./PrivateProducts.css";
 
 /** Load only the first authorized inventory page; never imply that its counts are workspace totals. */
@@ -31,6 +32,7 @@ export function WorkspaceOverview({ real, lastScope, manufacturer = "", canScan 
 }) {
   return <section className="private-proof"><header><h1>{t("hybrid.workspace")}</h1>
     <p>{t("hybrid.workspaceIntro")}</p></header>
+  <StartHere />
   {real && canScan ? <KpiStrip manufacturer={manufacturer} /> : null}
   <section className="panel private-proof"><h2>{t("productEvidence.products")}</h2>
     <a className="btn btn--primary" href={lastScope ? trackerHref(lastScope) : "#/products"}>{lastScope ? t("hybrid.resume", lastScope.productKey, lastScope.revision) : t("hybrid.openProducts")}</a></section>
