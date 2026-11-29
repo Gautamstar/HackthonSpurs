@@ -8,6 +8,23 @@
 
 Sign in (`POST /api/auth/login`), then use the same-origin HttpOnly cookie for all document and account requests. Send `X-Workspace-Request: 1` on every POST/PATCH, including login and search. A reader may search, follow a receipt or inspect its review history, but may not upload or save a decision. See [workspace roles and provisioning](../workspace-access.md) and the [schema](openapi.json) for the user-management contract. Treat 401 as an expired/missing session and 403 as a refusal, not a retryable document-processing error. Unauthenticated legacy callers must sign in; document success payloads have not changed.
 
+### Private work continuation
+
+Use `GET /api/workspace/continuation` after sign-in to offer the current account's exact saved task.
+Only `ready` includes coordinates. `empty`, `unavailable` and `read_only` return an explicit
+`target: null`; an unavailable target stays unavailable rather than opening another row.
+Do not use a saved pointer to override an explicitly requested deep link.
+
+An administrator may deliberately save or clear the pointer with
+`POST /api/workspace/continuation` and the workspace request marker. Carry the GET version and a
+new operation UUID, send `target: null` explicitly to clear, and re-read GET after acknowledgement
+or a version conflict. A retry acknowledgement can be older than the current pointer. There is no
+account selector, external URL, content copy, review decision or reliance change. See the
+[continuation integration handoff](../work-continuation.md) for lifecycle, exact selectors and errors.
+The real HTTP harness runs the live response-schema checks inside the existing isolated PostgreSQL,
+API and Workbook Worker setup: `python -B tests/integration/test_work_continuation.py -v`
+(Docker Compose and PowerShell 7.6).
+
 ## Upload → poll → read
 
 | Request | What the UI should do |

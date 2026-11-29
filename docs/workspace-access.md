@@ -8,6 +8,7 @@ Origin Vault has one shared internal workspace. Accounts are local to the instal
 | Consult workspace views, a known receipt, its result and index status | No | Yes | Yes |
 | Search the shared document index, including POST queries | No | Yes | Yes |
 | Upload or send a document for OCR; use review editing controls | No | No | Yes |
+| Resume, save or clear one's own administrator work pointer | No | No | Yes |
 | List/create users, edit roles, reset passwords, deactivate/reactivate | No | No | Yes |
 
 ## Public fixture accounts
@@ -65,6 +66,10 @@ variable, redeploy and change the password when the demo period ends.
 ## API and operating limits
 
 See the [OpenAPI contract](api/openapi.json). Sign in with a JSON body; clients retain the returned HttpOnly cookie and send it on subsequent same-origin calls. Every POST/PATCH, including login, logout, uploads and read-only POST searches, needs `X-Workspace-Request: 1`. Cross-origin credentialed requests are not supported. No raw session tokens or passwords belong in logs, browser storage, shell history or screenshots.
+
+The [work continuation pointer](work-continuation.md) is independent of the browser and session
+cookie: another administrator never sees it, and a reader or demoted administrator receives only a
+read-only state. It does not grant access, preserve a stale target or authorize a review.
 
 Sessions have a fixed eight-hour expiry. Logout revokes the current session; password, role and activation changes invalidate affected sessions. The server reads current account state rather than trusting browser-supplied roles. Authentication failures return 401, insufficient permissions or a missing request marker return 403, conflicts such as duplicate usernames return 409, and the per-origin login limit returns 429. Legacy receipt diagnostics that issue anonymous GETs will return 401; use the authenticated receipt view instead. The application does not offer public invitations, email recovery, SSO, MFA, customer isolation, or an audit console. Keep the demo on loopback; production hosting requires a separate TLS/proxy and access-control review.
 

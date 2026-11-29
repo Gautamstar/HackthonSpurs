@@ -10,6 +10,7 @@ from origin_vault_coverage_probe import review_row
 from origin_vault_fixtures import PRODUCT, ambiguous_book, clean_bom
 from test_applicability import observed_row, received
 from work_continuation_environment import MIGRATION, prepare, switch
+from work_continuation_wire import live_case, validate_wire
 from workspace_client import api_json, session
 
 ROUTE = "/api/workspace/continuation"
@@ -19,6 +20,7 @@ class WorkContinuation(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         """Start only the real local services with invented data and isolated storage."""
+        cls.wire = []
         prepare(cls.addClassCleanup)
         cls.bom = received("continuation-bom.xlsx", clean_bom())
         cls.partial = received("continuation-partial.xlsx", ambiguous_book())
@@ -34,6 +36,11 @@ class WorkContinuation(unittest.TestCase):
         cls.exception = cls.destination(cls.partial, "Nomenclature", 4) | {
             "kind": "exception", "issueCode": "missing_fields",
         }
+
+    @classmethod
+    def tearDownClass(cls):
+        """Check actual route response shapes together without starting another environment."""
+        validate_wire(cls.wire)
 
     @staticmethod
     def destination(document, sheet, row):
@@ -54,8 +61,31 @@ class WorkContinuation(unittest.TestCase):
 
     def check_head(self, cookie, expected):
         """Read one private response and ensure the no-store policy and exact safe shape."""
-        status, headers, actual = api_json(stack.DocumentsAPI.base, ROUTE, cookie=cookie, marked=False)
-        self.assertEqual((status, headers.get("Cache-Control"), actual), (200, "no-store", expected))
+        response = api_json(stack.DocumentsAPI.base, ROUTE, cookie=cookie, marked=False)
+        self.wire.append(live_case("get", expected["state"], response))
+        self.assertEqual((response[0], response[2]), (200, expected))
+
+    def test_live_save_clear_and_problems_match_openapi(self):
+        """Capture explicit-null input, omitted response members and typed HTTP problems in the same stack."""
+        _, _, _, owner = self.account()
+        target = self.material | dict(issueCode=None, assertionId=None, assertionVersion=None)
+        initial = self.save(0, target)
+        for label, body, marked, expected in (
+            ("save", initial, True, (200, {"version": 1})),
+            ("old head", self.save(0, None), True, (409, "work_continuation_version_conflict")),
+            ("omitted target", dict(operationId=str(uuid4()), expectedVersion=1), True,
+             (400, "invalid_work_continuation_request")),
+            ("missing marker", self.save(1, None), False, (403, "workspace_request_required")),
+            ("oversize", initial | {"padding": "x" * 4096}, True, (413, "work_continuation_body_too_large")),
+        ):
+            response = api_json(stack.DocumentsAPI.base, ROUTE, body, owner, marked=marked)
+            self.wire.append(live_case("post", label, response))
+            self.assertEqual((response[0], response[2] if response[0] == 200 else response[2]["code"]), expected)
+        self.check_head(owner, dict(version=1, state="ready", target=self.material))
+        cleared = api_json(stack.DocumentsAPI.base, ROUTE, self.save(1, None), owner)
+        self.wire.append(live_case("post", "clear", cleared))
+        self.assertEqual((cleared[0], cleared[2]), (200, {"version": 2}))
+        self.check_head(owner, dict(version=2, state="empty", target=None))
 
     def test_previous_binaries_preserve_state_after_additive_upgrade(self):
         """Roll back API binaries only and restore the candidate without dropping navigation or document data."""
@@ -80,12 +110,16 @@ class WorkContinuation(unittest.TestCase):
         _, _, _, other = self.account()
         _, _, _, reader = self.account("reader")
         self.check_head(owner, dict(version=0, state="empty", target=None))
-        request(None, ROUTE, status=401)
+        anonymous = api_json(stack.DocumentsAPI.base, ROUTE, marked=False)
+        self.wire.append(live_case("get", "anonymous", anonymous))
+        self.assertEqual(anonymous[0], 401)
         saved = self.save(0, self.exception)
         self.assertEqual(request(owner, ROUTE, saved), {"version": 1})
         self.check_head(other, dict(version=0, state="empty", target=None))
         self.check_head(reader, dict(version=0, state="read_only", target=None))
-        self.assertEqual(request(reader, ROUTE, saved, status=403)["code"], "forbidden")
+        denied = api_json(stack.DocumentsAPI.base, ROUTE, saved, reader)
+        self.wire.append(live_case("post", "reader denied", denied))
+        self.assertEqual((denied[0], denied[2]["code"]), (403, "forbidden"))
         self.assertEqual(api_json(stack.DocumentsAPI.base, "/api/auth/logout", cookie=owner, method="POST")[0], 204)
         request(owner, ROUTE, status=401)
         fresh = session(stack.DocumentsAPI.base, username, password)

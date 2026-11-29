@@ -73,7 +73,8 @@ Require ($spec.paths['/api/hs-codes/suggest'].post -and $spec.paths['/api/docume
 $observations = $spec.paths['/api/documents/{id}/observations'].get
 $directory = $spec.paths['/api/workspace/evidence/{collection}'].get
 $applicability = $spec.paths['/api/documents/{id}/applicability'].get
-Require ($spec.paths.Count -eq 33 -and $applicability -and $directory -and $observations -and $tracker -and $trackerScopes -and $spec.paths['/api/product-lines/{id}/history'].get -and $spec.paths['/api/documents'].get -and $spec.paths['/api/product-lines'].post -and $spec.paths['/api/product-lines/{id}'].get -and $spec.paths['/api/product-lines/{id}/links'].post -and $spec.paths['/api/product-lines/{id}/reliance'].post -and $reviews -and $reviewDetail -and $reviewSave -and $chunks -and $reindex -and $upload -and $status -and $result -and $candidates -and $index -and $search -and $stats) 'Unexpected public routes.'
+$continuation = $spec.paths['/api/workspace/continuation']
+Require ($spec.paths.Count -eq 34 -and $continuation.get -and $continuation.post -and $applicability -and $directory -and $observations -and $tracker -and $trackerScopes -and $spec.paths['/api/product-lines/{id}/history'].get -and $spec.paths['/api/documents'].get -and $spec.paths['/api/product-lines'].post -and $spec.paths['/api/product-lines/{id}'].get -and $spec.paths['/api/product-lines/{id}/links'].post -and $spec.paths['/api/product-lines/{id}/reliance'].post -and $reviews -and $reviewDetail -and $reviewSave -and $chunks -and $reindex -and $upload -and $status -and $result -and $candidates -and $index -and $search -and $stats) 'Unexpected public routes.'
 Require ($upload.parameters[0].name -ceq 'Idempotency-Key' -and $upload.parameters[0].required) 'Missing upload key.'
 $ocr = $upload.parameters | Where-Object name -CEQ 'X-OCR-Provider'
 Require ($ocr -and !$ocr.required -and $ocr.schema.enum -ccontains 'spur') 'SPUR must be an explicit optional header.'
@@ -127,7 +128,7 @@ $partialTracker.evidenceCoveragePercent = $null
 $partialTracker.regionalEvidencePercent = 20
 Require (-not (Matches-Schema $spec.components.schemas.PrivateValueTracker $partialTracker)) 'Incomplete tracker must not claim demonstrated regional percentage.'
 Require (-not (Matches-Schema $spec.components.schemas.TrackerHsHint @{value='8479.90'})) 'A documentary HS hint requires the exact source citation.'
-foreach ($op in @($applicability, $directory, $observations, $upload, $status, $result, $candidates, $reviews, $reviewDetail, $reviewSave, $index, $search, $stats, $chunks, $reindex)) {
+foreach ($op in @($continuation.get, $continuation.post, $applicability, $directory, $observations, $upload, $status, $result, $candidates, $reviews, $reviewDetail, $reviewSave, $index, $search, $stats, $chunks, $reindex)) {
     foreach ($entry in $op.responses.GetEnumerator()) {
         $response = $entry.Value
         if ($response.'$ref') { $response = Resolve-LocalRef $response.'$ref' }
@@ -143,6 +144,39 @@ foreach ($op in @($applicability, $directory, $observations, $upload, $status, $
         }
     }
 }
+
+$continueInput = $continuation.post.requestBody.content['application/json']
+$continueOutput = $continuation.get.responses['200'].content['application/json']
+Require ($continuation.post.requestBody.required) 'Continuation must require a save/clear envelope.'
+foreach ($side in @($continuation.get, $continuation.post)) {
+    $header = Resolve-LocalRef $side.responses['200'].headers['Cache-Control'].'$ref'
+    Require ($header.required -and $header.schema.const -ceq 'no-store') 'Continuation response must be private and noncacheable.'
+}
+foreach ($case in $continueInput.examples.GetEnumerator()) {
+    Require (Matches-Schema $continueInput.schema $case.Value.value) "Invalid continuation request example: $($case.Key)"
+}
+$write = $continueInput.examples.saveException.value.Clone()
+$write.target = $write.target.Clone()
+$write.target.issueCode = $null
+Require (-not (Matches-Schema $continueInput.schema $write)) 'An exception requires a non-null allowed issue for the exact row.'
+$write.target.issueCode = 'missing_fields'
+$write.target.rowKey = "Nomenclature/4`n"
+Require (-not (Matches-Schema $continueInput.schema $write)) 'A row key cannot contain a trailing newline.'
+$write.Remove('target')
+Require (-not (Matches-Schema $continueInput.schema $write)) 'Omitting target must not clear continuation.'
+$write.target = $null
+$write.accountId = $continueInput.examples.saveException.value.target.documentId
+Require (-not (Matches-Schema $continueInput.schema $write)) 'Caller-supplied account selection is not accepted.'
+$ready = $continueOutput.examples.readyRow.value.Clone()
+$ready.target = $ready.target.Clone()
+$ready.target.issueCode = $null
+Require (-not (Matches-Schema $continueOutput.schema $ready)) 'A returned row must omit issueCode, even if input may send null.'
+$ready.target = $continueOutput.examples.readyRow.value.target
+$ready.state = 'unavailable'
+Require (-not (Matches-Schema $continueOutput.schema $ready)) 'Unavailable continuation must not expose stale coordinates.'
+$ready.target = $null
+$ready.state = 'read_only'
+Require (-not (Matches-Schema $continueOutput.schema $ready)) 'Read-only continuation must not expose the private head version.'
 
 $reviewBody = $reviewSave.requestBody.content['application/json']
 $inventory = @{items=@();nextOffset=$null;nextCursor=$null}
