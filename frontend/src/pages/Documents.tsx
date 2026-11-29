@@ -74,7 +74,8 @@ export function Documents({ documentId, locator, canUpload, rememberReceipt }: D
       {real && (documentId ? <a href="#/documents">{t("hybrid.allDocs")}</a> :
         <button className="btn btn--sm" onClick={() => document.getElementById("hybrid-inventory")?.focus()}>{t("hybrid.skipInventory")}</button>)}
       <div className={documentId ? "hybrid-docs-reading" : "hybrid-docs-inbox"}>
-        {canUpload && <DocumentUploadPanel onSelect={startUpload} onAccepted={openReceipt} />}
+        {canUpload && <DocumentUploadPanel onSelect={startUpload} onAccepted={openReceipt}
+          onQueued={(id) => { rememberReceipt(id); setRefresh((n) => n + 1); }} />}
         {real && !documentId && <div tabIndex={-1} id="hybrid-inventory"><DocumentInventory key={refresh} screen="documents" /></div>}
       </div>
       {real && <details className="panel hybrid-tools"><summary>{t("hybrid.searchTools")}</summary>

@@ -9,6 +9,7 @@ import { WorkbookReading } from "./WorkbookReading";
 import { DocumentInspector } from "./DocumentInspector";
 import { DocumentIndex } from "./DocumentIndex";
 import type { DocumentStatus, ReadWarning } from "../api/types";
+import { FailureText } from "../components/FailureReason";
 
 const STATE_KEYS = { Queued: "receipt.stateQueued", Processing: "receipt.stateProcessing",
   Failed: "receipt.stateFailed", Completed: "receipt.stateCompleted" } as const;
@@ -103,7 +104,7 @@ export function DocumentReading({ id, locator, canReindex, onVerified }: {
       <p>{msg("documentReading.keepThisLinkToCheckTheSame")} <a href={readingHref(id)}>{id}</a></p>
       <div role="status">
         {status && <p>{stateLabel(status.state)} {msg("documentReading.attempt")} {status.attempt}</p>}
-        {status?.state === "Failed" && <p>{describeProblem(status.failureCode ?? "processing_failed")} ({status.failureCode})</p>}
+        {status?.state === "Failed" && <p><FailureText code={status.failureCode} /> <span className="muted">({status.failureCode})</span></p>}
         {notice && <p>{notice}</p>}
       </div>
       {apiMode === "http" && <><DocumentIndex key={revision} id={id} />

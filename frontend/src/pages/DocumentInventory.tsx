@@ -1,6 +1,7 @@
-import { useCallback, useId, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
 import { describeProblem } from "../api/client";
-import { getDocumentInventory, type DocumentInventoryItem } from "../api/documentInventory";
+import { getDocumentInventory, type DocumentInventoryItem, type DocumentInventoryPage } from "../api/documentInventory";
+import { FailureReason } from "../components/FailureReason";
 import { readingHref, receiptHref } from "../data/receiptRoutes";
 import { usePrivateQuery } from "../data/usePrivateQuery";
 import { getLanguage } from "../i18n/locale";
@@ -22,6 +23,44 @@ export function InventorySummary({ item }: { item: DocumentInventoryItem }) {
   </>;
 }
 
+const FIRST_DELAY = 2_000;
+const MAX_DELAY = 10_000;
+/** Stop after about ten minutes, so a receipt no worker will pick up does not poll forever. */
+const MAX_CHECKS = 70;
+
+/**
+ * Keep the shown page current while any receipt on it is still queued or processing. Fresh rows
+ * replace the page quietly, without the loading state a manual refresh shows. Checks start at 2 s,
+ * back off to 10 s and pause while the tab is hidden.
+ */
+function useLiveInventory(loaded: DocumentInventoryPage | undefined, cursor: string | undefined) {
+  const [live, setLive] = useState<{ base: DocumentInventoryPage; data: DocumentInventoryPage }>();
+  const page = live && live.base === loaded ? live.data : loaded;
+  const pending = !!page?.items.some((i) => i.state === "Queued" || i.state === "Processing");
+
+  useEffect(() => {
+    if (!pending || !loaded) return;
+    const controller = new AbortController();
+    let delay = FIRST_DELAY;
+    let checks = 0;
+    let timer = 0;
+    const schedule = () => {
+      if (controller.signal.aborted || ++checks > MAX_CHECKS) return;
+      timer = window.setTimeout(() => {
+        if (document.hidden) { schedule(); return; }
+        void getDocumentInventory(cursor, controller.signal).then((data) => {
+          setLive({ base: loaded, data });
+          delay = Math.min(delay * 1.5, MAX_DELAY);
+        }).catch(() => { delay = MAX_DELAY; }).finally(schedule);
+      }, delay);
+    };
+    schedule();
+    return () => { controller.abort(); window.clearTimeout(timer); };
+  }, [pending, loaded, cursor]);
+
+  return page;
+}
+
 /** Let a verified workspace account open or select a receipt without knowing its identifier. */
 export function DocumentInventory({ screen, onSelect, inspect }: {
   screen: "documents" | "review" | "workbook" | "source";
@@ -33,7 +72,8 @@ export function DocumentInventory({ screen, onSelect, inspect }: {
   const cursor = cursors[cursors.length - 1];
   const read = useCallback((signal: AbortSignal) => getDocumentInventory(cursor, signal), [cursor]);
   const { state, reload } = usePrivateQuery(read);
-  const page = state.kind === "ready" ? state.data : undefined;
+  const loaded = state.kind === "ready" ? state.data : undefined;
+  const page = useLiveInventory(loaded, cursor);
   const next = page?.nextCursor;
   const hasPrevious = cursors.length > 1;
   const items = (page?.items ?? []).filter((item) => screen !== "workbook" || item.mediaType === workbook && !item.sendToOcr);
@@ -57,6 +97,7 @@ export function DocumentInventory({ screen, onSelect, inspect }: {
           <InventorySummary item={item} />
         </a>}
       {screen === "documents" && item.state === "Completed" && <a href={receiptHref("review", item.id)}>{t("receiptReview.openReview")}</a>}
+      {item.state === "Failed" && <FailureReason id={item.id} />}
       <details><summary>{t("hybrid.receiptId")}</summary><small className="mono">{item.id}</small></details>
       {inspect && item.state === "Completed" && <a className="tracker-inventory-link"
         href={readingHref(item.id)} target="_blank" rel="noreferrer">{t("tracker.inspectReceipt")}</a>}
