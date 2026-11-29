@@ -822,6 +822,8 @@
   "sidebar.waiting": "waiting",
   "signIn.checkAgain": "Check again",
   "signIn.checkingYourSession": "Checking your session…",
+  "signIn.demoAdmin": "Sign in as demo admin",
+  "signIn.demoNote": "Shared demo account. Do not upload private documents.",
   "signIn.password": "Password",
   "signIn.signIn": "Sign in",
   "signIn.signInOriginVault": "Sign in · Origin Vault",

@@ -822,6 +822,8 @@
   "sidebar.waiting": "pendientes",
   "signIn.checkAgain": "Volver a comprobar",
   "signIn.checkingYourSession": "Comprobando tu sesión…",
+  "signIn.demoAdmin": "Entrar como administrador de demostración",
+  "signIn.demoNote": "Cuenta de demostración compartida. No cargue documentos privados.",
   "signIn.password": "Contraseña",
   "signIn.signIn": "Iniciar sesión",
   "signIn.signInOriginVault": "Iniciar sesión · Origin Vault",

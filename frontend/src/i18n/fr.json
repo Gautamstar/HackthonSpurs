@@ -822,6 +822,8 @@
   "sidebar.waiting": "en attente",
   "signIn.checkAgain": "Vérifier à nouveau",
   "signIn.checkingYourSession": "Vérification de votre session…",
+  "signIn.demoAdmin": "Se connecter comme administrateur de démonstration",
+  "signIn.demoNote": "Compte de démonstration partagé. Ne téléversez pas de documents privés.",
   "signIn.password": "Mot de passe",
   "signIn.signIn": "Se connecter",
   "signIn.signInOriginVault": "Connexion · Origin Vault",
