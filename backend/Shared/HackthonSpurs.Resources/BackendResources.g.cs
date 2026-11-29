@@ -32,6 +32,7 @@ public static class Errors
     public static readonly BackendError Forbidden = new("forbidden", "Your role does not allow this action.", 403, false);
     public static readonly BackendError WorkspaceRequestRequired = new("workspace_request_required", "The workspace request header is required.", 403, false);
     public static readonly BackendError LoginRateLimited = new("login_rate_limited", "Too many sign-in attempts. Wait a minute and try again.", 429, false);
+    public static readonly BackendError JudgeUploadRateLimited = new("judge_upload_rate_limited", "The evaluation upload limit has been reached.", 429, false);
     public static readonly BackendError InvalidAuthRequest = new("invalid_auth_request", "Check the account fields and try again.", 400, false);
     public static readonly BackendError UserNotFound = new("user_not_found", "User not found.", 404, false);
     public static readonly BackendError UsernameTaken = new("username_taken", "That username is already in use.", 409, false);
@@ -118,26 +119,26 @@ public static class Errors
             IdempotencyConflict, IndexNotReady, ResultNotReady, ProcessingFailed,
             FileTooLarge, UnsupportedMediaType, CandidatesOverBudget, OcrDisabled,
             ServiceUnavailable, AuthenticationRequired, InvalidCredentials, Forbidden,
-            WorkspaceRequestRequired, LoginRateLimited, InvalidAuthRequest, UserNotFound,
-            UsernameTaken, LastActiveAdmin, SelfLockout, InvalidSearch,
-            EmbeddingsNotConfigured, EmbeddingProviderTimeout, EmbeddingProviderUnavailable, EmbeddingProviderRejected,
-            EmbeddingResponseInvalid, InvalidReaderRequest, UnsupportedImageType, LengthRequired,
-            ImageTooLarge, EmptyImage, IncompleteImage, InvalidReaderResult,
-            ReaderCredentialsRejected, ReaderRequestRejected, ReaderTimeout, ReaderUnavailable,
-            ReaderRejected, OriginalMismatch, OriginalUnavailable, DocumentTimeout,
-            UnsupportedDocument, DocumentNotRenderable, TooManyPages, RendererUnavailable,
-            LeaseExpired, IndexLeaseExpired, IndexSourceInvalid, NoReadableText,
-            OcrRecordBoundariesUnverified, WorkbookUnreadable, WorkbookOverBudget, WorkbookNoValues,
-            WorkbookSheetSkipped, FixtureMismatch, InvalidFixtureRequest, UnsupportedFixture,
-            OcrPageOverBudget, OcrJsonOverBudget, UnreadableRegion, InvalidDocumentInventoryRequest,
-            InvalidReviewRequest, ReviewAssertionNotFound, ReviewSourceUnresolved, ReviewVersionConflict,
-            ReviewOperationConflict, ReviewBodyTooLarge, InvalidProductRequest, ProductLineNotFound,
-            ProductLineExists, ProductSourceUnconfirmed, ProductVersionConflict, ProductOperationConflict,
-            ProductLinkConflict, ProductLinkLimit, ProductRelianceUnavailable, ProductBodyTooLarge,
-            HsUnavailable, HsProviderFailed, AuditUnavailable, AuditProviderFailed,
-            InvalidObjectName, LegacyStorageDisabled, ObjectNotFound, CsvNoValues,
-            CsvOverBudget, CsvUnreadable, InvalidObservationQuery, ObservationRowNotFound,
-            ObservationVersionChanged, InvalidEvidenceDirectoryRequest,
+            WorkspaceRequestRequired, LoginRateLimited, JudgeUploadRateLimited, InvalidAuthRequest,
+            UserNotFound, UsernameTaken, LastActiveAdmin, SelfLockout,
+            InvalidSearch, EmbeddingsNotConfigured, EmbeddingProviderTimeout, EmbeddingProviderUnavailable,
+            EmbeddingProviderRejected, EmbeddingResponseInvalid, InvalidReaderRequest, UnsupportedImageType,
+            LengthRequired, ImageTooLarge, EmptyImage, IncompleteImage,
+            InvalidReaderResult, ReaderCredentialsRejected, ReaderRequestRejected, ReaderTimeout,
+            ReaderUnavailable, ReaderRejected, OriginalMismatch, OriginalUnavailable,
+            DocumentTimeout, UnsupportedDocument, DocumentNotRenderable, TooManyPages,
+            RendererUnavailable, LeaseExpired, IndexLeaseExpired, IndexSourceInvalid,
+            NoReadableText, OcrRecordBoundariesUnverified, WorkbookUnreadable, WorkbookOverBudget,
+            WorkbookNoValues, WorkbookSheetSkipped, FixtureMismatch, InvalidFixtureRequest,
+            UnsupportedFixture, OcrPageOverBudget, OcrJsonOverBudget, UnreadableRegion,
+            InvalidDocumentInventoryRequest, InvalidReviewRequest, ReviewAssertionNotFound, ReviewSourceUnresolved,
+            ReviewVersionConflict, ReviewOperationConflict, ReviewBodyTooLarge, InvalidProductRequest,
+            ProductLineNotFound, ProductLineExists, ProductSourceUnconfirmed, ProductVersionConflict,
+            ProductOperationConflict, ProductLinkConflict, ProductLinkLimit, ProductRelianceUnavailable,
+            ProductBodyTooLarge, HsUnavailable, HsProviderFailed, AuditUnavailable,
+            AuditProviderFailed, InvalidObjectName, LegacyStorageDisabled, ObjectNotFound,
+            CsvNoValues, CsvOverBudget, CsvUnreadable, InvalidObservationQuery,
+            ObservationRowNotFound, ObservationVersionChanged, InvalidEvidenceDirectoryRequest,
         }.ToFrozenDictionary(error => error.Code, StringComparer.Ordinal);
 }
 
@@ -148,6 +149,8 @@ public static class SettingNames
     public const string StorageRoot = "Storage:Root";
     public const string MaxFileBytes = "Storage:MaxFileBytes";
     public const string DemoSeedEnabled = "Auth:DemoSeedEnabled";
+    public const string PublicJudgeAccountId = "Auth:PublicJudgeAccountId";
+    public const string PublicJudgeWindowStartsUtc = "Auth:PublicJudgeWindowStartsUtc";
     public const string DemoAdminPassword = "Auth:DemoAdminPassword";
     public const string DemoReaderPassword = "Auth:DemoReaderPassword";
     public const string BootstrapUsername = "Auth:BootstrapUsername";
@@ -286,6 +289,9 @@ public static class Policy
     public const int SessionTokenBytes = 32;
     public const int SessionTokenLength = 43;
     public const int SessionHours = 8;
+    public const int JudgeWindowHours = 24;
+    public const int JudgeSessionHours = 5;
+    public const int JudgeUploadPermits = 30;
     public const int LoginPermits = 12;
     public const int LoginWindowSeconds = 60;
     public const int MaxQueryLength = 1000;
@@ -477,6 +483,12 @@ public static class Wire
 {
     public const string Documents = "/api/documents";
     public const string Auth = "/api/auth";
+    public const string Judge = "/judge";
+    public const string JudgeRole = "judge";
+    public const string JudgeWritePolicy = "workspace-evaluation-write";
+    public const string JudgeUploadLimit = "workspace-evaluation-upload";
+    public const string JudgeSessionPrefix = "j.";
+    public const string JudgeUtcFormat = "yyyy-MM-dd'T'HH:mm:ss'Z'";
     public const string Login = "/login";
     public const string Me = "/me";
     public const string Logout = "/logout";

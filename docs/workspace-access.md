@@ -59,6 +59,35 @@ staging build refuses this setting.
 - Keep the reader window open. From a separate administrator session, reset the reader's password or deactivate the account. The previous cookie no longer authorizes requests. Reactivating does not restore the old session.
 - Open `/#/p/EX-100?share=0&lots=0` in another private window. The synthetic buyer passport renders without signing in. It is not a link granting access to the internal workspace.
 
+## Public Judge Login in a dedicated evaluation installation
+
+This is **off by default**. It uses the same origin and same workspace, not a new Railway domain. Do not enable
+it unless all records and originals in that installation are approved for public evaluation, storage and database
+bindings are isolated, and the local reading/observation workers are operational. Anyone reaching the address
+during the window can access this test workspace and make the allowed edits; it does not identify individual judges.
+
+1. In **Users**, create a dedicated active **Reader** account with a generated password that is never shared.
+   Read its UUID through the protected `GET /api/users` response. The database account remains a reader;
+   the special session receives `judge`, never `admin`.
+2. On the approved staging **API** service, set `Auth__PublicJudgeAccountId` to that UUID and
+   `Auth__PublicJudgeWindowStartsUtc` to the approved opening time in `YYYY-MM-DDTHH:mm:ssZ` UTC format.
+   Keep all API replicas on identical settings and use HTTPS at the ingress. No web build secret or URL change is needed.
+3. Open the submitted URL in a fresh browser. **Judge Login** appears on the landing page and sign-in form
+   only during the 24-hour window. Clicking it once issues a Secure, HttpOnly, SameSite Strict session for
+   at most five hours and never beyond the shared closing time. Regular sign-in remains available.
+4. Check the evaluation role, approved document inventory, one local synthetic upload and review action, and
+   denial of account management, storage operations, external OCR and semantic search. Do not use a real provider
+   for this check. Verify the underlying test records and private storage bindings before opening the public window.
+
+The public session permits local XLSX/CSV/PDF uploads, evidence review, product-line proof edits and logout;
+all other mutations are denied by default. Account management, bucket reads/writes (including deletion or signed links),
+provider tools, external OCR submission and reindexing are not available to the evaluation role. Local uploads have
+a shared, process-local budget of 30 attempts per 24 hours; a restart resets that operational counter. The account
+is shared, so only upload public-safe test material. Do not expose other workloads or runtime credentials through this mode.
+
+To close early, clear the opening setting on every API replica or deactivate the dedicated account.
+Schedule a different opening time for a new window, rather than restoring a previously revoked window.
+
 ## API and operating limits
 
 See the [OpenAPI contract](api/openapi.json). Sign in with a JSON body; clients retain the returned HttpOnly cookie and send it on subsequent same-origin calls. Every POST/PATCH, including login, logout, uploads and read-only POST searches, needs `X-Workspace-Request: 1`. Cross-origin credentialed requests are not supported. No raw session tokens or passwords belong in logs, browser storage, shell history or screenshots.

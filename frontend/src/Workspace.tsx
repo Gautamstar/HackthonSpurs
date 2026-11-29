@@ -60,6 +60,8 @@ export function Workspace({ route, user, accountChanged, onSignOut, signingOut, 
   const links = useReceiptLinks(user.id, real);
   const hs = useConfirmedHsCodes();
   const canManage = user.role === "admin";
+  const evaluation = user.role === "judge";
+  const canEvaluate = canManage || evaluation;
   const scope = route.directoryScope;
 
   // The sample company is invented, so claims in real receipts are never checked against its name.
@@ -77,6 +79,7 @@ export function Workspace({ route, user, accountChanged, onSignOut, signingOut, 
   return (
     <AppShell active={id} badges={real ? {} : { review: intake.pending }} user={user} onSignOut={onSignOut} signingOut={signingOut}>
       {signOutProblem && <p className="notice" role="alert">{signOutProblem}</p>}
+      {evaluation && <p className="notice">{msg("signIn.judgeWorkspaceNotice")}</p>}
       {!real && (id === "problems" || id === "products" || id === "review") ? (
         <p className="notice">
           {msg("intake.demoRecords", demo.label)} {intake.approved
@@ -84,7 +87,8 @@ export function Workspace({ route, user, accountChanged, onSignOut, signingOut, 
             : msg(id === "problems" ? "intake.unreviewedListed" : "intake.addedOnceApproved")}
         </p>
       ) : null}
-      {id === "workspace" ? <WorkspaceOverview real={real} lastScope={lastScope} manufacturer={scanName} canScan={canManage} /> : id === "problems" ? (
+      {id === "workspace" ? <WorkspaceOverview real={real} lastScope={lastScope} manufacturer={scanName} canScan={canManage}
+        canUpload={canEvaluate} /> : id === "problems" ? (
         real ? <RealProblems address={route.documentId} receipts={links.ids} manufacturer={scanName} canScan={canManage}
           onForget={links.forget}
           sample={<>{fixtureNotice}<Problems product={intake.product} certificates={intake.certificates}
@@ -96,7 +100,7 @@ export function Workspace({ route, user, accountChanged, onSignOut, signingOut, 
           : <p role="alert">{msg("money.adminOnly")}</p>
       ) : id === "documents" ? (
         <Documents documentId={route.documentId} address={route.documentAddress} addressKey={route.addressKey}
-          scope={scope} navigation={directory} canUpload={canManage} rememberReceipt={links.remember}
+          scope={scope} navigation={directory} canUpload={canEvaluate} localOnly={evaluation} rememberReceipt={links.remember}
           savedChecks={canManage && real ? links : undefined} />
       ) : real && isDirectoryCollection(id) && (!route.documentId || id === "products" && route.documentId === "revisions") ? (
         scope === false ? <section className="directory"><h1>{msg(`directory.${id}`)}</h1>
@@ -114,7 +118,8 @@ export function Workspace({ route, user, accountChanged, onSignOut, signingOut, 
           </nav>}
         </>
       ) : id === "search" ? (
-        <DocumentsSearch key={route.documentId} documentId={route.documentId} />
+        evaluation ? <p role="status">{msg("signIn.judgeToolsUnavailable")}</p>
+          : <DocumentsSearch key={route.documentId} documentId={route.documentId} />
       ) : id === "products" ? (
         !real || route.documentId === "demo" ? <>
           {real && <>{fixtureNotice}<p><a href="#/products">{msg("privateProduct.title")}</a></p></>}
@@ -124,16 +129,16 @@ export function Workspace({ route, user, accountChanged, onSignOut, signingOut, 
           <ProductValueTracker address={route.tracker} onScope={setLastScope} />
         ) : route.productLineId !== undefined ? (
           isReceiptId(route.productLineId)
-            ? <ProductLineDetail key={route.productLineId} id={route.productLineId} canManage={canManage} />
+            ? <ProductLineDetail key={route.productLineId} id={route.productLineId} canManage={canEvaluate} />
             : <p role="alert">{msg("privateProduct.invalidLine")}</p>
         ) : route.documentId === "lines" ? (
-          <PrivateProductLines canManage={canManage} directoryOnly />
+          <PrivateProductLines canManage={canEvaluate} directoryOnly />
         ) : route.documentId ? (
           <ReceiptEvidencePanel receipt={route.documentId} screen="products" />
-        ) : <PrivateProductLines canManage={canManage} lastScope={lastScope} />
+        ) : <PrivateProductLines canManage={canEvaluate} lastScope={lastScope} />
       ) : id === "review" ? (
         real && !fixtureQueue
-          ? <ReceiptReviewQueue receipt={route.documentId} assertion={route.assertionId} canReview={canManage}
+          ? <ReceiptReviewQueue receipt={route.documentId} assertion={route.assertionId} canReview={canEvaluate}
             bookmarks={links.ids} rememberReceipt={links.remember} />
           : <>
             {fixtureQueue && <>{fixtureNotice}<p><a href="#/review">{msg("receiptReview.backToReal")}</a></p></>}

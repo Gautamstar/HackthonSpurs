@@ -3,18 +3,19 @@ using HackthonSpurs.Api.Endpoints.Products;
 using HackthonSpurs.Api.Http;
 using HackthonSpurs.Application.Commands;
 using HackthonSpurs.Application.Queries;
+using HackthonSpurs.Api.Auth;
 using HackthonSpurs.Resources;
 
 namespace HackthonSpurs.Api.Endpoints.Documents;
 
-/// <summary>Expose one authenticated proof case and authorize only one explicit administrator intent per POST.</summary>
+/// <summary>Expose one authenticated proof case and authorize one explicit reviewer intent per POST.</summary>
 internal static class ProofCaseEndpoints
 {
     /// <summary>Register protected exact case endpoints under the existing document group.</summary>
     internal static void Map(RouteGroupBuilder documents)
     {
         documents.MapGet(ProofCaseWire.Route, ReadAsync).RequireAuthorization();
-        documents.MapPost(ProofCaseWire.Route, SaveAsync).RequireAuthorization(Wire.AdminRole);
+        documents.MapPost(ProofCaseWire.Route, SaveAsync).RequireAuthorization(Wire.JudgeWritePolicy).WithMetadata(new JudgeWrite());
     }
 
     /// <summary>Resolve the exact URL operands and read the case without changing proof state.</summary>
@@ -25,7 +26,7 @@ internal static class ProofCaseEndpoints
         return result.Error is { } error ? ApiProblems.Error(error) : Results.Ok(result.Value);
     }
 
-    /// <summary>Accept a bounded strict JSON action only as the resolved administrator, not as a submitted actor.</summary>
+    /// <summary>Accept a bounded strict JSON action only from the verified actor in this HTTP exchange.</summary>
     private static Task<IResult> SaveAsync(string id, HttpContext context, SaveProofCaseAction command, CancellationToken ct)
     {
         if (!Selectors(id, context.Request.Query, out var target, out var source))

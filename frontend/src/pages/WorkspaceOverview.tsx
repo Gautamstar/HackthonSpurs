@@ -21,13 +21,13 @@ function FirstPageAnalysis({ manufacturer }: { manufacturer: string }) {
 }
 
 /** Open the core work areas without manufacturing a product revision or a pending review count. */
-export function WorkspaceOverview({ real, lastScope, manufacturer = "", canScan = false }: {
-  real: boolean; lastScope?: TrackerSelection; manufacturer?: string; canScan?: boolean;
+export function WorkspaceOverview({ real, lastScope, manufacturer = "", canScan = false, canUpload = canScan }: {
+  real: boolean; lastScope?: TrackerSelection; manufacturer?: string; canScan?: boolean; canUpload?: boolean;
 }) {
   return <section className="private-proof workspace-overview"><header className="workspace-overview__header">
     <div><h1>{t(real ? "demoUx.dashboard" : "hybrid.workspace")}</h1>
       <p>{t("hybrid.workspaceIntro")}</p></div>
-    {real && canScan && <a className="btn btn--primary" href="#/documents?upload=1">{t("demoUx.uploadDocuments")}</a>}</header>
+    {real && canUpload && <a className="btn btn--primary" href="#/documents?upload=1">{t("demoUx.uploadDocuments")}</a>}</header>
   {real && canScan && <ResumeWork />}
   {real && <><WorkspaceAutomation /><WorkspaceEvidence lastScope={lastScope} canManage={canScan} /></>}
   {!real && <p>{t("documents.mockModeResultsAreInventedKeptIn")}</p>}
@@ -39,7 +39,7 @@ export function WorkspaceOverview({ real, lastScope, manufacturer = "", canScan 
       <a href="#/review">{t("reviewQueue.reviewQueue")}</a>
     </section>
   </div>
-  <StartHere canUpload={canScan} />
+  <StartHere canUpload={canUpload} />
   {!real && <a href="#/documents">{t("automation.openDocuments")}</a>}
   {real && canScan && <FirstPageAnalysis manufacturer={manufacturer} />}
   </section>;

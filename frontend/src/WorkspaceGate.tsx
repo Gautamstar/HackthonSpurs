@@ -9,6 +9,7 @@ import type { TrackerAddress } from "./data/trackerAddress";
 import { Landing } from "./pages/Landing";
 import { SignIn } from "./pages/SignIn";
 import { useWorkspaceSession } from "./useWorkspaceSession";
+import { useJudgeEntry } from "./useJudgeEntry";
 import { Workspace } from "./Workspace";
 
 export interface WorkspaceRoute {
@@ -26,6 +27,7 @@ export interface WorkspaceRoute {
 /** Mount the supplied private route only after the server verifies the current account. */
 export function WorkspaceGate({ route }: { route: WorkspaceRoute }) {
   const { session, check, accept, lock } = useWorkspaceSession();
+  const judge = useJudgeEntry(session.kind === "guest", accept);
   const [leaving, setLeaving] = useState(false);
   const [problem, setProblem] = useNotice();
   const [authView, setAuthView] = useState<"default" | "intro" | "return">("default");
@@ -49,9 +51,14 @@ export function WorkspaceGate({ route }: { route: WorkspaceRoute }) {
   }
 
   const showIntro = authView === "intro" || (isRoot && authView === "default");
-  if (canOpenIntro && showIntro) return <Landing onStart={() => setAuthView("return")} />;
+  const judgeButton = judge.open ? <button className="btn" type="button" disabled={judge.busy}
+    onClick={() => void judge.enter()}>{msg(judge.busy ? "signIn.signingIn" : "signIn.judgeLogin")}</button> : undefined;
+  const judgeProblem = judge.failed ? <p role="alert">{msg("signIn.judgeUnavailable")}</p> : undefined;
+  if (canOpenIntro && showIntro) return <Landing onStart={() => setAuthView("return")}
+    judgeButton={judgeButton} judgeProblem={judgeProblem} judgeBusy={judge.busy} />;
   if (session.kind !== "ready") return (
     <SignIn onIntro={canOpenIntro ? () => setAuthView("intro") : undefined}
+      judgeButton={judgeButton} judgeProblem={judgeProblem} judgeBusy={judge.busy}
       returnFocus={canOpenIntro && authView === "return"} state={session.kind}
       expired={session.kind === "guest" && session.expired} onRetry={check} onSignIn={(user) => {
         setProblem(null);

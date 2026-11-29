@@ -43,6 +43,7 @@
     "forbidden": "Votre rôle ne permet pas cette action.",
     "workspace_request_required": "L’en-tête de requête de l’espace de travail est requis.",
     "login_rate_limited": "Trop de tentatives de connexion. Attendez une minute, puis réessayez.",
+    "judge_upload_rate_limited": "La limite de téléversements pour l’évaluation a été atteinte.",
     "invalid_auth_request": "Vérifiez les renseignements du compte, puis réessayez.",
     "user_not_found": "L’utilisateur est introuvable.",
     "username_taken": "Ce nom d’utilisateur est déjà pris.",

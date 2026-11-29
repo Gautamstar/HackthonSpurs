@@ -47,6 +47,8 @@ services:
       Auth__DemoReaderPassword: ${Auth__DemoReaderPassword:-${AuthDemoReaderPassword:-}}
       Auth__BootstrapUsername: ${Auth__BootstrapUsername:-${AuthBootstrapUsername:-}}
       Auth__BootstrapPassword: ${Auth__BootstrapPassword:-${AuthBootstrapPassword:-}}
+      Auth__PublicJudgeAccountId: ${Auth__PublicJudgeAccountId:-}
+      Auth__PublicJudgeWindowStartsUtc: ${Auth__PublicJudgeWindowStartsUtc:-}
     ports:
       - "127.0.0.1:${API_PORT:-5080}:8080"
     volumes:

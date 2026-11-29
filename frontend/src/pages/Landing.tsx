@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { t, type MessageKey } from "../i18n/messages";
 import { LogoIcon } from "../components/icons";
 import { LangToggle } from "../components/LangToggle";
@@ -58,8 +58,13 @@ function Ruled({ id, title, rows, ordered = false }: { id: string; title: Messag
 /**
  * Explain the workspace and its limits for a visitor who chose the introduction.
  * @param onStart - Return to sign-in for the same workspace route.
+ * @param judgeButton - Optional public evaluation action next to the workspace entry.
+ * @param judgeProblem - Failure if public sign-in was rejected.
+ * @param judgeBusy - Prevent switching forms during the evaluation request.
  */
-export function Landing({ onStart }: { onStart: () => void }) {
+export function Landing({ onStart, judgeButton, judgeProblem, judgeBusy }: {
+  onStart: () => void; judgeButton?: ReactNode; judgeProblem?: ReactNode; judgeBusy?: boolean;
+}) {
   const heading = useRef<HTMLHeadingElement>(null);
   const title = t("landing.docTitle");
   useEffect(() => { document.title = title; }, [title]);
@@ -81,7 +86,7 @@ export function Landing({ onStart }: { onStart: () => void }) {
         <div className="landing__bar-actions">
           <LangToggle visitOnly />
           <ThemeToggle />
-          <button type="button" className="btn btn--sm" onClick={onStart}>{t("landing.signIn")}</button>
+          <button type="button" className="btn btn--sm" disabled={judgeBusy} onClick={onStart}>{t("landing.signIn")}</button>
         </div>
       </header>
 
@@ -91,9 +96,11 @@ export function Landing({ onStart }: { onStart: () => void }) {
             <h1 id="landing-title" ref={heading} tabIndex={-1}>{t("landing.headline")}</h1>
             <p className="landing__lead">{t("landing.lead")}</p>
             <div className="landing__ctas">
-              <button type="button" className="btn btn--primary landing__cta" onClick={onStart}>{t("landing.start")}</button>
+              <button type="button" className="btn btn--primary landing__cta" disabled={judgeBusy} onClick={onStart}>{t("landing.start")}</button>
+              {judgeButton}
               <button type="button" className="landing__textlink" onClick={showHow}>{t("landing.how")}</button>
             </div>
+            {judgeProblem}
           </div>
           <LandingProof />
         </section>
@@ -104,7 +111,7 @@ export function Landing({ onStart }: { onStart: () => void }) {
 
         <section className="landing__close" aria-label={t("landing.start")}>
           <p>{t("landing.ctaBody")}</p>
-          <button type="button" className="btn btn--primary landing__cta" onClick={onStart}>{t("landing.start")}</button>
+          <button type="button" className="btn btn--primary landing__cta" disabled={judgeBusy} onClick={onStart}>{t("landing.start")}</button>
         </section>
       </main>
 

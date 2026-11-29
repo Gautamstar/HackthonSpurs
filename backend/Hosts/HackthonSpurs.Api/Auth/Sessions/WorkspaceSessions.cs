@@ -32,9 +32,14 @@ internal sealed class SignedInSession(UserView user, string token, DateTimeOffse
 /// <param name="hasher">Framework password hasher used for account verification.</param>
 /// <param name="dummy">Precomputed credential for unknown users.</param>
 /// <param name="clock">Time source for fixed session expiry.</param>
+/// <param name="judges">Optional evaluation window and its configured account.</param>
 internal sealed class WorkspaceSessions(DocumentsDb db, IPasswordHasher<WorkspaceUser> hasher,
-    DummyCredential dummy, TimeProvider clock)
+    DummyCredential dummy, TimeProvider clock, JudgeAccess judges)
 {
+    /// <summary>Resolve the supplied cookie in its ordinary or current evaluation namespace.</summary>
+    public string? ReadCookie(HttpRequest request) =>
+        SessionTokens.Read(request, SessionTokens.IsJudge(request) ? judges.At(clock.GetUtcNow())?.Scope : null);
+
     /// <summary>Verify credentials and replace the previous session, returning the newly issued token.</summary>
     /// <param name="previous">Digest of the existing session, if present.</param>
     /// <param name="input">Untrusted, syntactically bounded sign-in payload.</param>
@@ -56,15 +61,51 @@ internal sealed class WorkspaceSessions(DocumentsDb db, IPasswordHasher<Workspac
         if (verification == PasswordVerificationResult.SuccessRehashNeeded)
             user.PasswordHash = hasher.HashPassword(user, input.Password!);
 
-        var token = SessionTokens.Create();
         var now = clock.GetUtcNow();
         var expires = now.AddHours(Policy.SessionHours);
+        var session = await StoreAsync(user, previous, now, expires, null, ct);
+        await transaction.CommitAsync(ct);
+        return session;
+    }
+
+    /// <summary>Issue a limited evaluation session if the fixed window and its dedicated reader account are active.</summary>
+    /// <param name="previous">Digest of the cookie being replaced, if any.</param>
+    /// <param name="ct">Request cancellation.</param>
+    public async Task<SignedInSession?> EnterEvaluationAsync(string? previous, CancellationToken ct)
+    {
+        if (judges.At(clock.GetUtcNow()) is not { } grant) return null;
+        await using var transaction = await WorkspaceWriteLock.AcquireAsync(db, ct);
+        var user = await db.WorkspaceUsers.AsNoTracking()
+            .SingleOrDefaultAsync(u => u.Id == grant.AccountId && u.Active && u.Role == Wire.ReaderRole, ct);
+        var now = clock.GetUtcNow();
+        if (user is null || judges.At(now)?.Scope != grant.Scope) return null;
+        var limit = now.AddHours(Policy.JudgeSessionHours);
+        var session = await StoreAsync(user, previous, now, limit < grant.ExpiresAt ? limit : grant.ExpiresAt, grant.Scope, ct);
+        await transaction.CommitAsync(ct);
+        return session;
+    }
+
+    /// <summary>Persist a new session and discard the previous cookie for the supplied identity.</summary>
+    /// <param name="user">Existing workspace actor for the session.</param>
+    /// <param name="previous">Digest of the previous cookie to replace.</param>
+    /// <param name="now">Time used to discard expired storage rows.</param>
+    /// <param name="expires">Fixed deadline applied to cookie and storage.</param>
+    /// <param name="judgeScope">Evaluation namespace, null for an ordinary session.</param>
+    /// <param name="ct">Request cancellation.</param>
+    private async Task<SignedInSession> StoreAsync(WorkspaceUser user, string? previous, DateTimeOffset now,
+        DateTimeOffset expires, string? judgeScope, CancellationToken ct)
+    {
+        var raw = SessionTokens.Create();
+        var token = judgeScope is null ? raw : string.Concat(Wire.JudgeSessionPrefix, raw);
         await db.WorkspaceSessions.Where(s => s.ExpiresAt <= now || (previous != null && s.Digest == previous))
             .ExecuteDeleteAsync(ct);
-        db.WorkspaceSessions.Add(new WorkspaceSession { Digest = SessionTokens.Digest(token), UserId = user.Id, ExpiresAt = expires });
+        db.WorkspaceSessions.Add(new WorkspaceSession
+        {
+            Digest = SessionTokens.Digest(string.Concat(judgeScope, token)), UserId = user.Id, ExpiresAt = expires
+        });
         await db.SaveChangesAsync(ct);
-        await transaction.CommitAsync(ct);
-        return new(AccountFields.Public(user), token, expires);
+        var view = AccountFields.Public(user);
+        return new(judgeScope is null ? view : view with { Role = Wire.JudgeRole }, token, expires);
     }
 
     /// <summary>Delete the selected session without extending any other sessions.</summary>

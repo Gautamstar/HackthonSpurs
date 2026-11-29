@@ -28,6 +28,7 @@ interface DocumentsProps {
   scope?: DirectoryScope | false;
   navigation: DirectoryNavigation;
   canUpload: boolean;
+  localOnly?: boolean;
   rememberReceipt: (receipt: string) => void;
   savedChecks?: LocalSavedChecks;
   /** Receipts this browser feeds into Open problems and the KPIs. */
@@ -36,7 +37,7 @@ interface DocumentsProps {
 }
 
 /** Open an exact technical reading or provisional fiche with safe, account-local return navigation. */
-function DocumentDetail({ documentId, address, addressKey, navigation, canUpload, rememberReceipt }: DocumentsProps) {
+function DocumentDetail({ documentId, address, addressKey, navigation, canUpload, localOnly, rememberReceipt }: DocumentsProps) {
   const back = useRef<HTMLAnchorElement>(null);
   const real = apiMode === "http";
   const origin = navigation.origin(documentId);
@@ -73,7 +74,7 @@ function DocumentDetail({ documentId, address, addressKey, navigation, canUpload
       <h1>{t(real ? "directory.technicalTitle" : "docs.title")}</h1>
       {!pin || matchesTrackerObservation(citationPin.data, pin) ?
         <DocumentReading key={addressKey ?? documentId} id={documentId} locator={locator} quote={address?.kind === "reading" ? address.quote : undefined}
-          canReindex={canUpload} onVerified={real ? rememberReceipt : undefined} /> :
+          canReindex={canUpload && !localOnly} onVerified={real ? rememberReceipt : undefined} /> :
         citationPin.error ? <ReadProblem code={citationPin.error} retry={citationPin.retry} /> :
           citationPin.data ? <p role="alert">{t("tracker.materialUnavailableHelp")}</p> : <p role="status">{t("fiche.loading")}</p>}
     </section>;
@@ -112,7 +113,7 @@ export function Documents(props: DocumentsProps) {
     {real ? <div id="hybrid-inventory">
       <EvidenceDirectory key={directoryHref("documents", scope || undefined)}
         collection="documents" scope={scope || undefined} navigation={navigation}
-        beforeFilters={canUpload && !scope && <ResumeWork />} savedChecks={props.savedChecks}
+        beforeFilters={canUpload && !scope && !props.localOnly && <ResumeWork />} savedChecks={props.savedChecks}
         action={canUpload && <button className="btn directory__add" type="button" onClick={() => add.current?.focus()}>
           {t("hybrid.addDocument")}
         </button>} />
@@ -121,8 +122,9 @@ export function Documents(props: DocumentsProps) {
       <p className="docs__subtitle">{t("documents.mockModeResultsAreInventedKeptIn")}</p>
     </div></header>}
     {canUpload && <div ref={add} className="directory__upload" tabIndex={-1}>
-      <DocumentUploadPanel batch={batch} setBatch={setBatch} onSelect={() => undefined} onAccepted={openReceipt} />
+      <DocumentUploadPanel batch={batch} setBatch={setBatch} localOnly={props.localOnly}
+        onSelect={() => undefined} onAccepted={openReceipt} />
     </div>}
-    {real && <DocumentUtilities canManage={canUpload} />}
+    {real && !props.localOnly && <DocumentUtilities canManage={canUpload} />}
   </section>;
 }

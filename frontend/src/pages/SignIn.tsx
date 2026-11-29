@@ -1,6 +1,6 @@
 import { useNotice } from "../i18n/useNotice";
 import { t as msg } from "../i18n/messages";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { accountLimits, login, type WorkspaceUser } from "../api/auth";
 import { describeProblem } from "../api/client";
 import { ApiError } from "../api/errors";
@@ -14,6 +14,9 @@ const DEMO_ADMIN = "demo.admin";
 interface SignInProps {
   state: "checking" | "unavailable" | "guest";
   expired?: boolean;
+  judgeButton?: ReactNode;
+  judgeProblem?: ReactNode;
+  judgeBusy?: boolean;
   onSignIn: (user: WorkspaceUser) => void;
   onRetry: () => Promise<void>;
   /** Open the optional public introduction from the fresh workspace entry. */
@@ -23,7 +26,8 @@ interface SignInProps {
 }
 
 /** Present the session check or sign-in form and return only a verified account to the workspace gate. */
-export function SignIn({ state, expired, onSignIn, onRetry, onIntro, returnFocus }: SignInProps) {
+export function SignIn({ state, expired, onSignIn, onRetry, onIntro, returnFocus,
+  judgeButton, judgeProblem, judgeBusy }: SignInProps) {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useNotice();
   const heading = useRef<HTMLHeadingElement>(null);
@@ -50,7 +54,7 @@ export function SignIn({ state, expired, onSignIn, onRetry, onIntro, returnFocus
   /** Send the submitted credentials, then discard the password whether or not sign-in succeeds. */
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || judgeBusy) return;
     const form = new FormData(event.currentTarget);
     const password = event.currentTarget.elements.namedItem("password");
     await signIn(String(form.get("username")), String(form.get("password")));
@@ -80,12 +84,16 @@ export function SignIn({ state, expired, onSignIn, onRetry, onIntro, returnFocus
             <label>{msg("signIn.password")}
               <input name="password" type="password" autoComplete="current-password" maxLength={accountLimits.password} required />
             </label>
-            <button className="btn btn--primary" disabled={busy} type="submit">
-              <LockIcon size={14} /> {busy ? msg("signIn.signingIn") : msg("signIn.signIn")}
-            </button>
+            <div className="account-form__actions signin__actions">
+              <button className="btn btn--primary" disabled={busy || judgeBusy} type="submit">
+                <LockIcon size={14} /> {busy ? msg("signIn.signingIn") : msg("signIn.signIn")}
+              </button>
+              <fieldset disabled={busy} className="signin__judge" hidden={!judgeButton}>{judgeButton}</fieldset>
+            </div>
+            {judgeProblem}
             {demoPassword && (
               <>
-                <button className="btn" disabled={busy} type="button"
+                <button className="btn" disabled={busy || judgeBusy} type="button"
                   onClick={() => void signIn(DEMO_ADMIN, demoPassword)}>
                   {msg("signIn.demoAdmin")}
                 </button>
@@ -95,7 +103,7 @@ export function SignIn({ state, expired, onSignIn, onRetry, onIntro, returnFocus
             {problem && <p role="alert">{problem}</p>}
           </form>
         ) : null}
-        {onIntro && <button type="button" className="btn btn--ghost signin__intro" disabled={busy} onClick={onIntro}>
+        {onIntro && <button type="button" className="btn btn--ghost signin__intro" disabled={busy || judgeBusy} onClick={onIntro}>
           {msg("signIn.backToIntro")}</button>}
       </section>
     </main>

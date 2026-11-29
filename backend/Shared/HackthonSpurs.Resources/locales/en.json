@@ -43,6 +43,7 @@
     "forbidden": "Your role does not allow this action.",
     "workspace_request_required": "The workspace request header is required.",
     "login_rate_limited": "Too many sign-in attempts. Wait a minute and try again.",
+    "judge_upload_rate_limited": "The evaluation upload limit has been reached.",
     "invalid_auth_request": "Check the account fields and try again.",
     "user_not_found": "User not found.",
     "username_taken": "That username is already in use.",

@@ -17,6 +17,8 @@ internal static class UploadEndpoint
     /// <param name="ct">Cancellation for the current operation.</param>
     public static async Task<IResult> Handle(HttpRequest request, IOriginalStaging store, AcceptDocumentHandler handler, S3ObjectStorage s3Storage, IConfiguration config, CancellationToken ct)
     {
+        if (request.HttpContext.User.IsInRole(Wire.JudgeRole) && request.Headers.ContainsKey(Wire.ProviderHeader))
+            return ApiProblems.Error(Errors.Forbidden);
         if (!Guid.TryParseExact(request.Headers[Wire.OperationKey], "D", out var key)) return ApiProblems.Invalid();
         if (!MediaTypeHeaderValue.TryParse(request.ContentType, out var type) ||
             !string.Equals(type.MediaType.Value, Media.Multipart, StringComparison.OrdinalIgnoreCase))

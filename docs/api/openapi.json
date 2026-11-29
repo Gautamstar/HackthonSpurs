@@ -319,6 +319,53 @@
         "security": []
       }
     },
+    "/api/auth/judge": {
+      "get": {
+        "operationId": "judgeWindow",
+        "summary": "Read the deadline of an explicitly enabled public evaluation window",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The public evaluation window is open. This response does not create a session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["expiresAt"],
+                  "properties": { "expiresAt": { "type": "string", "format": "date-time" } },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "204": { "description": "No public evaluation window is currently open." }
+        }
+      },
+      "post": {
+        "operationId": "judgeSignIn",
+        "summary": "Create a restricted evaluation session without a password during the public window",
+        "security": [],
+        "parameters": [
+          {"$ref":"#/components/parameters/AcceptLanguage"},
+          {"$ref":"#/components/parameters/WorkspaceRequest"}
+        ],
+        "responses": {
+          "200": {
+            "description": "The configured evaluation identity with the judge session role, not an administrator account.",
+            "headers": {
+              "Set-Cookie": {
+                "description": "Secure, HttpOnly, SameSite Strict session cookie, valid for no more than five hours or the remaining evaluation window.",
+                "schema": { "type": "string" }
+              }
+            },
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WorkspaceUser" } } }
+          },
+          "401": { "$ref": "#/components/responses/InvalidCredentials" },
+          "403": { "$ref": "#/components/responses/AccessDenied" },
+          "429": { "$ref": "#/components/responses/LoginLimited" }
+        }
+      }
+    },
     "/api/auth/me": {
       "parameters": [{"$ref":"#/components/parameters/AcceptLanguage"}],
       "get": {
@@ -850,7 +897,7 @@
           },
           {
             "in": "header", "name": "X-OCR-Provider", "required": false,
-            "description": "Set for the Send to OCR action; printed pages go to SPUR. Requires the local SPUR overlay; otherwise 503/ocr_disabled. Omit for regular uploads.",
+            "description": "Set for the Send to OCR action; printed pages go to SPUR. Requires the local SPUR overlay; otherwise 503/ocr_disabled. Omit for regular uploads; evaluation sessions must omit it.",
             "schema": {"type":"string","enum":["spur"]}
           },
           {"$ref":"#/components/parameters/WorkspaceRequest"}
@@ -876,6 +923,17 @@
         "responses": {
           "401": {"$ref":"#/components/responses/AuthenticationRequired"},
           "403": {"$ref":"#/components/responses/AccessDenied"},
+          "429": {
+            "description": "The shared evaluation upload budget was reached.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" },
+                "examples": { "uploadLimited": { "value": {
+                  "status": 429, "code": "judge_upload_rate_limited", "title": "The evaluation upload limit has been reached."
+                } } }
+              }
+            }
+          },
           "202": {
             "description": "Original stored and document + queued job committed, or replay of a previously accepted operation. Never creates a second job on replay; status may already be terminal.",
             "headers": {
@@ -2265,9 +2323,11 @@
           },
           "role": {
             "type": "string",
+            "description": "Judge is a temporary session role only and cannot be assigned through account management.",
             "enum": [
               "admin",
-              "reader"
+              "reader",
+              "judge"
             ]
           },
           "active": {

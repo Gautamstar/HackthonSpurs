@@ -80,6 +80,21 @@
   flex-wrap: wrap;
 }
 
+.signin__actions > button,
+.signin__judge {
+  flex: 1 0 auto;
+}
+
+.signin__judge {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.signin__judge > button {
+  width: 100%;
+}
+
 .account-form p,
 .users p[role="status"],
 .users p[role="alert"] {

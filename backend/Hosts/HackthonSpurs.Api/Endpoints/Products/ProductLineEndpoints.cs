@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 using HackthonSpurs.Api.Http;
 using HackthonSpurs.Application.Commands;
 using HackthonSpurs.Application.Queries;
+using HackthonSpurs.Api.Auth;
 using HackthonSpurs.Resources;
 
 namespace HackthonSpurs.Api.Endpoints.Products;
@@ -25,10 +26,10 @@ internal static class ProductLineEndpoints
         var lines = app.MapGroup(ProductWire.Lines).RequireAuthorization();
         PrivateValueTrackerEndpoints.Map(lines);
         lines.MapGet("", ListAsync);
-        lines.MapPost("", CreateAsync).RequireAuthorization(Wire.AdminRole);
+        lines.MapPost("", CreateAsync).RequireAuthorization(Wire.JudgeWritePolicy).WithMetadata(new JudgeWrite());
         lines.MapGet(Wire.ById, DetailAsync);
-        lines.MapPost(ProductWire.Links, LinkAsync).RequireAuthorization(Wire.AdminRole);
-        lines.MapPost(ProductWire.Reliance, RelyAsync).RequireAuthorization(Wire.AdminRole);
+        lines.MapPost(ProductWire.Links, LinkAsync).RequireAuthorization(Wire.JudgeWritePolicy).WithMetadata(new JudgeWrite());
+        lines.MapPost(ProductWire.Reliance, RelyAsync).RequireAuthorization(Wire.JudgeWritePolicy).WithMetadata(new JudgeWrite());
         lines.MapGet(ProductWire.History, HistoryAsync);
     }
 

@@ -43,6 +43,7 @@ const messages: ReadonlyMap<string, Row> = new Map<string, Row>([
   ["forbidden", ["Your role does not allow this action.", "Tu rol no permite esta acción.", "Votre rôle ne permet pas cette action."]],
   ["workspace_request_required", ["The workspace request header is required.", "Falta la cabecera de solicitud del espacio de trabajo.", "L’en-tête de requête de l’espace de travail est requis."]],
   ["login_rate_limited", ["Too many sign-in attempts. Wait a minute and try again.", "Demasiados intentos de inicio de sesión. Espera un minuto y vuelve a intentarlo.", "Trop de tentatives de connexion. Attendez une minute, puis réessayez."]],
+  ["judge_upload_rate_limited", ["The evaluation upload limit has been reached.", "Se alcanzó el límite de cargas de la evaluación.", "La limite de téléversements pour l’évaluation a été atteinte."]],
   ["invalid_auth_request", ["Check the account fields and try again.", "Revisa los datos de la cuenta y vuelve a intentarlo.", "Vérifiez les renseignements du compte, puis réessayez."]],
   ["user_not_found", ["User not found.", "No se encontró el usuario.", "L’utilisateur est introuvable."]],
   ["username_taken", ["That username is already in use.", "Ese nombre de usuario ya está en uso.", "Ce nom d’utilisateur est déjà pris."]],
