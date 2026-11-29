@@ -16,6 +16,8 @@ import { TrackerWebsite } from "./TrackerWebsite";
 import "./PrivateProducts.css";
 import "./ProductValueTracker.css";
 
+const originBoundaryId = "tracker-origin-boundary";
+
 /** Reject a mismatched payload before rendering amounts, rows or any partial details for a different scope. */
 function sameSelection(ready: Result, { bomReceiptId, costingReceiptId, productKey, revision }: Selection) {
   return ready.productKey === productKey && ready.revision === revision &&
@@ -71,7 +73,7 @@ function TrackerResult({ selection, website, onScope }: TrackerContext & { onSco
       <h2 ref={heading} tabIndex={-1}>{productKey} · {t("hybrid.revision", revision)}</h2>
       {focus && ready && !launcher && <p role="status">{t("tracker.launcherUnavailable")}</p>}
       {ready && priority !== undefined && <TrackerPriority result={ready} index={priority} context={context}
-        inspect={() => inspect(priority)} expanded={detail?.index === priority} />}
+        inspect={() => inspect(priority)} expanded={detail?.index === priority} describedBy={originBoundaryId} />}
       <details><summary>{t("tracker.scope")}</summary>
         <nav className="receipt-review__links" aria-label={t("tracker.inputLinks")}>
           <a href={receiptHref("review", bomReceiptId)}>{t("tracker.reviewBom")}</a>
@@ -102,13 +104,14 @@ function TrackerResult({ selection, website, onScope }: TrackerContext & { onSco
 /** Open the private value tracker with independent inventory and read-only result views. */
 export function ProductValueTracker({ address, onScope }: { address: TrackerAddress; onScope: (scope: Selection) => void }) {
   return <section className="private-proof value-tracker">
-    <header>
+    <header className={address.kind === "result" ? "tracker-result-header" : undefined}>
       <nav className="receipt-review__links" aria-label={t("privateProduct.links")}>
         <a href="#/products">{t("privateProduct.title")}</a>
         <a href="#/review">{t("reviewQueue.reviewQueue")}</a>
       </nav>
       <h1>{t("tracker.title")}</h1>
-      {address.kind !== "result" && <p>{t("tracker.intro")}</p>}
+      {address.kind === "result" ? <p id={originBoundaryId} className="tracker-origin-boundary">{t("tracker.originBoundary")}</p>
+        : <p>{t("tracker.intro")}</p>}
     </header>
     {address.kind === "result" ? <TrackerResult key={window.location.hash} onScope={onScope} {...address} /> : <>
       {address.kind === "invalid" && <p role="alert">{t("tracker.invalidAddress")}</p>}

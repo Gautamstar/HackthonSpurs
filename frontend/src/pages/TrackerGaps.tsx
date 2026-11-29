@@ -17,14 +17,15 @@ const resultActions: Record<string, MessageKey> = {
 };
 
 /** Present the server-selected unresolved material and an exact investigation action, if comparable. */
-export function TrackerPriority({ result, index, context, inspect, expanded }: {
-  result: TrackerResult; index: number; context: TrackerContext; inspect: () => void; expanded: boolean;
+export function TrackerPriority({ result, index, context, inspect, expanded, describedBy }: {
+  result: TrackerResult; index: number; context: TrackerContext; inspect: () => void; expanded: boolean; describedBy: string;
 }) {
   const line = result.lines[index];
   return <section className="tracker-priority" aria-labelledby="tracker-priority">
     <h3 id="tracker-priority">{t("hybrid.highest")}: {trackerLineLabel(line, index)}</h3>
     <p><strong>{trackerAmount(line.extendedCost?.amount ?? null, result.currency)}</strong> · {originAction(line)}</p>
-    <TrackerMaterialAction line={line} index={index} context={context} channel="priority" inspect={inspect} expanded={expanded} />
+    <TrackerMaterialAction line={line} index={index} context={context} channel="priority"
+      inspect={inspect} expanded={expanded} describedBy={describedBy} />
   </section>;
 }
 

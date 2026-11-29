@@ -1,4 +1,4 @@
-import { applicabilityUrl, type ApplicabilityView, type RelatedRow } from "../../api/applicability";
+import { applicabilityUrl, type ApplicabilityCheck, type ApplicabilityView, type RelatedRow } from "../../api/applicability";
 import { proofPairHref, sameCaseRow } from "../../api/proofCases";
 import type { RowSelection } from "../../api/observations";
 import { ficheHref, receiptHref } from "../../data/receiptRoutes";
@@ -16,6 +16,17 @@ import { usePrivateRead } from "./usePrivateRead";
 /** Link only a server-resolved scope to the exact BOM revision without reopening the picker. */
 export function ScopeLink({ scope }: { scope: TrackerSelection }) {
   return <a href={trackerHref(scope)}>{t("fiche.tracker", scope.productKey, scope.revision)}</a>;
+}
+
+/** Show the pair's cited values under the receipt and version of their own side, without creating a decision. */
+function ComparedValues({ checks, here, other, tracker }: {
+  checks: ApplicabilityCheck[]; here: RowSelection; other: RowSelection; tracker?: TrackerOrigin;
+}) {
+  return <details><summary>{t("fiche.why")}</summary>{checks.map((c, i) => <section key={i}>
+    <h3>{term(c.field)} · {t(c.equal ? "fiche.match" : "fiche.different")}</h3>
+    <p>{t("fiche.this")}</p><EvidenceList selection={here} evidence={c.source} tracker={tracker} />
+    <p>{t("fiche.other")}</p><EvidenceList selection={other} evidence={c.target} />
+  </section>)}</details>;
 }
 
 /** Name and open the counterpart row at the exact receipt and projection returned by the API. */
@@ -52,6 +63,10 @@ export function FicheRelations({ selection, workIssue, tracker }: { selection: R
         <>{[use.targetIdentity.productId, use.targetIdentity.lineId, use.targetIdentity.partId].filter(Boolean).join(" · ")}
           <p>{t("fiche.history")}</p></>}
       <Reasons codes={use.reasons} />{use.trackerScope && <ScopeLink scope={use.trackerScope} />}
+      {use.target && use.declaredOriginCheck?.field === "declaredOrigin" && use.declaredOriginCheck.equal === false &&
+        Array.isArray(use.declaredOriginCheck.source) && use.declaredOriginCheck.source.length > 0 &&
+        Array.isArray(use.declaredOriginCheck.target) && use.declaredOriginCheck.target.length > 0 &&
+        <ComparedValues checks={[use.declaredOriginCheck]} here={selection} other={use.target} tracker={tracker} />}
       <PairCase workIssue={workIssue} here={view.source} other={use.target} tracker={tracker} />
       <details><summary>{t("fiche.saved", new Date(use.recordedAt).toLocaleDateString(getLanguage()))}</summary>
         <ul>{use.sourceAssertions.map(a => <li key={a.assertionId}><a href={receiptHref("review", use.evidenceDocumentId, a.assertionId)}>
@@ -65,11 +80,7 @@ export function FicheRelations({ selection, workIssue, tracker }: { selection: R
       <strong>{term(s.state)}</strong> · <Counterpart target={s.target} />
       <Reasons codes={s.reasons} />
       <PairCase workIssue={workIssue} here={view.source} other={s.target} tracker={tracker} />
-      <details><summary>{t("fiche.why")}</summary>{s.checks.map((c, i) => <section key={i}>
-        <h3>{term(c.field)} · {t(c.equal ? "fiche.match" : "fiche.different")}</h3>
-        <p>{t("fiche.this")}</p><EvidenceList selection={selection} evidence={c.source} tracker={tracker} />
-        <p>{t("fiche.other")}</p><EvidenceList selection={s.target} evidence={c.target} />
-      </section>)}</details>
+      <ComparedValues checks={s.checks} here={selection} other={s.target} tracker={tracker} />
     </li>)}</ul>
   </section>;
 }
