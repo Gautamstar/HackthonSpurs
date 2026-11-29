@@ -200,4 +200,12 @@ Require (-not (Matches-Schema $spec.components.schemas.Fragment $fragment)) 'Zer
 $word.width = 30
 $fragment.method = 'native'
 Require (-not (Matches-Schema $spec.components.schemas.Fragment $fragment)) 'Native cell unexpectedly permitted page OCR geometry.'
+$start = @{field='validFrom';rawValue='2030-02-05';normalizedValue='2030-02-05';unit=$null;status='candidate';
+    evidence=@(@{locator=@{kind='page';page=1};excerpt='Validity start: 2030-02-05'})}
+Require (Matches-Schema $spec.components.schemas.CandidateAssertion $start) 'A cited validity start must be reviewable.'
+$proof = @{field='validFrom';value='2030-02-05';version=1;assertionId=('a' * 64);source=$start}
+$certificate = @{eligibleForReliance=$false;restriction='origin_validity_unconfirmed';reviewedProofs=@($proof)}
+Require (Matches-Schema $spec.components.schemas.ProductCertificateQualification $certificate) 'A partial certificate must allow a reviewed endpoint with its source.'
+$proof.Remove('source')
+Require (-not (Matches-Schema $spec.components.schemas.ProductCertificateQualification $certificate)) 'Certificate proof without a citation was accepted by the schema.'
 Write-Output "PASS: $count response examples, twelve document/search/review operations and workspace access contract, demo fixtures and schema guardrails."

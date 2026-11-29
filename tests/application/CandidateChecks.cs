@@ -35,6 +35,7 @@ internal static class CandidateChecks
         await CandidateOcrChecks.RunAsync();
         await CandidateExtensionChecks.RunAsync();
         await CandidateGeometryChecks.RunAsync();
+        await CandidateCertificateChecks.RunAsync();
         await CandidateWorkbookChecks.RunAsync();
     }
 

@@ -6,7 +6,7 @@ namespace HackthonSpurs.Application.Queries;
 internal static class OcrEvidenceExtensions
 {
     /// <summary>Append independent table rows and metadata for one stored page fragment, honoring cancellation and output bounds.</summary>
-    internal static (int HeaderLine, IReadOnlyList<int> Ordinals)? Read(CandidateProjectionBuffer destination, CandidateLocator locator, int fragmentOrdinal,
+    internal static OcrTranscriptSupport Read(CandidateProjectionBuffer destination, CandidateLocator locator, int fragmentOrdinal,
         string text, CancellationToken ct)
     {
         var table = new OcrTableCandidates(locator, fragmentOrdinal);
@@ -15,7 +15,9 @@ internal static class OcrEvidenceExtensions
         bool titleEligible = locator.Page == 1;
         bool preamble = fragmentOrdinal == 1 && locator.Page == 1;
         int firstHeader = 0;
-        List<int> headerMetadata = [];
+        bool hasRows = false;
+        List<int> headers = [];
+        Dictionary<int, int> metadataLines = [];
         while (lines.ReadLine() is { } line)
         {
             ct.ThrowIfCancellationRequested();
@@ -24,18 +26,21 @@ internal static class OcrEvidenceExtensions
             if (table.ReadLine(line, lineNumber, out var row))
             {
                 if (preamble) firstHeader = lineNumber;
+                if (table.HeaderLine == lineNumber) headers.Add(lineNumber);
+                hasRows |= row.Count != 0;
                 destination.Add(row);
             }
             else if (line.Length <= Policy.MaxOcrCandidateTableLine && !delimited)
             {
                 var metadata = ReadMetadata(locator, line, titleEligible);
-                if (preamble) headerMetadata.AddRange(Enumerable.Range(destination.Assertions.Count, metadata.Count));
+                foreach (int ordinal in Enumerable.Range(destination.Assertions.Count, metadata.Count))
+                    metadataLines.Add(ordinal, lineNumber);
                 destination.Add(metadata);
             }
             if (delimited) preamble = false;
             if (!string.IsNullOrWhiteSpace(line)) titleEligible = false;
         }
-        return firstHeader > 0 && headerMetadata.Count > 0 ? (firstHeader, headerMetadata) : null;
+        return new(firstHeader, headers, metadataLines, hasRows);
     }
 
     /// <summary>Read whole semicolon-separated assignments or the first exact title; cite each literal source segment.</summary>

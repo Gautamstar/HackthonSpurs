@@ -12,16 +12,18 @@ internal sealed class ProductProofPublications : IDocumentReads, ICandidateRevie
     internal Dictionary<Guid, string> Publications { get; } = [];
     private readonly Dictionary<(Guid, string), ReviewDecision> heads = [];
 
-    /// <summary>Return the operation reference after adding approved reviews for all local candidates of receipt.</summary>
-    internal async Task<ProductSourceRef> ApproveAsync(Guid receipt, string publication)
+    /// <summary>Return the operation reference after approving candidates except unreviewed, optionally selecting an explicit OCR row line.</summary>
+    internal async Task<ProductSourceRef> ApproveAsync(Guid receipt, string publication, string? unreviewed = null,
+        int? rowLine = null)
     {
         Publications.Add(receipt, publication);
         var source = new ReviewSources(new ExtractEvidenceCandidates(this));
         var query = new CandidateReviewQueries(source, this);
         var result = await query.ListAsync(receipt, 0, 50, default);
-        var items = result.Value!.Items.Where(item => item.Source.Status == "candidate").ToArray();
+        var items = result.Value!.Items.Where(item => item.Source.Status == "candidate" && item.Source.Field != unreviewed).ToArray();
         foreach (var item in items) Review(receipt, item.AssertionId, "accept");
-        return new(receipt, items.Where(item => item.WorkbookRow is not null || item.Source.RowContext is not null)
+        return new(receipt, items.Where(item => item.WorkbookRow is not null ||
+                item.Source.RowContext is { } row && (rowLine is null || row.RowLine == rowLine))
             .Select(item => new ProductAssertionRef(item.AssertionId, 1)).ToArray());
     }
 

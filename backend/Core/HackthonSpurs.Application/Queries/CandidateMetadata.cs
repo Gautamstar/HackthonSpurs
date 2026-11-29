@@ -15,6 +15,8 @@ internal static class CandidateMetadata
     ];
     private static readonly (string Field, Regex Pattern)[] Headings = Patterns
         .Select(rule => (rule.Field, CandidateLabels.Whole(rule.Pattern.Replace(" ", CandidateLexicon.LabelSpace)))).ToArray();
+    private static readonly Regex ValidityStart = CandidateLabels.Whole(
+        CandidateLexicon.ValidFromLabel.Replace(" ", CandidateLexicon.LabelSpace));
     private static readonly string[] NumericFormats = CandidateLexicon.NumericDateFormats.Split('|');
     private static readonly string[] NamedFormats = CandidateLexicon.NamedDateFormats.Split('|');
     private static readonly CultureInfo[] NamedCultures =
@@ -29,9 +31,12 @@ internal static class CandidateMetadata
         return null;
     }
 
+    /// <summary>Recognize an explicit validity-start label without treating a generic date as an endpoint.</summary>
+    internal static bool IsValidityStartLabel(string label) => ValidityStart.IsMatch(label);
+
     /// <summary>Check whether field belongs to the independently appended metadata projection.</summary>
     internal static bool IsMetadata(string field) => field is
-        CandidateFields.DocumentDate or CandidateFields.DocumentType or CandidateFields.ValidTo;
+        CandidateFields.DocumentDate or CandidateFields.DocumentType or CandidateFields.ValidFrom or CandidateFields.ValidTo;
 
     /// <summary>Normalize an explicit type or an unambiguous calendar date, never an Excel serial or timestamp.</summary>
     internal static string? Normalize(string field, string value)

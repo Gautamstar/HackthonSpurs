@@ -30,7 +30,8 @@ public sealed class SaveProductReliance(IProductLineReads reads, ProductLineQuer
         await writer.LockReceiptsAsync(links.Select(link => link.Source.DocumentId)
             .Concat(line.Source is { } baseline ? [baseline.DocumentId] : Array.Empty<Guid>()), ct);
         if (links.Any(link => link.UniquePartHsOnly)) await writer.LockPartAsync(line.Identity.PartId, ct);
-        var result = await queries.AssembleAsync(id, ct);
+        var now = clock.GetUtcNow();
+        var result = await queries.AssembleAsync(id, ct, now);
         if (result.Value is not { } detail) return new(Error: result.Error);
         var comparison = detail.Comparisons.Single(item => item.Field == input.Field);
         var version = comparison.History.LastOrDefault()?.Version ?? 0;
@@ -40,7 +41,7 @@ public sealed class SaveProductReliance(IProductLineReads reads, ProductLineQuer
             return new(Error: Errors.ProductRelianceUnavailable);
 
         var decision = new ProductRelianceDecision(version + 1, input.OperationId, input.Field, input.Revision,
-            input.Action, input.Reason, input.AssertionId, actor, clock.GetUtcNow(), comparison.Baseline, comparison.Sources,
+            input.Action, input.Reason, input.AssertionId, actor, now, comparison.Baseline, comparison.Sources,
             comparison.BaselineEligibleForReliance, comparison.BaselineRestriction);
         await writer.AppendDecisionAsync(id, decision, fingerprint, ct);
         return new(decision);

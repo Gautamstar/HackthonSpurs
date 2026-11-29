@@ -39,9 +39,16 @@ Neither an extraction, a matching country nor an HS suggestion is a customs dete
   treat a component code as a finished-good classification. A pending or rejected assertion
   is not corroboration. Linkage never changes the immutable reference.
 - An origin statement can be visible and disagree without being eligible to support origin.
-  The conservative tracker policy requires reviewed declaration/certificate type and reviewed,
-  unexpired validity. A date of issue is not an expiry. Look at the explicit restriction rather
-  than treating missing metadata as proof. Evaluation uses the server's UTC date.
+  For an origin certificate, Review proposes the document type and separates the start and end
+  of an explicit coverage period. Each proposal has its own review, version and source citation.
+  A printed issue or signature date is not a coverage start or an expiry. Products requires an
+  active link and approved, attributable type **and both endpoints**. It evaluates the interval
+  inclusively against the server's current UTC date on each request, including attempts to rely
+  on a source. A pending, withdrawn, ambiguous, not-yet-current or expired certificate is not
+  proof. A historic reliance decision is preserved without authorizing a new one.
+  This rule also applies to the certificate's HS claim, not to unrelated invoices or orders.
+  A certificate that is in force does not supply a missing country or expand a classification-only
+  link into origin evidence. Supplier declarations retain their separate type/expiry policy.
 - Bounded OCR extraction accepts only defensible tabular structure, not every layout that looks
   like a table to a human. The evidence cites literal row and header on the stored page.
   The offline PDF reader stores word rectangles in rendered-page pixels alongside untouched
@@ -109,7 +116,9 @@ With Docker, Pillow and the local test prerequisites installed, run
 `python -B tests/integration/test_local_pdf_worker.py -v`. It uploads invented PDFs through
 the API, then starts the local reader and checks digital, raster-only and empty pages. A
 reverse-contrast table must recover its two physical item rows without borrowing the first
-row's HS for the empty second row. Indexing remains inapplicable.
+row's HS for the empty second row. The optical certificate regression also checks three cited
+Review proposals, progressive approval and withdrawal through the live Products API. Indexing
+remains inapplicable.
 `dotnet run --project tests/application -c Release` checks visual headings, qualified and
 ambiguous aliases, original citations, and the opt-in link's approval and uniqueness gates.
 

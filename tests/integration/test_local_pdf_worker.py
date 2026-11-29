@@ -1,5 +1,7 @@
 """Exercise offline optical reading and its immutable word geometry using invented PDFs."""
+import json
 import unittest
+from datetime import datetime, timedelta, timezone
 import uuid
 
 from PIL import Image, ImageDraw, ImageFont
@@ -22,9 +24,13 @@ def synthetic_pdf():
     return pdf_objects(objects)
 
 
-def reverse_text_table():
+def reverse_text_table(period=None):
     """Build an invented table with white headings, two aligned parts and a genuinely blank HS cell."""
     stream = [b"0.12 0.16 0.26 rg 40 530 530 28 re f"]
+    if period:
+        start, end = period
+        for y, text in [(696, "Certificate of Origin"), (636, f"Blanket period From {start} to {end}")]:
+            stream.append(f"0 0 0 rg BT /F1 14 Tf 50 {y} Td ({text}) Tj ET".encode())
     for y, color, cells in [
         (538, "1 1 1", ("Item", "HS Code", "Quantity")),
         (507, "0 0 0", ("ZX-140", "851762", "17")),
@@ -100,6 +106,59 @@ class LocalPdfWorker(unittest.TestCase):
             {"partId": "ZX-140", "suggestedHs": "851762"},
             {"partId": "ZX-240"},
         ])
+
+
+    def test_reviewed_certificate_period(self):
+        """Read a fresh optical table, approve its envelope progressively and recheck evidence after withdrawal."""
+        api.compose("--profile", "local-pdf", "up", "--build", "--no-deps", "-d", "--wait", "pdf-worker")
+        today = datetime.now(timezone.utc).date()
+        period = [(today + timedelta(days=delta)).isoformat() for delta in (-30, 30)]
+        doc = self.upload("synthetic-period.pdf", "application/pdf", reverse_text_table(period))
+        wait_state(doc, "Completed", 1, 60)
+        route = "/api/documents/" + doc
+
+        def req(path, value=None):
+            """Call the isolated authenticated API and require success without injecting any reading."""
+            body = None if value is None else json.dumps(value).encode()
+            status, _, result = api.DocumentsAPI.http(path, body, {"Content-Type": "application/json"})
+            self.assertEqual(status, 200)
+            return result
+
+        items = req(route + "/reviews")["items"]
+        meta = {r["source"]["field"]: r for r in items if r["source"]["field"] in ("documentType", "validFrom", "validTo")}
+        self.assertEqual({k: v["source"]["normalizedValue"] for k, v in meta.items()},
+                         dict(documentType="origin_certificate", validFrom=period[0], validTo=period[1]))
+        for field, item in meta.items():
+            cite = item["source"]["evidence"][0]
+            self.assertEqual(cite["locator"], {"kind": "page", "page": 1})
+            self.assertIn("Certificate of Origin" if field == "documentType" else item["source"]["normalizedValue"], cite["excerpt"])
+        hs, = [r for r in items if r["source"]["field"] == "suggestedHs"]
+        part, = [r for r in items if r["source"]["field"] == "partId" and r["source"]["rowContext"] == hs["source"]["rowContext"]]
+
+        def decide(row, action="accept", version=0):
+            """Append a decision to the selected assertion in the same local receipt."""
+            req(route + "/reviews/" + row["assertionId"] + "/decisions",
+                dict(operationId=str(uuid.uuid4()), action=action, expectedVersion=version, reason="Checked invented source."))
+
+        decide(part)
+        decide(hs)
+        line = req("/api/product-lines", dict(operationId=str(uuid.uuid4()), reason="Invented unvalued reference.",
+                   identity=dict(productId="PROOF-TEST", lineId="ROW-A", partId=part["source"]["normalizedValue"])))
+        path = "/api/product-lines/" + line["id"]
+        req(path + "/links", dict(operationId=str(uuid.uuid4()), reason="Explicit HS-only association.",
+                                  uniquePartHsOnly=True, source=dict(documentId=doc, assertions=[
+                                      dict(assertionId=x["assertionId"], version=1) for x in (part, hs)])))
+        for step in ("pending", "documentType", "validFrom", "validTo", "revoke"):
+            if step == "revoke":
+                decide(meta["validFrom"], "reject", 1)
+            elif step != "pending":
+                decide(meta[step])
+            detail = req(path)
+            valid = step == "validTo"
+            self.assertEqual(detail["links"][0]["certificate"]["eligibleForReliance"], valid)
+            claim = next(c for c in detail["comparisons"] if c["field"] == "suggestedHs")["sources"][0]
+            self.assertEqual(claim["eligibleForReliance"], valid)
+            self.assertFalse(any(c["sources"] for c in detail["comparisons"] if c["field"] != "suggestedHs"))
 
 
 if __name__ == "__main__":

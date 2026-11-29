@@ -20,7 +20,7 @@ function Citations({ receipt, items }: { receipt: string; items: CandidateEviden
 }
 
 /** Display one receipt's reviewed claim next to the intact original excerpt and locator. */
-function Claim({ claim }: { claim: ProductEvidenceClaim }) {
+function Claim({ claim, historical = false }: { claim: ProductEvidenceClaim; historical?: boolean }) {
   return <li data-product-claim-id={claim.assertionId}>
     <p className="receipt-review__literal"><strong>{claim.value} {claim.unit}</strong> ·
       {" "}<a href={receiptHref("review", claim.documentId, claim.assertionId)}>
@@ -29,6 +29,13 @@ function Claim({ claim }: { claim: ProductEvidenceClaim }) {
     </p>
     <p><small>{t("receiptReview.actor", claim.actorId)} · <time dateTime={claim.decidedAt}>{claim.decidedAt}</time></small></p>
     {claim.restriction && <p>{t(`privateProduct.restriction.${claim.restriction}`)}</p>}
+    {historical && !!claim.certificate?.reviewedProofs.length && <details>
+      <summary>{t("privateProduct.certificateSnapshot")}</summary>
+      <ul>{claim.certificate.reviewedProofs.map((proof) => <li key={proof.assertionId}>
+        {t(`receiptReview.field.${proof.field}`)} · {proof.value} · {t("privateProduct.version", proof.version)}
+        {proof.source && <Citations receipt={claim.documentId} items={proof.source.evidence} />}
+      </li>)}</ul>
+    </details>}
     <VisualRow source={claim.source} />
     <Citations receipt={claim.documentId} items={claim.source.evidence} />
   </li>;
@@ -78,7 +85,7 @@ function RelianceHistory({ id, comparison }: { id: string; comparison: ProductCo
       <Decision item={item} />
       {item.comparedBaseline && <p>{t("privateProduct.baselineValue")}: {item.comparedBaseline.value} {item.comparedBaseline.unit}</p>}
       {(item.comparedSources?.length ?? 0) > 0 && <ol>{item.comparedSources?.map((claim) =>
-        <Claim key={claim.linkId + ":" + claim.assertionId} claim={claim} />)}</ol>}
+        <Claim key={claim.linkId + ":" + claim.assertionId} historical claim={claim} />)}</ol>}
     </li>)}</ol>
     {busy && <p role="status">{t("privateProduct.loading")}</p>}
     {error && <p role="alert">{describeProblem(error)}</p>}

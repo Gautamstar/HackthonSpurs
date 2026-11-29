@@ -13,7 +13,7 @@ internal static class OcrCandidateRules
         CandidateProjectionBuffer buffer = new();
         CandidateProjectionBuffer? extension = new();
         CandidateProjectionBuffer? geometry = new();
-        (int HeaderLine, IReadOnlyList<int> Ordinals)? header = null;
+        OcrCertificateCandidates? certificates = new();
         int fragmentOrdinal = 0;
         foreach (var fragment in fragments.EnumerateArray())
         {
@@ -37,14 +37,26 @@ internal static class OcrCandidateRules
             {
                 try
                 {
-                    int start = extension.Assertions.Count;
-                    var support = OcrEvidenceExtensions.Read(extension, locator, fragmentOrdinal, text, ct);
-                    if (support is not null) header = support;
-                    if (geometry is not null &&
-                        !extension.Assertions.Skip(start).Any(assertion => assertion.RowContext is not null))
+                    var transcript = OcrEvidenceExtensions.Read(extension, locator, fragmentOrdinal, text, ct);
+                    IReadOnlyList<OcrGeometryLine>? visual = null;
+                    IReadOnlyList<int> visualHeaders = [];
+                    if (geometry is not null && !transcript.HasRows)
                     {
-                        try { OcrGeometryCandidates.Read(geometry, locator, fragmentOrdinal, fragment, ct); }
+                        try
+                        {
+                            if (OcrGeometryLines.Read(fragment, ct) is { } layout)
+                            {
+                                visual = layout.Lines;
+                                visualHeaders = OcrGeometryCandidates.Read(geometry, locator, fragmentOrdinal,
+                                    visual, layout.Height, ct);
+                            }
+                        }
                         catch (CandidateProjectionLimitException) { geometry = null; }
+                    }
+                    if (certificates is not null)
+                    {
+                        try { certificates.Read(extension, locator, fragmentOrdinal, text, transcript, visual, visualHeaders, ct); }
+                        catch (CandidateProjectionLimitException) { certificates = null; }
                     }
                 }
                 catch (CandidateProjectionLimitException) { extension = null; }
@@ -53,11 +65,17 @@ internal static class OcrCandidateRules
         int legacyCount = buffer.Assertions.Count;
         bool omitted = extension is null || !buffer.TryAppend(extension);
         bool geometryOmitted = !omitted && (geometry is null || !buffer.TryAppend(geometry));
-        return new(id, CandidateLexicon.Version, buffer.Assertions)
+        int certificateBase = buffer.Assertions.Count;
+        bool certificateOmitted = !omitted && !geometryOmitted &&
+            (certificates is null || !buffer.TryAppend(certificates.Buffer));
+        var projection = new CandidateProjection(id, CandidateLexicon.Version, buffer.Assertions)
         {
-            ExtensionOmitted = omitted || geometryOmitted,
-            OcrHeaderSupport = !omitted && header is { } firstHeader
-                ? (firstHeader.HeaderLine, firstHeader.Ordinals.Select(ordinal => ordinal + legacyCount).ToHashSet()) : null
+            ExtensionOmitted = omitted || geometryOmitted || certificateOmitted
+        };
+        return projection.ExtensionOmitted || certificates is null ? projection : projection with
+        {
+            OcrHeaderSupport = certificates.Headers(legacyCount, certificateBase),
+            OcrCertificateTypes = certificates.Types(legacyCount, certificateBase)
         };
     }
 

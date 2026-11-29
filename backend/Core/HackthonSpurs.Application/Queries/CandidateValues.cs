@@ -94,7 +94,7 @@ internal static class CandidateValues
     /// <summary>Normalize a nonnumeric assertion only when it matches the grammar for its field.</summary>
     private static string? NormalizeText(string field, string value) => field switch
     {
-        CandidateFields.DocumentType or CandidateFields.DocumentDate or CandidateFields.ValidTo => CandidateMetadata.Normalize(field, value),
+        CandidateFields.DocumentType or CandidateFields.DocumentDate or CandidateFields.ValidFrom or CandidateFields.ValidTo => CandidateMetadata.Normalize(field, value),
         CandidateFields.DeclaredOrigin or CandidateFields.ManufacturingOrigin => CountryAliases.GetValueOrDefault(value),
         CandidateFields.Supplier => value.Any(char.IsLetterOrDigit) && !value.Any(char.IsControl) &&
             !SupplierProse.IsMatch(value) ? value : null,

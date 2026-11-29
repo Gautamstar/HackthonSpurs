@@ -5,4 +5,8 @@ public sealed record ProductLink(Guid Id, Guid OperationId, string Reason, Guid 
     ProductSourceRef Source, bool Active = true, string? DocumentType = null, string? DocumentDate = null,
     string? ValidTo = null, ProductSourceLocation? Location = null,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
-    bool UniquePartHsOnly = false);
+    bool UniquePartHsOnly = false,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    string? ValidFrom = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    ProductCertificateProof? Certificate = null);

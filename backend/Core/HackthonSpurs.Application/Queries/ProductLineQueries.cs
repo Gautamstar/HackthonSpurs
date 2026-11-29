@@ -27,8 +27,8 @@ public sealed class ProductLineQueries(IProductLineReads reads, ProductReviewRow
     public Task<ReviewResult<ProductLineDetail>> DetailAsync(Guid id, CancellationToken ct) =>
         reads.ReadSnapshotAsync(token => AssembleAsync(id, token), ct);
 
-    /// <summary>Build detail within the caller's read snapshot or its already locked write transaction.</summary>
-    internal async Task<ReviewResult<ProductLineDetail>> AssembleAsync(Guid id, CancellationToken ct)
+    /// <summary>Build detail within the caller's snapshot, optionally using the instant of a locked authorization.</summary>
+    internal async Task<ReviewResult<ProductLineDetail>> AssembleAsync(Guid id, CancellationToken ct, DateTimeOffset? asOf = null)
     {
         var line = await reads.GetAsync(id, ct);
         if (line is null) return new(Error: Errors.ProductLineNotFound);
@@ -47,15 +47,17 @@ public sealed class ProductLineQueries(IProductLineReads reads, ProductReviewRow
             bool active = baselineActive && row is not null && row.Location == link.Location &&
                 (link.UniquePartHsOnly ? uniquePart && PartOnlyClassification.Allows(line.Identity, row, link.Source)
                     : ProductProofRules.Links(line.Identity, row));
-            var metadata = row is null ? new(null, null, null, false) : ProductProofRules.Metadata(row);
+            var metadata = row is null ? new(null, null, null, false) : ProductSourceQualifications.Metadata(row);
             current.Add(new(link with
             {
-                Active = active, DocumentType = metadata.DocumentType, DocumentDate = metadata.DocumentDate, ValidTo = metadata.ValidTo
+                Active = active, DocumentType = metadata.DocumentType, DocumentDate = metadata.DocumentDate,
+                ValidFrom = metadata.ValidFrom, ValidTo = metadata.ValidTo
             }, row, metadata));
         }
 
-        var today = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
-        return new(new(line, baselineActive, current.Select(item => item.Link).ToArray(),
+        var today = DateOnly.FromDateTime((asOf ?? clock.GetUtcNow()).UtcDateTime);
+        return new(new(line, baselineActive, current.Select(item => item.Link with
+            { Certificate = ProductSourceQualifications.Certificate(item.Metadata, today, item.Link.Active) }).ToArray(),
             ProductProofRules.Fields.Select(field => ProductComparisons.Build(field, today, line.Identity, baselineActive, baseline,
                 baselineRow, current, history)).ToArray()));
     }

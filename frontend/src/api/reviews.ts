@@ -5,7 +5,7 @@ import { workspaceFetch } from "./workspaceFetch";
 
 export type ReviewField = "productId" | "lineId" | "partId" | "lotId" | "supplier" | "supplierId" |
   "invoiceNumber" | "purchaseOrder" | "declaredOrigin" | "manufacturingOrigin" | "unitCost" |
-  "extendedCost" | "declaredValue" | "quantity" | "netMass" | "suggestedHs" | "documentDate" | "documentType" | "validTo";
+  "extendedCost" | "declaredValue" | "quantity" | "netMass" | "suggestedHs" | "documentDate" | "documentType" | "validFrom" | "validTo";
 export type ReviewAction = "accept" | "correct" | "reject" | "unresolved";
 
 export interface CandidateEvidence {

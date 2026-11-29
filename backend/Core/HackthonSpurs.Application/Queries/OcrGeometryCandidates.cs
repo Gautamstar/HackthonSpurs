@@ -1,4 +1,3 @@
-using System.Text.Json;
 using HackthonSpurs.Resources;
 
 namespace HackthonSpurs.Application.Queries;
@@ -7,11 +6,10 @@ namespace HackthonSpurs.Application.Queries;
 internal static class OcrGeometryCandidates
 {
     /// <summary>Append independently anchored visual rows from this one page fragment, under cancellation and output bounds.</summary>
-    internal static void Read(CandidateProjectionBuffer destination, CandidateLocator locator, int fragmentOrdinal,
-        JsonElement fragment, CancellationToken ct)
+    internal static IReadOnlyList<int> Read(CandidateProjectionBuffer destination, CandidateLocator locator, int fragmentOrdinal,
+        IReadOnlyList<OcrGeometryLine> lines, double height, CancellationToken ct)
     {
-        if (OcrGeometryLines.Read(fragment, ct) is not { } geometry) return;
-        var (lines, height) = geometry;
+        List<int> headers = [];
         OcrGeometryColumn[]? columns = null;
         int headerLine = 0;
         double previousY = 0;
@@ -23,6 +21,7 @@ internal static class OcrGeometryCandidates
             {
                 columns = heading;
                 headerLine = line.Number;
+                headers.Add(headerLine);
                 index += continued;
                 previousY = lines[index].CenterY;
                 continue;
@@ -70,6 +69,7 @@ internal static class OcrGeometryCandidates
             CandidateConflicts.Mark(assertions);
             destination.Add(assertions);
         }
+        return headers;
     }
 
     /// <summary>Reject explicit notes/totals even when a data-sized suffix follows the first source word.</summary>

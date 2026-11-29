@@ -1,4 +1,3 @@
-using System.Globalization;
 using HackthonSpurs.Resources;
 
 namespace HackthonSpurs.Application.Queries;
@@ -15,10 +14,6 @@ internal static class ProductProofRules
     /// <summary>Distinguish append-only human decisions that promote an actual normalized original.</summary>
     internal static bool Approved(ReviewDecision? decision) =>
         decision?.Action is ReviewLexicon.Accept or ReviewLexicon.Correct;
-
-    /// <summary>Identify explicit document-level qualifications, not a product value.</summary>
-    internal static bool IsMetadata(string field) => field is CandidateFields.DocumentType or
-        CandidateFields.DocumentDate or CandidateFields.ValidTo;
 
     /// <summary>Identify a controlled BOM field authorized for a manual or workbook baseline.</summary>
     internal static bool IsValueField(string field) => Fields.Contains(field) || field is CandidateFields.Quantity or
@@ -99,47 +94,6 @@ internal static class ProductProofRules
             .Select(value => new ProductAssertionRef(value.AssertionId!, value.Version!.Value)))
             .DistinctBy(item => item.AssertionId, StringComparer.Ordinal).ToArray()
     };
-
-    /// <summary>Read reviewed qualifications inside the row or at explicitly document-wide scope.</summary>
-    internal static ProductSourceMetadata Metadata(ProductReviewedRow row)
-    {
-        var claims = row.Claims.Concat(row.Metadata).Where(item => IsMetadata(item.Source.Assertion.Field))
-            .ToLookup(item => item.Source.Assertion.Field);
-        bool conflict = false;
-        string? Read(string field)
-        {
-            var known = claims[field].Select(item => Value(item)?.Value ?? item.Source.Assertion.NormalizedValue)
-                .OfType<string>().Distinct(StringComparer.Ordinal).Take(2).ToArray();
-            if (known.Length > 1)
-            {
-                conflict = true;
-                return null;
-            }
-            return claims[field].Select(Value).OfType<ProductValue>().FirstOrDefault()?.Value;
-        }
-        var type = Read(CandidateFields.DocumentType);
-        var date = Read(CandidateFields.DocumentDate);
-        var end = Read(CandidateFields.ValidTo);
-        conflict |= Date(date, out var from) && Date(end, out var to) && from > to;
-        return new(type, date, end, conflict);
-    }
-
-    /// <summary>Return a stable indication of why field cannot rely on this source on the UTC date today.</summary>
-    internal static string? Restriction(string field, ProductSourceMetadata metadata, DateOnly today)
-    {
-        if (metadata.Conflict) return ProductWire.MetadataConflict;
-        if (Date(metadata.DocumentDate, out var issued) && issued > today) return ProductWire.SourceNotCurrent;
-        bool dated = Date(metadata.ValidTo, out var end);
-        if (dated && end < today) return ProductWire.SourceExpired;
-        if (field == CandidateFields.SuggestedHs) return null;
-        if (metadata.DocumentType is not (ProductWire.OriginCertificate or ProductWire.SupplierDeclaration))
-            return ProductWire.OriginTypeUnconfirmed;
-        return dated ? null : ProductWire.OriginValidityUnconfirmed;
-    }
-
-    /// <summary>Parse an explicitly reviewed ISO date from candidate metadata, not a document name or upload timestamp.</summary>
-    private static bool Date(string? value, out DateOnly date) =>
-        DateOnly.TryParseExact(value, ProductWire.IsoDate, CultureInfo.InvariantCulture, DateTimeStyles.None, out date);
 
     /// <summary>Compare values on exactly one field basis; HS punctuation does not invent a discrepancy.</summary>
     internal static string Comparable(string field, string value) => field == CandidateFields.SuggestedHs

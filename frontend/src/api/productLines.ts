@@ -26,6 +26,14 @@ export interface ProductValue {
   source?: ReviewSource | null;
 }
 
+export interface ReviewedMetadataProof {
+  field: "documentType" | "validFrom" | "validTo" | "documentDate";
+  value: string;
+  assertionId: string;
+  version: number;
+  source: ReviewSource;
+}
+
 export interface ProductSource {
   documentId: string;
   assertions: { assertionId: string; version: number }[];
@@ -49,10 +57,17 @@ export interface ProductLink {
   source: ProductSource;
   documentType: string | null;
   documentDate: string | null;
+  validFrom?: string | null;
+  certificate?: {
+    eligibleForReliance: boolean;
+    restriction: RelianceRestriction | null;
+    reviewedProofs: ReviewedMetadataProof[];
+  } | null;
   validTo: string | null;
 }
 
 export interface ProductEvidenceClaim {
+  certificate?: ProductLink["certificate"];
   linkId: string;
   documentId: string;
   assertionId: string;

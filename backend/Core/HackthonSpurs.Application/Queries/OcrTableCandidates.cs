@@ -14,6 +14,8 @@ internal sealed class OcrTableCandidates(CandidateLocator locator, int fragmentO
     private int headerLine;
     private char delimiter;
 
+    internal int HeaderLine => headerLine;
+
     /// <summary>Consume a bounded delimited heading or an aligned, identity-bearing row within the current table.</summary>
     internal bool ReadLine(string line, int lineNumber, out List<CandidateAssertion> assertions)
     {

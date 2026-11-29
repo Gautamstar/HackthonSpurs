@@ -11,7 +11,7 @@ internal static class ProductComparisons
         ProductReviewedRow? baselineRow, IReadOnlyList<ProductLinkedRow> links, IReadOnlyList<ProductRelianceDecision> history)
     {
         var expected = baseline.SingleOrDefault(item => item.Field == field);
-        var metadata = baselineRow is null ? new(null, null, null, false) : ProductProofRules.Metadata(baselineRow);
+        var metadata = baselineRow is null ? new(null, null, null, false) : ProductSourceQualifications.Metadata(baselineRow);
         string? baselineRestriction = expected is null ? null : Restriction(field, today, expected.Value, metadata);
         var sources = links.Where(item => item.Link.Active && item.Row is not null)
             .SelectMany(link => Sources(field, today, link)).ToArray();
@@ -56,7 +56,7 @@ internal static class ProductComparisons
 
     /// <summary>Evaluate the field basis and source qualification independently of whether the value is a baseline.</summary>
     private static string? Restriction(string field, DateOnly today, string value, ProductSourceMetadata metadata) =>
-        SameBasis(field, value) ? ProductProofRules.Restriction(field, metadata, today) : ProductWire.HsBasisUnconfirmed;
+        SameBasis(field, value) ? ProductSourceQualifications.Restriction(field, metadata, today) : ProductWire.HsBasisUnconfirmed;
 
     /// <summary>Expose current claim proofs from an active link, tagging independently qualified reliance restrictions.</summary>
     private static IEnumerable<ProductComparisonSource> Sources(string field, DateOnly today, ProductLinkedRow linked)
@@ -67,14 +67,15 @@ internal static class ProductComparisons
             if (ProductProofRules.Value(claim) is not { } value) continue;
             string? restriction = Restriction(field, today, value.Value, linked.Metadata);
             yield return new(linked.Link.Id, linked.Link.Source.DocumentId, value.AssertionId!, value.Version!.Value,
-                value.Value, value.Unit, value.Source!, restriction is null, restriction, claim.Head!.ActorId, claim.Head.DecidedAt);
+                value.Value, value.Unit, value.Source!, restriction is null, restriction, claim.Head!.ActorId, claim.Head.DecidedAt,
+                ProductSourceQualifications.Certificate(linked.Metadata, today, active: true));
         }
     }
 
     /// <summary>Fingerprint identity, qualification and relevant value head versions, including rejected or missing decisions.</summary>
     private static IEnumerable<ProductAssertionRef>? Heads(string field, ProductReviewedRow? row) =>
         row?.Claims.Concat(row.Metadata).Where(claim => claim.Source.Assertion.Field == field ||
-                ProductProofRules.IsMetadata(claim.Source.Assertion.Field) ||
+                CandidateMetadata.IsMetadata(claim.Source.Assertion.Field) ||
                 claim.Source.Assertion.Field is CandidateFields.ProductId or CandidateFields.LineId or CandidateFields.PartId
                     or CandidateFields.LotId or CandidateFields.SupplierId)
             .Select(claim => new ProductAssertionRef(claim.Source.Target.AssertionId, claim.Head?.Version ?? 0));

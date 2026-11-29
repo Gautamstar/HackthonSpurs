@@ -42,7 +42,7 @@ public sealed class ProductReviewRows(ReviewSources sources, ICandidateReviewRea
             var where = Location(projection, index);
             if (where == location) row.Add(ReviewSources.At(projection, index));
             else if (where is null && selectedContext is not null &&
-                ProductProofRules.IsMetadata(projection.Assertions[index].Field) && projection.IsDocumentHeaderAt(index, selectedContext))
+                CandidateMetadata.IsMetadata(projection.Assertions[index].Field) && projection.IsDocumentHeaderAt(index, selectedContext))
                 metadata.Add(ReviewSources.At(projection, index));
             if (row.Count + metadata.Count > Policy.MaxProductRowClaims) return new(Error: Errors.ProductSourceUnconfirmed);
         }
@@ -52,7 +52,9 @@ public sealed class ProductReviewRows(ReviewSources sources, ICandidateReviewRea
         if (checkVersion && reference.Assertions.Any(item => !latest.TryGetValue(item.AssertionId, out var head) ||
             head.Version != item.Version || !ProductProofRules.Approved(head)))
             return new(Error: Errors.ProductVersionConflict);
-        return new(new(location, row.Select(WithHead).ToArray(), metadata.Select(WithHead).ToArray()));
+        return new(new(location, row.Select(WithHead).ToArray(), metadata.Select(WithHead).ToArray(),
+            selectedContext is not null && projection.HasUnboundCertificateFor(selectedContext),
+            projection.Assertions.Any(ProductSourceQualifications.IsOriginalCertificate)));
 
         // Combine source and current human review without changing the extraction.
         ProductReviewedClaim WithHead(ReviewSource source) => new(source, latest.GetValueOrDefault(source.Target.AssertionId));

@@ -1641,17 +1641,28 @@
         "required":[],
         "properties":{"geometry":{"type":"boolean"},"sheet":{"anyOf":[{"type":"string"},{"type":"null"}]},"headerRow":{"anyOf":[{"type":"integer","minimum":0},{"type":"null"}]},"firstColumn":{"anyOf":[{"type":"integer","minimum":0},{"type":"null"}]},"row":{"anyOf":[{"type":"integer","minimum":0},{"type":"null"}]},"page":{"anyOf":[{"type":"integer","minimum":0},{"type":"null"}]},"fragmentOrdinal":{"anyOf":[{"type":"integer","minimum":0},{"type":"null"}]},"headerLine":{"anyOf":[{"type":"integer","minimum":0},{"type":"null"}]},"rowLine":{"anyOf":[{"type":"integer","minimum":0},{"type":"null"}]}}
       },
+      "ProductReviewedMetadata": {
+        "type":"object","additionalProperties":false,
+        "required":["field","value","assertionId","version","source"],
+        "properties":{"field":{"enum":["documentType","validFrom","validTo","documentDate"]},"value":{"type":"string"},"unit":{"type":"null"},"assertionId":{"$ref":"#/components/schemas/ReviewAssertionId"},"version":{"type":"integer","minimum":1},"source":{"$ref":"#/components/schemas/CandidateAssertion"}}
+      },
+      "ProductCertificateQualification": {
+        "type":"object","additionalProperties":false,
+        "required":["eligibleForReliance","reviewedProofs"],
+        "properties":{"eligibleForReliance":{"type":"boolean"},"restriction":{"type":["string","null"]},"reviewedProofs":{"type":"array","items":{"$ref":"#/components/schemas/ProductReviewedMetadata"}}},
+        "description":"Documentary qualification for this physical row. It never establishes an absent country of origin."
+      },
       "ProductLink": {
         "type":"object",
         "additionalProperties":false,
         "required":["id","operationId","reason","actorId","createdAt","source","active"],
-        "properties":{"uniquePartHsOnly":{"type":"boolean"},"id":{"type":"string","format":"uuid"},"operationId":{"type":"string","format":"uuid"},"reason":{"type":"string"},"actorId":{"type":"string","format":"uuid"},"createdAt":{"type":"string","format":"date-time"},"source":{"$ref":"#/components/schemas/ProductSourceRef"},"active":{"type":"boolean"},"documentType":{"anyOf":[{"type":"string"},{"type":"null"}]},"documentDate":{"anyOf":[{"type":"string"},{"type":"null"}]},"validTo":{"anyOf":[{"type":"string"},{"type":"null"}]},"location":{"anyOf":[{"$ref":"#/components/schemas/ProductLocation"},{"type":"null"}]}}
+        "properties":{"uniquePartHsOnly":{"type":"boolean"},"id":{"type":"string","format":"uuid"},"operationId":{"type":"string","format":"uuid"},"reason":{"type":"string"},"actorId":{"type":"string","format":"uuid"},"createdAt":{"type":"string","format":"date-time"},"source":{"$ref":"#/components/schemas/ProductSourceRef"},"active":{"type":"boolean"},"documentType":{"anyOf":[{"type":"string"},{"type":"null"}]},"documentDate":{"anyOf":[{"type":"string"},{"type":"null"}]},"certificate":{"anyOf":[{"$ref":"#/components/schemas/ProductCertificateQualification"},{"type":"null"}]},"validFrom":{"type":["string","null"]},"validTo":{"anyOf":[{"type":"string"},{"type":"null"}]},"location":{"anyOf":[{"$ref":"#/components/schemas/ProductLocation"},{"type":"null"}]}}
       },
       "ProductComparisonSource": {
         "type":"object",
         "additionalProperties":false,
         "required":["linkId","documentId","assertionId","version","value","source","eligibleForReliance"],
-        "properties":{"linkId":{"type":"string","format":"uuid"},"documentId":{"type":"string","format":"uuid"},"assertionId":{"$ref":"#/components/schemas/ReviewAssertionId"},"version":{"type":"integer","minimum":0},"value":{"type":"string"},"unit":{"anyOf":[{"type":"string"},{"type":"null"}]},"source":{"$ref":"#/components/schemas/CandidateAssertion"},"eligibleForReliance":{"type":"boolean"},"restriction":{"anyOf":[{"type":"string"},{"type":"null"}]},"actorId":{"type":"string","format":"uuid"},"decidedAt":{"type":"string","format":"date-time"}}
+        "properties":{"certificate":{"anyOf":[{"$ref":"#/components/schemas/ProductCertificateQualification"},{"type":"null"}]},"linkId":{"type":"string","format":"uuid"},"documentId":{"type":"string","format":"uuid"},"assertionId":{"$ref":"#/components/schemas/ReviewAssertionId"},"version":{"type":"integer","minimum":0},"value":{"type":"string"},"unit":{"anyOf":[{"type":"string"},{"type":"null"}]},"source":{"$ref":"#/components/schemas/CandidateAssertion"},"eligibleForReliance":{"type":"boolean"},"restriction":{"anyOf":[{"type":"string"},{"type":"null"}]},"actorId":{"type":"string","format":"uuid"},"decidedAt":{"type":"string","format":"date-time"}}
       },
       "ProductRelianceInput": {
         "type":"object",
@@ -2133,7 +2144,7 @@
         "additionalProperties":false,
         "properties":{
           "field":{"enum":["productId","lineId","partId","lotId","supplier","supplierId","invoiceNumber","purchaseOrder",
-            "declaredOrigin","manufacturingOrigin","unitCost","extendedCost","declaredValue","quantity","netMass","suggestedHs","documentType","documentDate","validTo"]},
+            "declaredOrigin","manufacturingOrigin","unitCost","extendedCost","declaredValue","quantity","netMass","suggestedHs","documentType","documentDate","validFrom","validTo"]},
           "rowContext":{"type":"object","additionalProperties":false,"required":["page","fragmentOrdinal","headerLine","rowLine"],"properties":{"geometry":{"type":"boolean"},"page":{"type":"integer","minimum":1},"fragmentOrdinal":{"type":"integer","minimum":1},"headerLine":{"type":"integer","minimum":1},"rowLine":{"type":"integer","minimum":1}}},
           "rawValue":{"type":"string","minLength":1,"maxLength":32767,"description":"Verbatim stored value, not a reviewed fact."},
           "normalizedValue":{"type":["string","null"],"minLength":1,"maxLength":512},

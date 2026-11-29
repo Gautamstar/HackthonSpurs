@@ -18,11 +18,19 @@ class ProductTables(unittest.TestCase):
 
     def test_scoped_ocr_declaration_and_tables(self):
         """Accept a synthetic declaration header; its support must not transfer to another physical page."""
+        self.exercise_period("Supplier declaration", "supplier_declaration", "PROD-8")
+
+    def test_certificate_missing_start_cannot_authorize_origin(self):
+        """A reviewed end date alone does not make an origin certificate current."""
+        self.exercise_period("Certificate of origin", "origin_certificate", "PROD-9")
+
+    def exercise_period(self, title, document_type, product):
+        """Check document_type and its local scope for the supplied synthetic title and product."""
         admin = login(self.base)
         header = "Product | Line | Part | Lot | Supplier ID | Country of origin | HS code"
-        lines = [["Certificate of origin", "Valid until: 2099-04-30", header,
-                  "PROD-8 | LN-1 | PART-1 | LOT-2 | SUP-3 | Canada | 7318.15"],
-                 [header, "PROD-8 | LN-2 | PART-2 | LOT-3 | SUP-3 | Mexico | 7326.90"]]
+        lines = [[title, "Valid until: 2099-04-30", header,
+                  f"{product} | LN-1 | PART-1 | LOT-2 | SUP-3 | Canada | 7318.15"],
+                 [header, f"{product} | LN-2 | PART-2 | LOT-3 | SUP-3 | Mexico | 7326.90"]]
         data, typ = form([("file", "synthetic-tables.pdf", "application/pdf", pdf(2, lines))])
         status, _, received = call(self.base, "/api/documents", data, {
             "Cookie": admin, **REQUEST_HEADER, "Content-Type": typ, "Idempotency-Key": str(uuid.uuid4())})
@@ -52,7 +60,7 @@ class ProductTables(unittest.TestCase):
             req(route + "/reviews/" + item["assertionId"] + "/decisions",
                 dict(operationId=str(uuid.uuid4()), expectedVersion=0, action="accept"))
         meta = {i["source"]["field"]: i["source"]["normalizedValue"] for i in items if "rowContext" not in i["source"]}
-        self.assertEqual(meta, {"documentType": "origin_certificate", "validTo": "2099-04-30"})
+        self.assertEqual(meta, {"documentType": document_type, "validTo": "2099-04-30"})
         for page, part, lot, country in [(1, "PART-1", "LOT-2", "CA"), (2, "PART-2", "LOT-3", "MX")]:
             row = [i for i in items if i["source"].get("rowContext", {}).get("page") == page]
             self.assertEqual(len(row), 7)
@@ -61,14 +69,15 @@ class ProductTables(unittest.TestCase):
                 self.assertEqual([c["excerpt"] for c in cites], [lines[page-1][-1], header])
                 self.assertTrue(all(c["locator"] == {"kind": "page", "page": page} for c in cites))
             line = req("/api/product-lines", dict(operationId=str(uuid.uuid4()), reason="Synthetic reference",
-                       identity=dict(productId="PROD-8", lineId=f"LN-{page}", partId=part, lotId=lot, supplierId="SUP-3")))
+                       identity=dict(productId=product, lineId=f"LN-{page}", partId=part, lotId=lot, supplierId="SUP-3")))
             path = "/api/product-lines/" + line["id"]
             detail = req(path + "/links", dict(operationId=str(uuid.uuid4()), reason="Exact synthetic row",
                          source=dict(documentId=doc, assertions=[dict(assertionId=i["assertionId"], version=1) for i in row])))
             comparison = next(c for c in detail["comparisons"] if c["field"] == "declaredOrigin")
             claim, = comparison["sources"]
-            self.assertEqual((claim["value"], claim["eligibleForReliance"]), (country, page == 1))
-            if page == 2:
+            eligible = page == 1 and document_type == "supplier_declaration"
+            self.assertEqual((claim["value"], claim["eligibleForReliance"]), (country, eligible))
+            if not eligible:
                 self.assertIsNotNone(claim["restriction"])
         self.assertEqual(result, req(route + "/result"))
 

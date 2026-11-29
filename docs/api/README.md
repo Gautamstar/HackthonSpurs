@@ -149,3 +149,12 @@ Authenticated readers and administrators can call `GET /api/documents/{id}/chunk
 - Document reads, original OCR JSON, review decisions and the synthetic public passport remain separate. Document upload still requires choosing a lane deliberately: a failed OCR submission is not an implicit local upload. A receipt links back to its exact page or native cell. The optional `GET /api/documents/{id}/original` is a private attachment, not a public preview. It checks the admitted byte count and SHA-256 and does not release originals in protected object mode.
 - The legacy administrative bucket routes (`/api/storage/health`, `/objects`, `/objects/{name}`, and `/objects/{name}/signed-url` under that prefix) are unavailable to readers. Disabled inventory is empty; signing, download and removal require a separately configured bucket. No staging-original credentials are reused for this panel.
 - `POST /api/hs-codes/suggest` is administrator-only and protected by the workspace header. It is **off by default**, including when OCR is configured. Enable `Spur__HsSuggestionsEnabled` only with explicit permission to send indexed excerpts and product context to the configured SPUR chat service. Supply a chat key/model and an authorized embedding profile independently. No indexed hits means no chat call; returned candidates must cite a retrieved chunk, remain advisory and never change or publish a product. Only receipt review decisions use durable T6 storage. Local and CI tests use synthetic stand-ins, not vendor credentials.
+
+### Reviewed certificate period
+
+A private Product link can return `validFrom`, `validTo` and a `certificate` assessment.
+When present, `certificate.reviewedProofs` contains reviewed metadata values, assertion IDs,
+versions and the original cited assertions. Reopen the assertion in the receipt's Review view
+to see its decision and actor. Eligibility is checked server-side at write time as well as on
+read. A reliance decision snapshots its competing sources; the historical certificate proof
+is not evidence that the certificate is still current. See [Product proof](../product-proof.md).

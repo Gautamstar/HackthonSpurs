@@ -4,6 +4,7 @@ import { getProductLine, type ProductDetail, type ProductLine } from "../api/pro
 import { readingHref, receiptHref } from "../data/receiptRoutes";
 import { usePrivateQuery } from "../data/usePrivateQuery";
 import { t, type MessageKey } from "../i18n/messages";
+import { ReviewedCertificate } from "./ReviewedCertificate";
 import { ProductComparisonCard } from "./ProductComparisonCard";
 import { ProductLinkForm } from "./ProductLinkForm";
 import { CitationLink } from "./ReceiptSource";
@@ -48,7 +49,9 @@ function LinkedSources({ detail }: { detail: ProductDetail }) {
       {link.uniquePartHsOnly && <p>{t("privateProduct.partOnlyScope")}</p>}
       {link.documentType && <p>{t(`privateProduct.type.${link.documentType}` as MessageKey)}</p>}
       {link.documentDate && <p>{t("receiptReview.field.documentDate")} · <time>{link.documentDate}</time></p>}
+      {link.validFrom && <p>{t("receiptReview.field.validFrom")} · <time>{link.validFrom}</time></p>}
       {link.validTo && <p>{t("receiptReview.field.validTo")} · <time>{link.validTo}</time></p>}
+      {link.certificate && <ReviewedCertificate link={link} />}
       <p className="receipt-review__literal">{link.reason}</p>
     </li>)}</ul> : <p>{t("privateProduct.noLinks")}</p>}
   </section>;
