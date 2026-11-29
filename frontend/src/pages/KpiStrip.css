@@ -1,0 +1,92 @@
+/* Headline numbers above the finding tiles: one ruled panel, colour only in the data. */
+.kpi {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.kpi__card {
+  display: flex;
+  background: var(--surface);
+}
+.kpi__card > a,
+.kpi__card > div {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 20px 16px;
+  color: inherit;
+  text-decoration: none;
+}
+.kpi__card > a:hover .kpi__label {
+  text-decoration: underline;
+}
+.kpi__card > a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.kpi__label {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.kpi__value {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.kpi--high .kpi__value { color: var(--danger-fg); }
+.kpi__note {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Split bar and its key */
+.kpi__split {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+.kpi__bar {
+  display: flex;
+  gap: 1px;
+  height: 4px;
+  background: var(--line);
+}
+.kpi__seg { display: block; min-width: 3px; }
+.kpi__key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.kpi__key li { display: inline-flex; align-items: center; gap: 5px; }
+.kpi__dot { width: 7px; height: 7px; }
+.kpi__seg--ok { background: var(--ok-fg); }
+.kpi__seg--wait { background: var(--muted); }
+.kpi__seg--high { background: var(--danger-fg); }
+.kpi__seg--medium { background: var(--warn-fg); }
+.kpi__seg--info { background: var(--info-fg); }
+
+@media (max-width: 1100px) {
+  .kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 480px) {
+  .kpi { grid-template-columns: 1fr; }
+  .kpi__value { font-size: 24px; }
+}

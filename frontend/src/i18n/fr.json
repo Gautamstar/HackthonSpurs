@@ -1217,5 +1217,18 @@
   "tracker.openComparisons": "Ouvrir les comparaisons d’origine et du code SH",
   "tracker.openPrivateProducts": "Ouvrir les lignes privées de produit",
   "tracker.inputs": "Intrants ({0})",
-  "tracker.noInputs": "Aucune ligne d’intrant n’a pu être attribuée à cette sélection."
+  "tracker.noInputs": "Aucune ligne d’intrant n’a pu être attribuée à cette sélection.",
+  "kpi.heading": "L'espace de travail en un coup d'œil",
+  "kpi.documentsChecked": "Documents vérifiés",
+  "kpi.ofTotal": "{0} sur {1}",
+  "kpi.issuesFound": "Problèmes trouvés",
+  "kpi.leads": "{0} pistes à confirmer",
+  "kpi.passportAnswered": "Éléments du passeport avec une source",
+  "kpi.noPassport": "Nomenclature requise",
+  "kpi.read": "lus",
+  "kpi.waiting": "en attente",
+  "kpi.failed": "en échec",
+  "kpi.none": "Aucune pour l'instant",
+  "kpi.sourced": "avec une source",
+  "kpi.open": "ouverts"
 }

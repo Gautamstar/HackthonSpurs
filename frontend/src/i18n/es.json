@@ -1217,5 +1217,18 @@
   "tracker.openComparisons": "Abrir comparaciones de origen y código SA",
   "tracker.openPrivateProducts": "Abrir líneas privadas de producto",
   "tracker.inputs": "Insumos ({0})",
-  "tracker.noInputs": "No se pudieron atribuir filas de insumos a esta selección."
+  "tracker.noInputs": "No se pudieron atribuir filas de insumos a esta selección.",
+  "kpi.heading": "El espacio de trabajo de un vistazo",
+  "kpi.documentsChecked": "Documentos revisados",
+  "kpi.ofTotal": "{0} de {1}",
+  "kpi.issuesFound": "Problemas encontrados",
+  "kpi.leads": "{0} pistas por confirmar",
+  "kpi.passportAnswered": "Elementos del pasaporte con fuente",
+  "kpi.noPassport": "Requiere una lista de materiales",
+  "kpi.read": "leídos",
+  "kpi.waiting": "en espera",
+  "kpi.failed": "con error",
+  "kpi.none": "Ninguna por ahora",
+  "kpi.sourced": "con fuente",
+  "kpi.open": "abiertos"
 }
