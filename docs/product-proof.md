@@ -1,0 +1,163 @@
+# Private product evidence and source decisions
+
+Review answers “what does this particular source say?” Products answers a different question:
+“which reviewed sources address this reference line, do they agree, and which one did we rely on?”
+Neither an extraction, a matching country nor an HS suggestion is a customs determination.
+
+## Walk through one line
+
+1. Open **Documents** as an administrator and submit two synthetic native workbooks locally.
+   Give each workbook an explicit header and one row with Product, Line, Part, Lot, Supplier ID
+   and HS code. Use the same identifiers but different HS values. Wait for both readings to complete.
+2. Open **Review** in a fresh browser session. Use the workspace inventory, not a copied ID.
+   Accept or correct the identifying values and HS field on each row. Keep the literal cell,
+   original excerpt, accepted/corrected value, actor and time distinct.
+3. Open **Products**. Establish a private reference line from a reviewed native workbook row
+   or explicitly enter an administrator-authorized baseline and its rationale. Link the reviewed
+   source rows to that reference. Uploading a file or accepting a field alone is not a product link.
+4. Inspect the differences: the baseline is shown separately from each cited source. Open both
+   citations. Choose a source for that field, or leave the disagreement unresolved, recording why.
+   Another signed-in reader can reopen the decision but cannot make one. For a historical
+   source selection, the marked assertion is the one chosen at that version, not the current head.
+5. Change a review used in the comparison. The former decision remains historical; an old
+   decision must not settle a new comparison. No action edits the original or publishes to buyers.
+
+## Rules and boundaries
+
+- Identify a physical row inside its own receipt: a native sheet, contiguous header block and row,
+  or an unambiguous OCR table header and row within one physical page fragment. Page-wide proximity
+  does not join identifiers. Match reviewed product + line + part **or** reviewed part + lot +
+  supplier. Known conflicting identifiers prevent linking even if a request omits them.
+  A separate administrator opt-in, `uniquePartHsOnly: true`, allows only **six-digit HS**
+  comparisons when the OCR row contains exactly one reviewed part and one reviewed HS, but
+  no product/line/lot/supplier identifiers. Both assertion IDs and their current versions must
+  be submitted. The target must have no lot/supplier and its part must be unique across the
+  workspace (case variants count as duplicates). Creating another reference with the same part
+  or withdrawing approval makes the link inactive. This is not a shortcut for origin proof:
+  no origin assertion from a classification-only link contributes to Products.
+- Use the latest accepted/corrected assertions. Keep distinct code bases and declared versus
+  manufacturing origin separate. Ignore formatting punctuation when comparing HS digits; do not
+  treat a component code as a finished-good classification. A pending or rejected assertion
+  is not corroboration. Linkage never changes the immutable reference.
+- A manual baseline is a comparison reference, not documentary evidence. It can match or
+  disagree with a linked source, but `keep_baseline` requires a still-active baseline value
+  backed by a cited review. Without one, choose an eligible linked source or leave the decision
+  unresolved. This does not remove past decisions from the audit trail.
+- An origin statement can be visible and disagree without being eligible to support origin.
+  For an origin certificate, Review proposes the document type and separates the start and end
+  of an explicit coverage period. Each proposal has its own review, version and source citation.
+  Explicit type labels and standalone title aliases such as “Origin Certificate” and
+  “Certification of Origin” denote the same certificate. A recognized draft is not an
+  issued certificate: reviewing its dates or HS cannot make it documentary proof.
+  A printed issue or signature date is not a coverage start or an expiry. Products requires
+  an active link and approved, attributable type **and both endpoints**. It evaluates the interval
+  inclusively against the server's current UTC date on each request, including attempts to rely
+  on a source. A pending, withdrawn, ambiguous, not-yet-current or expired certificate is not
+  proof. A historic reliance decision is preserved without authorizing a new one.
+  This rule also applies to the certificate's HS claim, not to unrelated invoices or orders.
+  A certificate that is in force does not supply a missing country or expand a classification-only
+  link into origin evidence. Supplier declarations retain their separate type/expiry policy.
+- Bounded OCR extraction accepts only defensible tabular structure, not every layout that looks
+  like a table to a human. The evidence cites literal row and header on the stored page.
+  The offline PDF reader stores word rectangles in rendered-page pixels alongside untouched
+  OCR text. For otherwise unstructured pages, the extractor uses unambiguous headings,
+  physical alignment and an identifying cell; it does not copy codes into empty or adjacent
+  rows. With `rowContext.geometry: true`, the header and row are one-based *visual* line
+  ordinals within the fragment, not offsets into the raw transcript. Citations retain literals
+  from the cell, heading and identifying anchor. If the reader supplies neither usable boxes
+  nor delimited rows, correct OCR tokens alone still do not establish a product conflict.
+  An empty queue does not mean that the sources agree.
+  Native workbooks cite actual cells. Do not invent geometry or recalculate spreadsheets.
+  Additive extraction does not renumber existing candidate identities. If its budget is exhausted,
+  an explicit omission flag distinguishes a legacy-only projection from a complete extraction.
+- The authenticated receipt collection returns metadata, not original names, transcripts,
+  secret storage keys or excerpts. Private product evidence and decisions do not use the fixture
+  store, localStorage, public QR, passport, semantic search or an external provider.
+
+## Validate and roll back safely
+
+The authenticated collection is `GET /api/documents`. Product lines live under
+`/api/product-lines`: list by offset/limit, create a baseline, read `/{id}`, add a source with
+`POST /{id}/links`, and record a decision with `POST /{id}/reliance`. Detail shows recent
+decisions; `GET /{id}/history?field=suggestedHs&afterVersion=0&limit=20` pages the full
+audit trail in ascending order. All mutations require the authenticated administrator and
+workspace request marker. Retry an uncertain mutation with precisely the same operation ID and
+payload; reload and reconsider on a stale comparison, rather than increasing its version blindly.
+
+From the repository root, run `python -B tests/integration/test_product_proof.py -v` with Docker
+and Python Playwright/Chromium. It builds a unique local Compose project with private ephemeral
+volumes, loopback gateway and native XLSX worker. Set `SPURS_BROWSER_CHANNEL` or
+`SPURS_TEST_SUBNET` if a system browser or an unused Docker subnet is required.
+Run the Application checks, OpenAPI contract, backend resource/size checks and frontend lint/build.
+This synthetic workflow does not establish accuracy on private scans.
+
+`python -B tests/integration/test_product_table_proof.py -v` exercises a two-page synthetic
+declaration via the real review, comparison and storage APIs. Only the reading result is injected
+at the provider boundary. It tests attribution and original-result immutability, not OCR accuracy.
+
+The `20261128192000_PrivateProductProof` migration adds the separate baseline, link and reliance
+ledgers without backfilling or altering existing documents or review events. Exercise migrations
+on an empty or restored **disposable**
+database first. Reverting the app does not require dropping tables; a destructive down migration
+would discard product decisions. Keep case originals outside version control. Rehearse private
+PDFs separately with independently verified expected rows/citations and explicit authorization
+before sending bytes or excerpts to OCR or embedding providers.
+
+### Acceptance record (local worktree on base `a7ce0fd`)
+
+| Check | Observed |
+|---|---|
+| `python -B tests/integration/test_product_proof.py -v` | Chromium + PostgreSQL + real native worker passed. Both original F2 cells reopened; a reader saw the saved rationale after API restart. Withdrawal invalidated it. The duplicate workbook and wrong lot were refused. Concurrent writes yielded one success and one version conflict; all seven decision versions were retrievable. A new upload did not disturb cursor traversal. |
+| `python -B tests/integration/test_product_table_proof.py -v` | Controlled two-page transcription passed: both rows and quotes were retained, and only the first row could use the dated declaration header. No live OCR call. |
+| Receipt and UI regressions | Candidate-review PostgreSQL tests 3/3; Documents browser tests 3/3; receipt-review browser tests 5/5; PR24 compatibility browser tests 2/2. Old smoke selectors and a stub that counted GET as upload were corrected; the replay, persistence, warning and worker assertions still run. |
+| Contracts and code quality | 122 existing OpenAPI response examples, new schema guards, 10 offline reference tests and backend layout, class-size, resource, locale and copy checks passed. Four actual synthetic HTTP response shapes were also checked against OpenAPI: inventory, review detail, product detail, decision. |
+| Builds | Release solution build: zero warnings/errors. Frontend lint and production build passed; Vite warned about a minified chunk over 500 kB. |
+
+Intermediate builds against concurrently edited bindings were superseded by the final clean build.
+Mobile packaging is outside this verification; its asset comparer requires built input and
+package directories and was not a native build result. This **initial synthetic run** tested no private sponsor case, external
+provider, production data, migration on a shared database, push or deployment.
+
+### Offline PDF regression
+
+With Docker, Pillow and the local test prerequisites installed, run
+`python -B tests/integration/test_local_pdf_worker.py -v`. It uploads invented PDFs through
+the API, then starts the local reader and checks digital, raster-only and empty pages. A
+reverse-contrast table must recover its two physical item rows without borrowing the first
+row's HS for the empty second row. The optical certificate regression also checks three cited
+Review proposals, progressive approval and withdrawal through the live Products API. Indexing
+remains inapplicable.
+`dotnet run --project tests/application -c Release` checks visual headings, qualified and
+ambiguous aliases, original citations, and the opt-in link's approval and uniqueness gates.
+
+For a private replay, use a disposable network without egress. Verify the original digest,
+compare the words against the physical row, then query Review and Products at four separate
+points: pending; approved but not linked; one approved, linked receipt; and two disagreeing
+approved, linked receipts. Start from a reference with no manual HS so the result actually
+demonstrates cross-document comparison. Withdraw a review and reopen the historical decision.
+Keep inputs, extracted text, screenshots and the resulting audit report outside Git.
+
+### Opt-in test with the real SPUR provider
+
+For layout-aware SPUR publications, Review accepts whole column names such as `HTS` and
+an `Item` column containing a part identifier, not a row number. The cited evidence is the
+literal data row and its header on the original page. Same-width formatting rules and empty
+pipe rows supply no values; free text, inconsistent columns, and duplicate field headings
+do not establish a row. A blanket-period label followed immediately by its printed range
+cites both lines. If the label and range occupy the two cells of one row, the citation
+is that unmodified row. The administrator still has to approve and link the source.
+
+Use a fresh, disposable loopback workspace built from the revision under test, with the web
+gateway, API, PostgreSQL, `spur-reader`, and `spur-worker` running. Use the
+[SPUR configuration](spur-ocr.md); turn embeddings off and do not start the index worker.
+Enable the disposable demo administrator. Provide its password through
+`SPURS_LIVE_ADMIN_PASSWORD` in the test process, not on the command line.
+
+Set `SPURS_LIVE_PROOF_URL` to the loopback web gateway (e.g. `http://127.0.0.1:8080`) and
+`SPURS_LIVE_OCR_PROOF=1`, then run
+`python -B tests/integration/test_live_spur_product_proof.py -v`. A system Chrome install can
+be selected with `SPURS_BROWSER_CHANNEL=chrome`. Without the opt-in the test skips.
+It submits two generated, one-page PDF tables through **Send to OCR** and may consume provider
+credits. A completed transcription alone is not a pass: the test requires cited rows in
+Review, no product evidence before approval/linkage, and a visible conflict after both links.
+It never takes a customer file as input. Discard the test workspace after the run.

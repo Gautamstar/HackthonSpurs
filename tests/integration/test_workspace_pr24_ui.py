@@ -79,6 +79,8 @@ class WorkspaceCompatibilityBrowser(unittest.TestCase):
         if path == "/api/storage/objects":
             return route.fulfill(json=dict(configured=False, bucket="", objects=[]))
         if path == "/api/documents":
+            if request.method == "GET":
+                return route.fulfill(json=dict(items=[], nextOffset=None, nextCursor=None))
             self.uploads.append(request.headers)
             if "x-ocr-provider" in request.headers:
                 return route.fulfill(status=503, json=dict(code="ocr_disabled", title="Fixture disabled"))
@@ -133,7 +135,7 @@ class WorkspaceCompatibilityBrowser(unittest.TestCase):
         self.assertEqual(self.uploads[0]["x-workspace-request"], "1")
         page.locator(".user-card select").select_option("en")
         expect(page.locator(".lang-toggle button").filter(has_text="EN")).to_have_attribute("aria-pressed", "true")
-        with page.expect_response(lambda response: response.url.endswith("/api/documents")):
+        with page.expect_response(lambda response: response.request.method == "POST" and response.url.endswith("/api/documents")):
             page.locator("button[value=ocr]").click()
         self.assertEqual(len(self.uploads), 2, "Disabled OCR must not trigger a local upload")
         self.assertEqual(self.uploads[1]["idempotency-key"], self.uploads[0]["idempotency-key"])

@@ -42,6 +42,7 @@ function parseHash(hash: string, startPage: RouteId): Route {
     documentId: parts[1] ?? "",
     documentLocator: id === "documents" ? parseReadingLocator(parts[2], parts[3] ?? "", query) : undefined,
     assertionId: id === "review" && parts[2] === "assertion" ? parts[3] ?? "" : undefined,
+    productLineId: id === "products" && parts[1] === "line" ? parts[2] ?? "" : undefined,
   };
 }
 

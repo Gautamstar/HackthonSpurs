@@ -14,8 +14,9 @@ public static class OcrIndexChunks
         {
             using var doc = JsonDocument.Parse(reading, new JsonDocumentOptions { MaxDepth = Policy.ReadingDepth });
             var root = doc.RootElement;
+            var reader = root.GetProperty(WireFields.ReaderVersion).GetString();
             if (root.GetProperty(WireFields.DocumentId).GetGuid() != id || root.GetProperty(WireFields.Version).GetString() != Wire.Version ||
-                root.GetProperty(WireFields.ReaderVersion).GetString()?.StartsWith(Wire.SpurPrefix, StringComparison.Ordinal) != true)
+                reader is null || !(reader.StartsWith(Wire.SpurPrefix, StringComparison.Ordinal) || reader.StartsWith(Wire.SpurTablePrefix, StringComparison.Ordinal)))
                 return null;
             List<OcrIndexChunk> chunks = [];
             int previousPage = 0;

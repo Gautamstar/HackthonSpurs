@@ -11,7 +11,7 @@ namespace HackthonSpurs.Reader.Spur.Provider;
 /// <param name="settings">Validated process settings.</param>
 internal sealed class SpurVisionClient(HttpClient http, SpurSettings settings) : IPageTranscriber
 {
-    public string ReaderVersion => Wire.SpurPrefix + settings.Model;
+    public string ReaderVersion => Wire.SpurTablePrefix + settings.Model;
 
     /// <summary>Create the bounded gateway transport with redirects, proxy and cookies disabled.</summary>
     public static HttpClient CreateHttpClient() => new(new SocketsHttpHandler

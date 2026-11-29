@@ -4,16 +4,21 @@ using HackthonSpurs.Resources;
 
 namespace HackthonSpurs.Application.Queries;
 
-/// <summary>Project literal labels on original OCR pages without treating their text as a record layout.</summary>
+/// <summary>Project literal labels first, then independently supported OCR table layouts.</summary>
 internal static class OcrCandidateRules
 {
     /// <summary>Inspect only bounded page fragments; leave legacy CSV and printed/native cell interpretations to their owners.</summary>
-    internal static IReadOnlyList<CandidateAssertion> Project(JsonElement fragments, CancellationToken ct)
+    internal static CandidateProjection Project(Guid id, JsonElement fragments, CancellationToken ct, bool structuredTables)
     {
         CandidateProjectionBuffer buffer = new();
+        CandidateProjectionBuffer? extension = new();
+        CandidateProjectionBuffer? geometry = new();
+        OcrCertificateCandidates? certificates = new();
+        int fragmentOrdinal = 0;
         foreach (var fragment in fragments.EnumerateArray())
         {
             ct.ThrowIfCancellationRequested();
+            fragmentOrdinal++;
             if (fragment.GetProperty(WireFields.Method).GetString() != Wire.Ocr) continue;
             var location = fragment.GetProperty(WireFields.Locator);
             if (location.GetProperty(WireFields.Kind).GetString() != Wire.Page ||
@@ -28,8 +33,50 @@ internal static class OcrCandidateRules
                 ct.ThrowIfCancellationRequested();
                 buffer.Add(ReadLine(locator, line));
             }
+            if (extension is not null)
+            {
+                try
+                {
+                    var transcript = OcrEvidenceExtensions.Read(extension, locator, fragmentOrdinal, text, ct, structuredTables);
+                    IReadOnlyList<OcrGeometryLine>? visual = null;
+                    IReadOnlyList<int> visualHeaders = [];
+                    if (geometry is not null && !transcript.HasRows)
+                    {
+                        try
+                        {
+                            if (OcrGeometryLines.Read(fragment, ct) is { } layout)
+                            {
+                                visual = layout.Lines;
+                                visualHeaders = OcrGeometryCandidates.Read(geometry, locator, fragmentOrdinal,
+                                    visual, layout.Height, ct);
+                            }
+                        }
+                        catch (CandidateProjectionLimitException) { geometry = null; }
+                    }
+                    if (certificates is not null)
+                    {
+                        try { certificates.Read(extension, locator, fragmentOrdinal, text, transcript, visual, visualHeaders, ct, structuredTables); }
+                        catch (CandidateProjectionLimitException) { certificates = null; }
+                    }
+                }
+                catch (CandidateProjectionLimitException) { extension = null; }
+            }
         }
-        return buffer.Assertions;
+        int legacyCount = buffer.Assertions.Count;
+        bool omitted = extension is null || !buffer.TryAppend(extension);
+        bool geometryOmitted = !omitted && (geometry is null || !buffer.TryAppend(geometry));
+        int certificateBase = buffer.Assertions.Count;
+        bool certificateOmitted = !omitted && !geometryOmitted &&
+            (certificates is null || !buffer.TryAppend(certificates.Buffer));
+        var projection = new CandidateProjection(id, CandidateLexicon.Version, buffer.Assertions)
+        {
+            ExtensionOmitted = omitted || geometryOmitted || certificateOmitted
+        };
+        return projection.ExtensionOmitted || certificates is null ? projection : projection with
+        {
+            OcrHeaderSupport = certificates.Headers(legacyCount, certificateBase),
+            OcrCertificateTypes = certificates.Types(legacyCount, certificateBase)
+        };
     }
 
     /// <summary>Read explicit assignments on this line only, appending all usable or explicitly unresolved assertions.</summary>

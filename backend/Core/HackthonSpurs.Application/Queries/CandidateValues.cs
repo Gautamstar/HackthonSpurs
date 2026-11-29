@@ -94,6 +94,7 @@ internal static class CandidateValues
     /// <summary>Normalize a nonnumeric assertion only when it matches the grammar for its field.</summary>
     private static string? NormalizeText(string field, string value) => field switch
     {
+        CandidateFields.DocumentType or CandidateFields.DocumentDate or CandidateFields.ValidFrom or CandidateFields.ValidTo => CandidateMetadata.Normalize(field, value),
         CandidateFields.DeclaredOrigin or CandidateFields.ManufacturingOrigin => CountryAliases.GetValueOrDefault(value),
         CandidateFields.Supplier => value.Any(char.IsLetterOrDigit) && !value.Any(char.IsControl) &&
             !SupplierProse.IsMatch(value) ? value : null,
@@ -148,7 +149,7 @@ internal static class CandidateValues
     }
 
     /// <summary>Read canonical-key and alternative-literal pairs from the controlled resource table.</summary>
-    private static Dictionary<string, string> Aliases(string list)
+    internal static Dictionary<string, string> Aliases(string list)
     {
         var aliases = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var clause in list.Split(';'))

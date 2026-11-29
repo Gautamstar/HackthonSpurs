@@ -18,10 +18,11 @@ public sealed class PostgresReadingJobs(NpgsqlDataSource data, ReadingLane lane,
     {
         bool spur = lane == ReadingLane.Spur;
         bool workbook = lane == ReadingLane.Workbook;
+        bool localPdf = lane == ReadingLane.LocalPdf;
         await using var cmd = data.CreateCommand("""
             WITH candidate AS (
               SELECT "Id" FROM document_jobs WHERE "SendToOcr" = $4 AND (
-                $4 OR ($9 AND "MediaType" = $10) OR (NOT $9 AND "Sha256" = $1 AND "MediaType" = $8))
+                $4 OR ("MediaType" = $7 AND (NOT $8 OR "Sha256" = $1)))
               AND (("State" = 'Queued' AND ("NextAttemptAt" IS NULL OR "NextAttemptAt" <= now()))
                 OR ("State" = 'Processing' AND "LeaseUntil" <= now()))
               ORDER BY "CreatedAt", "Id" LIMIT 1 FOR UPDATE SKIP LOCKED
@@ -30,7 +31,7 @@ public sealed class PostgresReadingJobs(NpgsqlDataSource data, ReadingLane lane,
               "State" = CASE WHEN "Attempt" >= $3 THEN 'Failed' ELSE 'Processing' END,
               "FailureCode" = CASE WHEN "Attempt" >= $3 THEN $5::text END,
               "LeaseToken" = CASE WHEN "Attempt" < $3 THEN $2::uuid END,
-              "LeaseUntil" = CASE WHEN "Attempt" < $3 THEN now() + CASE WHEN $4 THEN $6::interval ELSE $7::interval END END,
+              "LeaseUntil" = CASE WHEN "Attempt" < $3 THEN now() + $6::interval END,
               "NextAttemptAt" = NULL, "Attempt" = LEAST("Attempt" + 1, $3)
             FROM candidate c WHERE j."Id" = c."Id"
             RETURNING j."Id", j."LeaseToken", j."Attempt", j."ByteCount", j."MediaType", j."Sha256"
@@ -40,11 +41,11 @@ public sealed class PostgresReadingJobs(NpgsqlDataSource data, ReadingLane lane,
         cmd.Parameters.AddWithValue(spur ? Policy.OcrAttempts : Policy.MaxAttempts);
         cmd.Parameters.AddWithValue(spur);
         cmd.Parameters.AddWithValue(Errors.LeaseExpired.Code);
-        cmd.Parameters.AddWithValue(TimeSpan.FromMinutes(Policy.LeaseMinutes));
-        cmd.Parameters.AddWithValue(TimeSpan.FromSeconds(workbook ? Policy.WorkbookLeaseSeconds : Policy.FixtureLeaseSeconds));
-        cmd.Parameters.AddWithValue(Media.Csv);
-        cmd.Parameters.AddWithValue(workbook);
-        cmd.Parameters.AddWithValue(Media.Workbook);
+        cmd.Parameters.AddWithValue(spur || localPdf
+            ? TimeSpan.FromMinutes(Policy.LeaseMinutes)
+            : TimeSpan.FromSeconds(workbook ? Policy.WorkbookLeaseSeconds : Policy.FixtureLeaseSeconds));
+        cmd.Parameters.AddWithValue(localPdf ? Media.Pdf : workbook ? Media.Workbook : Media.Csv);
+        cmd.Parameters.AddWithValue(lane == ReadingLane.Fixture);
         await using var r = await cmd.ExecuteReaderAsync(ct);
         if (!await r.ReadAsync(ct) || r.IsDBNull(1)) return null;
         return new(r.GetGuid(0), r.GetGuid(1), r.GetInt32(2), r.GetInt64(3), r.GetString(4), r.GetString(5), spur);

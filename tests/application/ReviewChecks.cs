@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text.Json;
 using HackthonSpurs.Application.Commands;
 using HackthonSpurs.Application.Queries;
 using HackthonSpurs.Resources;
@@ -70,6 +72,52 @@ internal static class ReviewChecks
             "Changing the authenticated actor cannot replay another review operation.");
         Check.Require((await command.ExecuteAsync(target, actorId, New("reject"), default)).Error == Errors.ReviewAssertionNotFound,
             "A superseded candidate identity cannot receive new decisions.");
+        await ExtendedReviewAsync();
+    }
+
+    /// <summary>Keep the byte-for-byte version-one identity and allow only cited, unambiguous metadata to be corrected.</summary>
+    private static async Task ExtendedReviewAsync()
+    {
+        var documentId = Guid.Parse("928b519d-cca6-4e39-87c6-d717a44ccc2b");
+        var actorId = Guid.NewGuid();
+        var reading = new Reading(documentId) { Publication = CandidateChecks.OcrResult(documentId, "Part: OLD-1") };
+        var sources = new ReviewSources(new ExtractEvidenceCandidates(reading));
+        var store = new ReviewStore();
+        var queries = new CandidateReviewQueries(sources, store);
+        var command = new SaveCandidateReview(sources, store);
+        var proof = new[] { new CandidateEvidence(new("page", Page: 1), "Part: OLD-1") };
+        var unchanged = new { Field = "partId", RawValue = "OLD-1", NormalizedValue = "OLD-1", Unit = (string?)null,
+            Status = "candidate", Evidence = proof };
+        var digest = Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new
+            { DocumentId = documentId, Version = 1, ordinal = 0, assertion = unchanged })));
+        var target = new ReviewTarget(documentId, digest);
+        var operation = New("accept");
+        var accepted = (await command.ExecuteAsync(target, actorId, operation, default)).Value;
+        Check.Require(accepted is { Version: 1 }, "Legacy SHA-256 identities must remain unchanged before additional extraction.");
+
+        reading.Publication = CandidateChecks.OcrResult(documentId,
+            "Document type: Certificate of origin\nValid through: 2030-02-28\nPart | HS code\nNEW-2 | 7318.15\nPart: OLD-1");
+        var page = (await queries.ListAsync(documentId, 0, 25, default)).Value!;
+        Check.Require(page.Items[0].AssertionId == digest && page.Items[0].LatestDecision == accepted &&
+            (await queries.DetailAsync(target, 0, 25, default)).Value?.Source.Evidence.Single().Excerpt == "Part: OLD-1" &&
+            (await command.ExecuteAsync(target, actorId, operation, default)).Value == accepted,
+            "An existing saved source and replay must survive when new claims appear earlier in the OCR transcript.");
+
+        var observed = page.Items.Single(item => item.Source.Field == "validTo");
+        var expiry = new ReviewTarget(documentId, observed.AssertionId);
+        foreach (var invalid in new[]
+        {
+            New("correct", "2030-02-29", reason: "Invented calendar check."),
+            New("correct", "01/02/2030", reason: "Invented ambiguity check."),
+            New("correct", "2030-12-02", "CAD", "Invented unit check.")
+        })
+            Check.Require((await command.ExecuteAsync(expiry, actorId, invalid, default)).Error == Errors.InvalidReviewRequest,
+                "A documentary date cannot be corrected into invalid calendar text or add a unit.");
+        var correction = await command.ExecuteAsync(expiry, actorId,
+            New("correct", "2 décembre 2030", reason: "Invented original checked."), default);
+        Check.Require(correction.Value?.CorrectedValue == "2030-12-02" && correction.Value?.CorrectedUnit is null &&
+            store.Snapshot?.Assertion.Evidence.Single().Excerpt == "Valid through: 2030-02-28",
+            "Review uses the same date normalization and retains the literal source on correction.");
     }
 
     /// <summary>Construct a version-zero decision with the supplied action and possible reviewer correction.</summary>

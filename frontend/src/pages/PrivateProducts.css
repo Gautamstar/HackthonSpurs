@@ -1,0 +1,35 @@
+.private-proof { display: grid; gap: 12px; min-inline-size: 0; overflow-wrap: anywhere; }
+.private-proof :is(h2, h3, h4, p, dl) { margin-block: 0; }
+.private-proof :is(fieldset, dd) { min-inline-size: 0; margin-inline: 0; }
+.private-proof dt { font-weight: 600; }
+.private-proof header { display: grid; gap: 8px; }
+.private-proof > .btn { justify-self: start; }
+.private-proof__list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.private-proof__list > li { min-inline-size: 0; }
+.private-proof__item { display: grid; gap: 3px; text-align: start; overflow-wrap: anywhere; white-space: normal; }
+.private-proof__item small { color: var(--muted); }
+.private-proof__controls { display: flex; flex-wrap: wrap; gap: 8px; }
+.private-proof__picker, .private-proof__form fieldset { display: grid; gap: 10px; }
+.private-proof__form fieldset { border: 0; padding: 0; }
+.private-proof__form label { display: grid; gap: 4px; min-inline-size: 0; }
+.private-proof__form :is(input, select) {
+  min-inline-size: 0;
+  inline-size: 100%;
+  min-block-size: 36px;
+  box-sizing: border-box;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  padding: 4px 10px;
+  font: inherit;
+}
+.private-proof__form > p { margin-block: 8px; }
+.private-proof__form fieldset > .btn { justify-self: start; }
+.private-proof__fields, .private-proof__compare {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  gap: 10px 18px;
+}
+.private-proof__compare blockquote { margin-block: 4px 12px; }
+.private-proof [aria-disabled="true"] { opacity: .75; }

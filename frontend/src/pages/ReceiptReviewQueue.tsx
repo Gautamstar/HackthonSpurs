@@ -3,6 +3,7 @@ import { isAssertionId, isReceiptId, locationText, readingHref, receiptHref } fr
 import { useReceiptQueue } from "../data/useReceiptQueue";
 import { t } from "../i18n/messages";
 import { ReceiptAssertion } from "./ReceiptAssertion";
+import { DocumentInventory } from "./DocumentInventory";
 import { ReceiptPicker } from "./ReceiptPicker";
 import "./ReviewQueue.css";
 import "./ReceiptReview.css";
@@ -20,12 +21,15 @@ export function ReceiptReviewQueue({ receipt, assertion, canReview, bookmarks, r
     {!valid && <div className="panel">
       {receipt && <p role="alert">{t("documents.invalidDocumentLink")}</p>}
       <ReceiptPicker screen="review" />
-      <p><a href="#/documents">{t("documents.documents")}</a> · <a href="#/review/demo">{t("receiptReview.openFixture")}</a></p>
+      <p><a href="#/documents">{t("documents.documents")}</a> · <a href="#/products">{t("privateProduct.title")}</a> · {
+        <a href="#/review/demo">{t("receiptReview.openFixture")}</a>
+      }</p>
       {bookmarks.length > 0 && <nav aria-label={t("receiptReview.bookmarks")}>
         <h2>{t("receiptReview.bookmarks")}</h2>
         <ul>{bookmarks.map((id) => <li key={id}><a className="mono" href={receiptHref("review", id)}>{id}</a></li>)}</ul>
       </nav>}
     </div>}
+    {!valid && <DocumentInventory screen="review" />}
     {valid && <ReceiptQueueColumns key={receipt} receipt={receipt} assertion={assertion} canReview={canReview}
       rememberReceipt={rememberReceipt} />}
   </div>;
@@ -43,6 +47,7 @@ function ReceiptQueueColumns({ receipt, assertion, canReview, rememberReceipt }:
       <a href={readingHref(receipt)}>{t("intake.openReceipt")}</a>
       <a href={receiptHref("products", receipt)}>{t("receiptReview.openTracker")}</a>
       <a href={receiptHref("problems", receipt)}>{t("receiptReview.openProblems")}</a>
+      <a href="#/products">{t("privateProduct.title")}</a>
     </nav>
     <div className="rq__grid">
       <section className="rq__list" aria-labelledby="receipt-review-list">
@@ -63,6 +68,7 @@ function ReceiptQueueColumns({ receipt, assertion, canReview, rememberReceipt }:
         <div className="receipt-review__body">
           {list.busy && <p role="status">{t("receiptReview.loading")}</p>}
           {list.error && <p role="alert">{describeProblem(list.error)}</p>}
+          {list.extensionOmitted && <p role="status">{t("receiptReview.extensionOmitted")}</p>}
           {!list.busy && !list.error && !list.items.length && <p>{t("receiptReview.empty")}</p>}
           {list.nextOffset !== null && <button className="btn btn--sm" type="button" disabled={list.busy} onClick={list.loadMore}>
             {t("receiptReview.moreAssertions")}

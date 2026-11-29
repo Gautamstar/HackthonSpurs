@@ -19,6 +19,8 @@ internal static class IndexingChecks
 
         var id = Guid.NewGuid();
         var claim = new IndexClaim(id, Guid.NewGuid(), 1, Reading(id));
+        Check.Require(OcrIndexChunks.Create(claim.Reading.Replace(Wire.SpurPrefix, Wire.SpurTablePrefix), id) is { Count: > 0 },
+            "The structured vision reader remains eligible for the existing opt-in index path.");
         jobs.Claim = claim with { Reading = Reading(Guid.NewGuid()) };
         Check.Require((await useCase.RunOnceAsync(default))?.Outcome == Errors.IndexSourceInvalid.Code &&
             jobs.Failure is { Retry: null } && embeddings.Calls == 0, "An invalid stored source must fail without embeddings.");

@@ -30,6 +30,18 @@ class BandTests(unittest.TestCase):
                 self.assertEqual(top.tobytes() + bottom.tobytes(), im.tobytes())
             self.assertEqual(src.read_bytes(), before)
 
+    def test_prefer_gutter_outside_ruled_rows(self):
+        """A slightly off-centre empty gutter keeps the heading and its data in the same model input."""
+        im = Image.new("RGB", (800, 240), "white")
+        draw = ImageDraw.Draw(im)
+        for x in (30, 360, 770):
+            draw.line((x, 80, x, 157), fill="black")
+        for y in (80, 96, 142, 157):
+            draw.line((30, y, 770, y), fill="black")
+        cut = BANDS.choose_cut(im)
+        self.assertIsNotNone(cut)
+        self.assertTrue(cut < 80 or cut > 157)
+
     def test_no_safe_cut(self):
         """Do not cut through a dense region simply to satisfy the byte limit."""
         self.assertIsNone(BANDS.choose_cut(Image.new("RGB", (160, 240), "black")))

@@ -14,6 +14,7 @@ export interface WorkspaceRoute {
   documentId: string;
   documentLocator?: ReceiptLocator;
   assertionId?: string;
+  productLineId?: string;
 }
 
 /** Mount the supplied private route only after the server verifies the current account. */

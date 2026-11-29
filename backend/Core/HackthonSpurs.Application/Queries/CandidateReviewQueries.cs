@@ -21,15 +21,18 @@ public sealed class CandidateReviewQueries(ReviewSources sources, ICandidateRevi
             ct.ThrowIfCancellationRequested();
             page.Add(ReviewSources.At(projection, ordinal));
         }
-        if (page.Count == 0) return new(new(documentId, projection.Version, [], null));
+        if (page.Count == 0) return new(new(documentId, projection.Version, [], null, projection.ExtensionOmitted));
 
         var decisions = await reads.GetLatestAsync(documentId, page.Select(source => source.Target.AssertionId).ToArray(), ct);
-        var items = page.Select(source =>
+        var items = page.Select((source, index) =>
         {
             var decision = decisions.GetValueOrDefault(source.Target.AssertionId);
-            return new ReviewSummary(source.Target.AssertionId, source.Assertion, decision?.Version ?? 0, decision);
+            var workbook = projection.WorkbookRowAt(offset + index);
+            ProductSourceLocation? location = workbook is null ? null :
+                new(Sheet: workbook.Sheet, HeaderRow: workbook.HeaderRow, FirstColumn: workbook.FirstColumn, Row: workbook.Row);
+            return new ReviewSummary(source.Target.AssertionId, source.Assertion, decision?.Version ?? 0, decision, location);
         }).ToArray();
-        return new(new(documentId, projection.Version, items, end < projection.Assertions.Count ? end : null));
+        return new(new(documentId, projection.Version, items, end < projection.Assertions.Count ? end : null, projection.ExtensionOmitted));
     }
 
     /// <summary>Read a saved snapshot or an unreviewed current target and up to limit events after afterVersion.</summary>

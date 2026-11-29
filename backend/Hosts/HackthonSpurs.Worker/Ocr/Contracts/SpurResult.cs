@@ -19,7 +19,7 @@ internal static class SpurResult
             if (r.GetProperty(WireFields.DocumentId).GetString() != id.ToString("D") || r.GetProperty(WireFields.Version).GetString() != Wire.Version)
                 return Invalid();
             var reader = r.GetProperty(WireFields.ReaderVersion).GetString();
-            const string prefix = Wire.SpurPrefix;
+            var prefix = reader?.StartsWith(Wire.SpurTablePrefix, StringComparison.Ordinal) == true ? Wire.SpurTablePrefix : Wire.SpurPrefix;
             if (reader is null || !reader.StartsWith(prefix, StringComparison.Ordinal) ||
                 reader.Length <= prefix.Length || reader.Length > prefix.Length + Policy.MaxModelLength ||
                 !reader[prefix.Length..].All(c => char.IsAsciiLetterOrDigit(c) || ServiceDefaults.ModelPunctuation.Contains(c))) return Invalid();
@@ -59,7 +59,10 @@ internal static class SpurResult
         if (fragments.GetArrayLength() == 0) return new(Json: readings[0]);
         if (root.GetProperty(WireFields.Warnings).GetArrayLength() != 0)
             return new(Error: Errors.NoReadableText.Code);
-        var text = string.Join('\n', fragments.EnumerateArray().Select(f => f.GetProperty(WireFields.Text).GetString()));
+        // A separately transcribed band cannot continue a structured row or a split period from another image.
+        var separator = root.GetProperty(WireFields.ReaderVersion).GetString()!.StartsWith(Wire.SpurTablePrefix, StringComparison.Ordinal)
+            ? Wire.SpurBandBreak : '\n'.ToString();
+        var text = string.Join(separator, fragments.EnumerateArray().Select(f => f.GetProperty(WireFields.Text).GetString()));
         if (text.Length > Policy.MaxTranscriptLength) return Invalid();
         var locator = new { kind = Wire.Page, page };
         var fragment = new { method = Wire.Ocr, locator, text };

@@ -33,6 +33,10 @@ internal static class CandidateChecks
         Check.Require((await service.ExecuteAsync(id, default)) is { Projection: null, LimitExceeded: true },
             "Exceeding the output limit must not return a truncated success.");
         await CandidateOcrChecks.RunAsync();
+        await CandidateExtensionChecks.RunAsync();
+        await CandidateGeometryChecks.RunAsync();
+        await CandidateCertificateChecks.RunAsync();
+        await SpurTableChecks.RunAsync();
         await CandidateWorkbookChecks.RunAsync();
     }
 
