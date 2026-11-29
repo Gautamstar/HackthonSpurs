@@ -18,10 +18,13 @@ interface DocumentsProps {
   locator?: ReceiptLocator;
   canUpload: boolean;
   rememberReceipt: (receipt: string) => void;
+  /** Receipts this browser feeds into Open problems and the KPIs. */
+  saved?: string[];
+  forgetReceipt?: (receipt: string) => void;
 }
 
 /** Show the indexed document workspace, optional receipt/locator, and upload and storage controls for an authorized administrator. */
-export function Documents({ documentId, locator, canUpload, rememberReceipt }: DocumentsProps) {
+export function Documents({ documentId, locator, canUpload, rememberReceipt, saved, forgetReceipt }: DocumentsProps) {
   const [stats, setStats] = useState<SearchStats>();
   const [statsError, setStatsError] = useState(false);
   const [refresh, setRefresh] = useState(0);
@@ -76,7 +79,8 @@ export function Documents({ documentId, locator, canUpload, rememberReceipt }: D
       <div className={documentId ? "hybrid-docs-reading" : "hybrid-docs-inbox"}>
         {canUpload && <DocumentUploadPanel onSelect={startUpload} onAccepted={openReceipt}
           onQueued={(id) => { rememberReceipt(id); setRefresh((n) => n + 1); }} />}
-        {real && !documentId && <div tabIndex={-1} id="hybrid-inventory"><DocumentInventory key={refresh} screen="documents" /></div>}
+        {real && !documentId && <div tabIndex={-1} id="hybrid-inventory"><DocumentInventory key={refresh} screen="documents"
+          saved={saved && forgetReceipt ? { ids: saved, add: rememberReceipt, remove: forgetReceipt } : undefined} /></div>}
       </div>
       {real && <details className="panel hybrid-tools"><summary>{t("hybrid.searchTools")}</summary>
         <SemanticSearchPanel enabled={stats?.embeddingsConfigured === true} />

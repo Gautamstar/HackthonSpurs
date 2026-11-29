@@ -277,3 +277,6 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+.pr__forget {
+  margin-top: 6px;
+}
