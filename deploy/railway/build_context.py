@@ -18,16 +18,6 @@ SOURCES = {
 PRIVATE_WORKERS = {"local-reading-worker": "native", "observations-worker": "observations"}
 
 
-def protect_web(dockerfile):
-    """Guard the staging build step in dockerfile against compiling a public admin credential."""
-    build_step = "RUN npm run build\n"
-    if dockerfile.count(build_step) != 1 or 'ARG VITE_DEMO_ADMIN_PASSWORD=""' not in dockerfile:
-        raise ValueError("Cannot locate the guarded staging web build step")
-    guard = ('RUN if [ -n "$VITE_DEMO_ADMIN_PASSWORD" ]; then '
-             'echo "Public demo sign-in is forbidden in staging" >&2; exit 1; fi && npm run build\n')
-    return dockerfile.replace(build_step, guard)
-
-
 def build(name, target):
     """Construct a new target directory from allowlisted source files for service name."""
     file, stage = SOURCES[name]
@@ -47,7 +37,6 @@ def build(name, target):
         shutil.copyfile(ROOT / p, dest)
     dockerfile = (ROOT / file).read_text()
     if name == "web":
-        dockerfile = protect_web(dockerfile)
         (target / "web-start.sh").write_bytes((ROOT / "deploy/railway/web-start.sh").read_bytes().replace(b"\r\n", b"\n"))
         revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
         (target / "release.json").write_text(json.dumps({"revision": revision}), encoding="utf-8")
