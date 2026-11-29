@@ -28,7 +28,8 @@ export function WorkspaceGate({ route }: { route: WorkspaceRoute }) {
   const { session, check, accept, lock } = useWorkspaceSession();
   const [leaving, setLeaving] = useState(false);
   const [problem, setProblem] = useNotice();
-  const [authView, setAuthView] = useState<"login" | "intro" | "return">("login");
+  const [authView, setAuthView] = useState<"default" | "intro" | "return">("default");
+  const isRoot = route.addressKey === "";
   const canOpenIntro = session.kind === "guest" && !session.expired && /^$|^workspace\/?$/.test(route.addressKey ?? "");
 
   /** Revoke the cookie first, then unmount workspace data, or report a sign-out failure. */
@@ -38,6 +39,7 @@ export function WorkspaceGate({ route }: { route: WorkspaceRoute }) {
     setProblem(null);
     try {
       await logout();
+      setAuthView("return");
       lock();
     } catch {
       setProblem(() => msg("workspaceGate.signOutCouldNotBeConfirmedTry"));
@@ -46,7 +48,8 @@ export function WorkspaceGate({ route }: { route: WorkspaceRoute }) {
     }
   }
 
-  if (canOpenIntro && authView === "intro") return <Landing onStart={() => setAuthView("return")} />;
+  const showIntro = authView === "intro" || (isRoot && authView === "default");
+  if (canOpenIntro && showIntro) return <Landing onStart={() => setAuthView("return")} />;
   if (session.kind !== "ready") return (
     <SignIn onIntro={canOpenIntro ? () => setAuthView("intro") : undefined}
       returnFocus={canOpenIntro && authView === "return"} state={session.kind}
