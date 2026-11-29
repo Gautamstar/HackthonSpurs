@@ -339,6 +339,18 @@
     },
     "CsvUnreadable": {
       "code": "csv_unreadable"
+    },
+    "InvalidObservationQuery": {
+      "code": "invalid_observation_query",
+      "status": 400
+    },
+    "ObservationRowNotFound": {
+      "code": "observation_row_not_found",
+      "status": 404
+    },
+    "ObservationVersionChanged": {
+      "code": "observation_version_changed",
+      "status": 409
     }
   },
   "SettingNames": {
@@ -1181,6 +1193,14 @@
     "CsvInfo": "csv",
     "BlankCells": "blankCells",
     "RowCount": "rowCount"
+  },
+  "ObservationDetail": {
+    "Route": "/{id}/observations",
+    "RowKey": "rowKey",
+    "DefaultLimit": 10,
+    "MaxLimit": 25,
+    "MaxRowKeyBytes": 256,
+    "Version": "projectionVersion"
   },
   "ObservationHeaders": {
     "Aliases": "article=partId|ligne=lineId|référence=partId|reference=partId|quantité=quantity|unité=quantityUnit|coût unitaire=unitCost|coût étendu=extendedCost|devise=currency|révision=revision|revision=revision|origine=declaredOrigin|fournisseur=supplier|nº de lot=lotId",

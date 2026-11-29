@@ -48,6 +48,7 @@ internal static class ApiComposition
         builder.Services.AddScoped<IDocumentAdmissions>(sp =>
             new PostgresDocumentAdmissions(sp.GetRequiredService<DocumentsDb>(), enqueueMirror));
         builder.Services.AddScoped<IOriginalMetadataReads, PostgresOriginalMetadataReads>();
+        builder.Services.AddScoped<IDocumentObservationReads, PostgresDocumentObservationReads>();
         builder.Services.AddScoped<IDocumentReads, PostgresDocumentReads>();
         builder.Services.AddScoped<IDocumentInventoryReads, PostgresDocumentInventoryReads>();
         builder.Services.AddScoped<ExtractEvidenceCandidates>();

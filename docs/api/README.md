@@ -218,3 +218,11 @@ is not evidence that the certificate is still current. For `rely_on_source`, the
 A manual baseline is comparable but not evidence: its `baselineEligibleForReliance` is false,
 and posting `keep_baseline` returns HTTP 409 (`product_reliance_unavailable`) without writing
 a decision. See [Product proof](../product-proof.md).
+
+### Inspect the private business result
+
+`GET /api/documents/{id}/observations` returns the technical reading state and the provisional publication status separately. A worker may still be preparing rows after the reader finishes. A partial publication can have usable fields; a missing normalization is not a zero. No review, processing request, or proof link is created by this GET.
+
+Rows carry the exact physical locator, original literal, normalization (if defensible), unit, source status, citation excerpts and issue codes. The read model reports the published row/field totals independently of the current page. Use `limit` and the returned `nextCursor` to inspect rows in physical order. To reopen one exact row use its URL-encoded `rowKey` instead of a cursor; unknown rows return 404, not all rows. A cursor from another receipt or projection version is invalid. `originalDownloadAllowed` reports policy, not file availability: when false, do not offer an original download. Use the existing authenticated reading/result route for technical details.
+
+When storing or sharing an internal navigation target, include its returned `projectionVersion` along with the document and row. A version mismatch returns 409. Reopen the current document rather than silently selecting a replacement row.

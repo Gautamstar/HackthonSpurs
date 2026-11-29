@@ -13,6 +13,7 @@ internal static class DocumentEndpoints
         documents.MapPost("", UploadEndpoint.Handle).RequireAuthorization(Wire.AdminRole);
         documents.MapGet(Wire.ById, DocumentReadEndpoints.Status);
         documents.MapGet(Wire.Result, DocumentReadEndpoints.Result);
+        documents.MapGet(ObservationDetail.Route, DocumentObservationEndpoint.Handle).RequireAuthorization();
         documents.MapGet(Wire.Candidates, DocumentReadEndpoints.Candidates);
         documents.MapGet(Wire.Reviews, CandidateReviewEndpoints.List);
         documents.MapGet(Wire.ReviewAssertion, CandidateReviewEndpoints.Detail);

@@ -87,7 +87,10 @@
     "hs_suggestion_error": "Le fournisseur de classification n’a pas pu fournir de suggestions utilisables.",
     "invalid_object_name": "Nom d’objet non valide.",
     "storage_not_configured": "Le compartiment administratif n’est pas configuré.",
-    "object_not_found": "Objet de stockage introuvable."
+    "object_not_found": "Objet de stockage introuvable.",
+    "invalid_observation_query": "Vérifiez la ligne, la version ou la page sélectionnée, puis réessayez.",
+    "observation_row_not_found": "Cette ligne est introuvable dans le document sélectionné.",
+    "observation_version_changed": "Cette version a changé. Ouvrez de nouveau le document pour consulter le résultat actuel."
   },
   "uiMessages": {
     "invalid_request": "Sélectionnez un document non vide, puis réessayez.",

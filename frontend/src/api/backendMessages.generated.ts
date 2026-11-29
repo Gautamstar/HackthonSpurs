@@ -88,6 +88,9 @@ const messages: ReadonlyMap<string, Row> = new Map<string, Row>([
   ["invalid_object_name", ["Invalid object name.", "Nombre de objeto no válido.", "Nom d’objet non valide."]],
   ["storage_not_configured", ["The administrative bucket is not configured.", "El bucket administrativo no está configurado.", "Le compartiment administratif n’est pas configuré."]],
   ["object_not_found", ["Storage object not found.", "No se encontró el objeto.", "Objet de stockage introuvable."]],
+  ["invalid_observation_query", ["Check the selected row, version, or page and try again.", "Comprueba la fila, la versión o la página seleccionada y vuelve a intentarlo.", "Vérifiez la ligne, la version ou la page sélectionnée, puis réessayez."]],
+  ["observation_row_not_found", ["This row was not found in the selected document.", "No se encontró esta fila en el documento seleccionado.", "Cette ligne est introuvable dans le document sélectionné."]],
+  ["observation_version_changed", ["This version is no longer current. Reopen the document to inspect the current result.", "Esta versión ya no es la actual. Abre de nuevo el documento para consultar el resultado actual.", "Cette version a changé. Ouvrez de nouveau le document pour consulter le résultat actuel."]],
 ]);
 const unknown: Row = ["Something went wrong. Try again in a moment.", "Se produjo un error. Vuelve a intentarlo en un momento.", "Une erreur est survenue. Réessayez dans un instant."];
 

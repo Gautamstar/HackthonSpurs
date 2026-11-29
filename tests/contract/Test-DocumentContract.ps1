@@ -70,7 +70,8 @@ $reindex = $spec.paths['/api/documents/{id}/reindex'].post
 $tracker = $spec.paths['/api/product-lines/tracker'].get
 $trackerScopes = $spec.paths['/api/product-lines/tracker/scopes'].get
 Require ($spec.paths['/api/hs-codes/suggest'].post -and $spec.paths['/api/documents/{id}/original'].get -and $spec.paths['/api/storage/objects/{name}'].delete) 'Missing workspace tools.'
-Require ($spec.paths.Count -eq 30 -and $tracker -and $trackerScopes -and $spec.paths['/api/product-lines/{id}/history'].get -and $spec.paths['/api/documents'].get -and $spec.paths['/api/product-lines'].post -and $spec.paths['/api/product-lines/{id}'].get -and $spec.paths['/api/product-lines/{id}/links'].post -and $spec.paths['/api/product-lines/{id}/reliance'].post -and $reviews -and $reviewDetail -and $reviewSave -and $chunks -and $reindex -and $upload -and $status -and $result -and $candidates -and $index -and $search -and $stats) 'Unexpected public routes.'
+$observations = $spec.paths['/api/documents/{id}/observations'].get
+Require ($spec.paths.Count -eq 31 -and $observations -and $tracker -and $trackerScopes -and $spec.paths['/api/product-lines/{id}/history'].get -and $spec.paths['/api/documents'].get -and $spec.paths['/api/product-lines'].post -and $spec.paths['/api/product-lines/{id}'].get -and $spec.paths['/api/product-lines/{id}/links'].post -and $spec.paths['/api/product-lines/{id}/reliance'].post -and $reviews -and $reviewDetail -and $reviewSave -and $chunks -and $reindex -and $upload -and $status -and $result -and $candidates -and $index -and $search -and $stats) 'Unexpected public routes.'
 Require ($upload.parameters[0].name -ceq 'Idempotency-Key' -and $upload.parameters[0].required) 'Missing upload key.'
 $ocr = $upload.parameters | Where-Object name -CEQ 'X-OCR-Provider'
 Require ($ocr -and !$ocr.required -and $ocr.schema.enum -ccontains 'spur') 'SPUR must be an explicit optional header.'
@@ -120,7 +121,7 @@ $partialTracker.evidenceCoveragePercent = $null
 $partialTracker.regionalEvidencePercent = 20
 Require (-not (Matches-Schema $spec.components.schemas.PrivateValueTracker $partialTracker)) 'Incomplete tracker must not claim demonstrated regional percentage.'
 Require (-not (Matches-Schema $spec.components.schemas.TrackerHsHint @{value='8479.90'})) 'A documentary HS hint requires the exact source citation.'
-foreach ($op in @($upload, $status, $result, $candidates, $reviews, $reviewDetail, $reviewSave, $index, $search, $stats, $chunks, $reindex)) {
+foreach ($op in @($observations, $upload, $status, $result, $candidates, $reviews, $reviewDetail, $reviewSave, $index, $search, $stats, $chunks, $reindex)) {
     foreach ($entry in $op.responses.GetEnumerator()) {
         $response = $entry.Value
         if ($response.'$ref') { $response = Resolve-LocalRef $response.'$ref' }

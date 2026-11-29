@@ -93,6 +93,9 @@ public static class Errors
     public static readonly BackendError CsvNoValues = new("csv_no_values", "The CSV contains no nonempty field values.", null, false);
     public static readonly BackendError CsvOverBudget = new("csv_over_budget", "The native CSV reading exceeds the supported file, cell or text limits.", null, false);
     public static readonly BackendError CsvUnreadable = new("csv_unreadable", "This file does not contain readable UTF-8 CSV using commas and valid quoting.", null, false);
+    public static readonly BackendError InvalidObservationQuery = new("invalid_observation_query", "Check the selected row, version, or page and try again.", 400, false);
+    public static readonly BackendError ObservationRowNotFound = new("observation_row_not_found", "This row was not found in the selected document.", 404, false);
+    public static readonly BackendError ObservationVersionChanged = new("observation_version_changed", "This version is no longer current. Reopen the document to inspect the current result.", 409, false);
 
     public static readonly FrozenDictionary<string, BackendError> ByCode =
         new BackendError[]
@@ -118,7 +121,8 @@ public static class Errors
             ProductSourceUnconfirmed, ProductVersionConflict, ProductOperationConflict, ProductLinkConflict,
             ProductLinkLimit, ProductRelianceUnavailable, ProductBodyTooLarge, HsUnavailable,
             HsProviderFailed, InvalidObjectName, LegacyStorageDisabled, ObjectNotFound,
-            CsvNoValues, CsvOverBudget, CsvUnreadable,
+            CsvNoValues, CsvOverBudget, CsvUnreadable, InvalidObservationQuery,
+            ObservationRowNotFound, ObservationVersionChanged,
         }.ToFrozenDictionary(error => error.Code, StringComparer.Ordinal);
 }
 
@@ -1001,6 +1005,16 @@ public static class ObservationWire
     public const string CsvInfo = "csv";
     public const string BlankCells = "blankCells";
     public const string RowCount = "rowCount";
+}
+
+public static class ObservationDetail
+{
+    public const string Route = "/{id}/observations";
+    public const string RowKey = "rowKey";
+    public const int DefaultLimit = 10;
+    public const int MaxLimit = 25;
+    public const int MaxRowKeyBytes = 256;
+    public const string Version = "projectionVersion";
 }
 
 public static class ObservationHeaders

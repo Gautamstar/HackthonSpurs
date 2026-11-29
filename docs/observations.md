@@ -75,3 +75,5 @@ and a corrupted pinned source digest. It compares cited fields, retained source
 digests, attempt exhaustion, idempotency and restart behavior without using a
 live database or original. Set `SPURS_TEST_SUBNET` to an unused private test
 subnet if the local Docker address pool is exhausted.
+
+Read [the private inspection contract](api/README.md#inspect-the-private-business-result) and the [paired SQL and protected-original recovery rehearsal](operations/origin-vault-s1-recovery.md). Local recovery is not evidence of a hosted restore point.

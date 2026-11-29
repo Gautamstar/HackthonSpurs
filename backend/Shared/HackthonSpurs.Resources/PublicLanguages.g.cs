@@ -96,6 +96,9 @@ public static class PublicLanguages
         (Es, "invalid_object_name") => "Nombre de objeto no válido.",
         (Es, "storage_not_configured") => "El bucket administrativo no está configurado.",
         (Es, "object_not_found") => "No se encontró el objeto.",
+        (Es, "invalid_observation_query") => "Comprueba la fila, la versión o la página seleccionada y vuelve a intentarlo.",
+        (Es, "observation_row_not_found") => "No se encontró esta fila en el documento seleccionado.",
+        (Es, "observation_version_changed") => "Esta versión ya no es la actual. Abre de nuevo el documento para consultar el resultado actual.",
         (Fr, "invalid_request") => "Un seul fichier non vide et une clé Idempotency-Key valide sont requis.",
         (Fr, "invalid_document_inventory_request") => "Vérifiez les limites de pagination de l’inventaire des documents, puis réessayez.",
         (Fr, "invalid_review_request") => "Vérifiez l’assertion, les champs de révision et la taille de la page, puis réessayez.",
@@ -183,6 +186,9 @@ public static class PublicLanguages
         (Fr, "invalid_object_name") => "Nom d’objet non valide.",
         (Fr, "storage_not_configured") => "Le compartiment administratif n’est pas configuré.",
         (Fr, "object_not_found") => "Objet de stockage introuvable.",
+        (Fr, "invalid_observation_query") => "Vérifiez la ligne, la version ou la page sélectionnée, puis réessayez.",
+        (Fr, "observation_row_not_found") => "Cette ligne est introuvable dans le document sélectionné.",
+        (Fr, "observation_version_changed") => "Cette version a changé. Ouvrez de nouveau le document pour consulter le résultat actuel.",
         _ => error.Message,
     };
 }
