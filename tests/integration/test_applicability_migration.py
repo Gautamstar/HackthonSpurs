@@ -1,5 +1,4 @@
-"""Exercise the S2 index migration against populated S1 with real lock contention and prior API rollback."""
-import json
+"""Rehearse exact history and S1 legacy reads before any scoped proof activation."""
 import os
 from pathlib import Path
 import secrets
@@ -10,34 +9,18 @@ import unittest
 from urllib.parse import urlencode
 from uuid import UUID, uuid4
 
+from applicability_migration_checks import INDEX_STATUS, assert_schema, legacy_snapshot, wait
 from document_fixtures import form
 from origin_vault_coverage_probe import DECLARATION, IDENTITY, decisions, review_row, value
 from origin_vault_fixtures import PRODUCT, XLSX, certificates, clean_bom
-from origin_vault_recovery_fixture import LEGACY, OBSERVATIONS, ROOT, RecoveryStack, prepare_scratch
+from origin_vault_recovery_fixture import LEGACY, OBSERVATIONS, ROOT, RecoveryStack, object_digests, prepare_scratch
 from workspace_client import REQUEST_HEADER, api_json, call, session
 
 S1 = "993f9ef3fe507d7f13199df88b7891ad0e2f4ff6"
-MIGRATION = "20261129100100_ApplicabilityIndexes"
-INDEX_STATUS = """
-    SELECT c.relname || ':' || i.indisvalid || ':' || i.indisready FROM pg_index i
-    JOIN pg_class c ON c.oid = i.indexrelid
-    WHERE c.relname IN ('ix_applicability_part', 'ix_applicability_reverse_link') ORDER BY c.relname;
-"""
 WAITING = """
     SELECT count(*) FROM pg_locks WHERE relation='private_product_links'::regclass
     AND mode='ShareLock' AND NOT granted;
 """
-
-
-def wait(probe, predicate, description, timeout=60):
-    """Check a local synthetic condition from probe until predicate is true or the given timeout elapses."""
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
-        observed = probe()
-        if predicate(observed):
-            return observed
-        time.sleep(.18)
-    raise AssertionError(description)
 
 
 class ApplicabilityMigration(unittest.TestCase):
@@ -68,6 +51,16 @@ class ApplicabilityMigration(unittest.TestCase):
         wait(available, bool, "Disposable API did not start")
         return session(self.base, "qa-restore", self.password)
 
+    def verify_roles(self, admin):
+        """Re-enter distinct authenticated roles and verify anonymous and reader mutation denial."""
+        reader = session(self.base, "qa-index-reader", self.reader_password)
+        self.assertEqual(self.request(admin, "/api/auth/me")["role"], "administrator")
+        self.assertEqual(self.request(reader, "/api/auth/me")["role"], "reader")
+        self.request(None, "/api/product-lines", status=401)
+        self.request(reader, "/api/product-lines", dict(operationId=str(uuid4()), reason="Denied synthetic write",
+                     identity=dict(productId="DENIED-P", lineId="DENIED-L", partId="DENIED-PART")), status=403)
+        return reader
+
     def request(self, cookie, path, data=None, status=200):
         """Call path under cookie and assert status without printing payloads."""
         actual, _, body = api_json(self.base, path, data, cookie)
@@ -85,8 +78,8 @@ class ApplicabilityMigration(unittest.TestCase):
              lambda s: s == "terminal", "Expected an S1 observation from a native workbook")
         return receipt
 
-    def seed(self, admin):
-        """Populate both index targets plus genuine receipt, review, line and link history before upgrade."""
+    def seed(self, admin, reader):
+        """Populate both index targets as admin, then capture exact legacy evidence read as reader."""
         bom = self.upload(admin, "invented-bom.xlsx", clean_bom())
         certificate = self.upload(admin, "invented-attestation.xlsx", certificates())
         anchor = review_row(self.request, admin, bom, PRODUCT, 4)
@@ -101,7 +94,7 @@ class ApplicabilityMigration(unittest.TestCase):
         self.assertEqual(self.stack.sql("SELECT count(*) FROM private_product_links;"), "1")
         review = f'/api/documents/{certificate}/reviews/{claims["declaredOrigin"]["assertionId"]}'
         routes = [f"/api/documents/{bom}/result", f"/api/documents/{certificate}/result", review, line_path]
-        return bom, certificate, {path: self.request(admin, path) for path in routes}
+        return bom, certificate, evidence["assertions"], {path: self.request(reader, path) for path in routes}
 
     def prove_atomic_lock_timeout(self):
         """Block the second index's SHARE lock, require actual EF failure, then release the fixture transaction."""
@@ -126,19 +119,16 @@ class ApplicabilityMigration(unittest.TestCase):
             log = wait(lambda: stack.run("logs", "--no-color", "--no-log-prefix", "api", capture=True),
                        lambda lines: "55P03" in lines and "lock timeout" in lines,
                        "Actual migrator did not report the configured lock timeout", timeout=12)
+            elapsed = time.monotonic() - observed
             self.assertIn("lock timeout", log)
-            self.assertEqual(stack.sql(INDEX_STATUS), "", "A failed reverse index must roll back both DDL statements")
-            self.assertEqual(stack.sql(f"""SELECT count(*) FROM "__EFMigrationsHistory" WHERE "MigrationId"='{MIGRATION}';"""),
-                             "0")
-            return time.monotonic() - observed
+            assert_schema(self, stack, expanded=False)
+            return elapsed
         finally:
             stack.sql(f"SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE application_name='{tag}';")
             proc.wait(timeout=10)
 
     def verify_paths(self, certificate):
         """Show both bounded exact-key lookups are planner-eligible, without asserting real workload cost."""
-        self.assertEqual(self.stack.sql(INDEX_STATUS).splitlines(),
-                         ["ix_applicability_part:true:true", "ix_applicability_reverse_link:true:true"])
         plan = self.stack.sql(f"""
             BEGIN; SET LOCAL enable_seqscan=off;
             EXPLAIN (COSTS OFF) SELECT document_id, row_key FROM document_observation_fields
@@ -153,36 +143,48 @@ class ApplicabilityMigration(unittest.TestCase):
         self.assertIn("ix_applicability_reverse_link", plan)
 
     def test_additive_indexes_and_older_api_compatibility(self):
-        """Migrate a populated S1 schema, prove retry and retain readable proof without a Down migration."""
+        """Retry a blocked migration, then re-enter S1 only on the unactivated synthetic legacy fixture."""
         admin = self.prepare()
-        self.assertEqual(self.stack.sql(INDEX_STATUS), "")
-        bom, certificate, before = self.seed(admin)
+        assert_schema(self, self.stack, expanded=False)
+        self.reader_password = secrets.token_urlsafe(30)
+        self.request(admin, "/api/users", dict(username="qa-index-reader", password=self.reader_password,
+                     displayName="Synthetic index reader", role="reader"), status=201)
+        bom, certificate, pins, before = self.seed(admin, self.verify_roles(admin))
         self.stack.run("stop", "workbook-worker", "api", prior=self.prior)
-        data = self.stack.counts(LEGACY[1:] + OBSERVATIONS)
-        migrations = self.stack.sql('SELECT "MigrationId" FROM "__EFMigrationsHistory" ORDER BY "MigrationId";').splitlines()
+        tables = LEGACY[1:] + OBSERVATIONS
+        data = legacy_snapshot(self.stack, tables, expanded=False)
+        protected = self.stack.expected_objects()
+        self.assertEqual(len(protected), 2)
+        self.assertEqual(object_digests(self.stack.bucket("snapshot")), protected)
         waited = self.prove_atomic_lock_timeout()
-        self.assertEqual(self.stack.counts(LEGACY[1:] + OBSERVATIONS), data)
+        self.assertEqual(legacy_snapshot(self.stack, tables, expanded=False), data)
         self.base = self.stack.start_api()
-        candidate = self.sign_in()
-        self.assertEqual(self.stack.sql('SELECT "MigrationId" FROM "__EFMigrationsHistory" ORDER BY "MigrationId";').splitlines(),
-                         migrations + [MIGRATION])
+        candidate = self.verify_roles(self.sign_in())
         self.verify_paths(certificate)
         row = self.stack.sql(f"""SELECT row_key FROM document_observation_rows WHERE document_id='{bom}'
                                 AND locator->>'sheet'='{PRODUCT}' AND locator->>'row'='4';""")
         actual = self.request(candidate, f"/api/documents/{bom}/applicability?" + urlencode({"rowKey": row}))
         recorded, = actual["recordedUses"]
-        self.assertEqual(recorded["target"]["documentId"], certificate)
+        target = recorded["target"]
+        self.assertEqual((target["documentId"], target["locator"]["sheet"], target["locator"]["row"]),
+                         (certificate, "Synthetic declaration", 2))
+        self.assertCountEqual(recorded["sourceAssertions"], pins)
         self.assertEqual(value(self.request, candidate, bom, PRODUCT, "R1")["evidenceCoveragePercent"], 68.98)
+        # Fail before S1 starts if any scope, switch, case action, binding or renewal has been written.
+        assert_schema(self, self.stack, expanded=True)
+        self.assertEqual(legacy_snapshot(self.stack, tables, expanded=True), data)
+        self.assertEqual(object_digests(self.stack.bucket("snapshot")), protected)
         self.base = self.stack.start_api(prior=self.prior)
-        older = self.sign_in()
+        older = self.verify_roles(self.sign_in())
         self.assertEqual({path: self.request(older, path) for path in before}, before)
+        self.assertEqual(value(self.request, older, bom, PRODUCT, "R1")["evidenceCoveragePercent"], 68.98)
         self.verify_paths(certificate)
-        self.assertEqual(self.stack.counts(LEGACY[1:] + OBSERVATIONS), data)
-        self.assertEqual(self.stack.sql(f"""SELECT count(*) FROM "__EFMigrationsHistory" WHERE "MigrationId"='{MIGRATION}';"""),
-                         "1")
-        print(f"S2 synthetic migration: {len(migrations)}->{len(migrations)+1} migrations; "
+        assert_schema(self, self.stack, expanded=True)
+        self.assertEqual(legacy_snapshot(self.stack, tables, expanded=True), data)
+        self.assertEqual(object_digests(self.stack.bucket("snapshot")), protected)
+        print("Pre-activation synthetic migration: exact S1 history 10->14; "
               f"writer lock aborted and rolled back after ~{waited:.1f}s from observed wait; "
-              "both indexes valid; prior API evidence unchanged.", flush=True)
+              "indexes valid; roles and legacy evidence unchanged. Not a scoped rollback.", flush=True)
 
 
 if __name__ == "__main__":
