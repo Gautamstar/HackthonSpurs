@@ -90,7 +90,8 @@
     "object_not_found": "Storage object not found.",
     "invalid_observation_query": "Check the selected row, version, or page and try again.",
     "observation_row_not_found": "This row was not found in the selected document.",
-    "observation_version_changed": "This version is no longer current. Reopen the document to inspect the current result."
+    "observation_version_changed": "This version is no longer current. Reopen the document to inspect the current result.",
+    "invalid_evidence_directory_request": "Check the evidence filters, page limit or cursor, then try again."
   },
   "uiMessages": {
     "invalid_request": "Select a non-empty document and try again.",

@@ -226,3 +226,5 @@ a decision. See [Product proof](../product-proof.md).
 Rows carry the exact physical locator, original literal, normalization (if defensible), unit, source status, citation excerpts and issue codes. The read model reports the published row/field totals independently of the current page. Use `limit` and the returned `nextCursor` to inspect rows in physical order. To reopen one exact row use its URL-encoded `rowKey` instead of a cursor; unknown rows return 404, not all rows. A cursor from another receipt or projection version is invalid. `originalDownloadAllowed` reports policy, not file availability: when false, do not offer an original download. Use the existing authenticated reading/result route for technical details.
 
 When storing or sharing an internal navigation target, include its returned `projectionVersion` along with the document and row. A version mismatch returns 409. Reopen the current document rather than silently selecting a replacement row.
+
+Use [the private evidence directory](../evidence-directory.md) to find the receipt or physical row across Documents, Results, Products, Materials, Suppliers, Certificates and Exceptions.

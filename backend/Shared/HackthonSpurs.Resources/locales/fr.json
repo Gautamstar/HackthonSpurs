@@ -90,7 +90,8 @@
     "object_not_found": "Objet de stockage introuvable.",
     "invalid_observation_query": "Vérifiez la ligne, la version ou la page sélectionnée, puis réessayez.",
     "observation_row_not_found": "Cette ligne est introuvable dans le document sélectionné.",
-    "observation_version_changed": "Cette version a changé. Ouvrez de nouveau le document pour consulter le résultat actuel."
+    "observation_version_changed": "Cette version a changé. Ouvrez de nouveau le document pour consulter le résultat actuel.",
+    "invalid_evidence_directory_request": "Vérifiez les filtres de preuve, la taille de page ou le curseur, puis réessayez."
   },
   "uiMessages": {
     "invalid_request": "Sélectionnez un document non vide, puis réessayez.",

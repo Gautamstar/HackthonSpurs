@@ -351,6 +351,10 @@
     "ObservationVersionChanged": {
       "code": "observation_version_changed",
       "status": 409
+    },
+    "InvalidEvidenceDirectoryRequest": {
+      "code": "invalid_evidence_directory_request",
+      "status": 400
     }
   },
   "SettingNames": {
@@ -1205,5 +1209,45 @@
   "ObservationHeaders": {
     "Aliases": "article=partId|ligne=lineId|référence=partId|reference=partId|quantité=quantity|unité=quantityUnit|coût unitaire=unitCost|coût étendu=extendedCost|devise=currency|révision=revision|revision=revision|origine=declaredOrigin|fournisseur=supplier|nº de lot=lotId",
     "BasisDatePrefix": "Cost basis date:"
+  },
+  "EvidenceDirectoryWire": {
+    "Route": "/api/workspace/evidence/{collection}",
+    "Documents": "documents",
+    "Results": "results",
+    "Products": "products",
+    "Materials": "materials",
+    "Suppliers": "suppliers",
+    "Certificates": "certificates",
+    "Exceptions": "exceptions",
+    "Query": "q",
+    "Status": "status",
+    "Kind": "kind",
+    "Sort": "sort",
+    "ScopeKey": "scopeKey",
+    "DocumentId": "documentId",
+    "Limit": "limit",
+    "Cursor": "cursor",
+    "Newest": "newest",
+    "Oldest": "oldest",
+    "Name": "name",
+    "NameDescending": "name-desc",
+    "AwaitingReading": "awaiting_reading",
+    "Queued": "queued",
+    "Processing": "processing",
+    "AwaitingProjection": "awaiting_projection",
+    "Document": "document",
+    "Bom": "bill_of_materials",
+    "Mixed": "mixed_document",
+    "ProductRevision": "product_revision",
+    "SupplierMention": "supplier_mention",
+    "CursorVersion": 1,
+    "CursorLength": 87,
+    "MaxLimit": 50,
+    "DefaultLimit": 25,
+    "MaxScopeBytes": 256,
+    "MaxQueryChars": 128,
+    "MaxLabelChars": 256,
+    "MaxFieldsPerItem": 32,
+    "QuerySeconds": 8
   }
 }

@@ -90,7 +90,8 @@
     "object_not_found": "No se encontró el objeto.",
     "invalid_observation_query": "Comprueba la fila, la versión o la página seleccionada y vuelve a intentarlo.",
     "observation_row_not_found": "No se encontró esta fila en el documento seleccionado.",
-    "observation_version_changed": "Esta versión ya no es la actual. Abre de nuevo el documento para consultar el resultado actual."
+    "observation_version_changed": "Esta versión ya no es la actual. Abre de nuevo el documento para consultar el resultado actual.",
+    "invalid_evidence_directory_request": "Verifica los filtros de evidencia, el límite de la página o el cursor y vuelve a intentarlo."
   },
   "uiMessages": {
     "invalid_request": "Selecciona un documento que no esté vacío y vuelve a intentarlo.",

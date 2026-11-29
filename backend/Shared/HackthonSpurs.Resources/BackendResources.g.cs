@@ -96,6 +96,7 @@ public static class Errors
     public static readonly BackendError InvalidObservationQuery = new("invalid_observation_query", "Check the selected row, version, or page and try again.", 400, false);
     public static readonly BackendError ObservationRowNotFound = new("observation_row_not_found", "This row was not found in the selected document.", 404, false);
     public static readonly BackendError ObservationVersionChanged = new("observation_version_changed", "This version is no longer current. Reopen the document to inspect the current result.", 409, false);
+    public static readonly BackendError InvalidEvidenceDirectoryRequest = new("invalid_evidence_directory_request", "Check the evidence filters, page limit or cursor, then try again.", 400, false);
 
     public static readonly FrozenDictionary<string, BackendError> ByCode =
         new BackendError[]
@@ -122,7 +123,7 @@ public static class Errors
             ProductLinkLimit, ProductRelianceUnavailable, ProductBodyTooLarge, HsUnavailable,
             HsProviderFailed, InvalidObjectName, LegacyStorageDisabled, ObjectNotFound,
             CsvNoValues, CsvOverBudget, CsvUnreadable, InvalidObservationQuery,
-            ObservationRowNotFound, ObservationVersionChanged,
+            ObservationRowNotFound, ObservationVersionChanged, InvalidEvidenceDirectoryRequest,
         }.ToFrozenDictionary(error => error.Code, StringComparer.Ordinal);
 }
 
@@ -1021,4 +1022,46 @@ public static class ObservationHeaders
 {
     public const string Aliases = "article=partId|ligne=lineId|référence=partId|reference=partId|quantité=quantity|unité=quantityUnit|coût unitaire=unitCost|coût étendu=extendedCost|devise=currency|révision=revision|revision=revision|origine=declaredOrigin|fournisseur=supplier|nº de lot=lotId";
     public const string BasisDatePrefix = "Cost basis date:";
+}
+
+public static class EvidenceDirectoryWire
+{
+    public const string Route = "/api/workspace/evidence/{collection}";
+    public const string Documents = "documents";
+    public const string Results = "results";
+    public const string Products = "products";
+    public const string Materials = "materials";
+    public const string Suppliers = "suppliers";
+    public const string Certificates = "certificates";
+    public const string Exceptions = "exceptions";
+    public const string Query = "q";
+    public const string Status = "status";
+    public const string Kind = "kind";
+    public const string Sort = "sort";
+    public const string ScopeKey = "scopeKey";
+    public const string DocumentId = "documentId";
+    public const string Limit = "limit";
+    public const string Cursor = "cursor";
+    public const string Newest = "newest";
+    public const string Oldest = "oldest";
+    public const string Name = "name";
+    public const string NameDescending = "name-desc";
+    public const string AwaitingReading = "awaiting_reading";
+    public const string Queued = "queued";
+    public const string Processing = "processing";
+    public const string AwaitingProjection = "awaiting_projection";
+    public const string Document = "document";
+    public const string Bom = "bill_of_materials";
+    public const string Mixed = "mixed_document";
+    public const string ProductRevision = "product_revision";
+    public const string SupplierMention = "supplier_mention";
+    public const int CursorVersion = 1;
+    public const int CursorLength = 87;
+    public const int MaxLimit = 50;
+    public const int DefaultLimit = 25;
+    public const int MaxScopeBytes = 256;
+    public const int MaxQueryChars = 128;
+    public const int MaxLabelChars = 256;
+    public const int MaxFieldsPerItem = 32;
+    public const int QuerySeconds = 8;
 }

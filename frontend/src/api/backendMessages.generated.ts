@@ -91,6 +91,7 @@ const messages: ReadonlyMap<string, Row> = new Map<string, Row>([
   ["invalid_observation_query", ["Check the selected row, version, or page and try again.", "Comprueba la fila, la versión o la página seleccionada y vuelve a intentarlo.", "Vérifiez la ligne, la version ou la page sélectionnée, puis réessayez."]],
   ["observation_row_not_found", ["This row was not found in the selected document.", "No se encontró esta fila en el documento seleccionado.", "Cette ligne est introuvable dans le document sélectionné."]],
   ["observation_version_changed", ["This version is no longer current. Reopen the document to inspect the current result.", "Esta versión ya no es la actual. Abre de nuevo el documento para consultar el resultado actual.", "Cette version a changé. Ouvrez de nouveau le document pour consulter le résultat actuel."]],
+  ["invalid_evidence_directory_request", ["Check the evidence filters, page limit or cursor, then try again.", "Verifica los filtros de evidencia, el límite de la página o el cursor y vuelve a intentarlo.", "Vérifiez les filtres de preuve, la taille de page ou le curseur, puis réessayez."]],
 ]);
 const unknown: Row = ["Something went wrong. Try again in a moment.", "Se produjo un error. Vuelve a intentarlo en un momento.", "Une erreur est survenue. Réessayez dans un instant."];
 

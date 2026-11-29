@@ -13,6 +13,7 @@ var app = builder.Build();
 await ApiComposition.InitializeAsync(app);
 ApiPipeline.Configure(app);
 WorkspaceEndpoints.Map(app);
+EvidenceDirectoryEndpoints.Map(app);
 DocumentEndpoints.Map(app);
 ProductLineEndpoints.Map(app);
 SearchEndpoints.Map(app);
