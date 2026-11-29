@@ -60,12 +60,16 @@ public sealed class ProductLineQueries(IProductLineReads reads, ProductReviewRow
         var comparisons = ProductProofRules.Fields.Select(field => ProductComparisons.Build(field, today, line.Identity,
             baselineActive, baseline, baselineRow, current, history)).ToArray();
         comparisons = ProductOriginIntegrity.Bind(line, comparisons, current);
+        var authorizations = TrackerOriginAuthority.Read(line, baselineRow, current, comparisons, today);
+        var disagreement = ProductDeclaredOriginPolicy.Conflict(line, baselineRow, current, comparisons, authorizations);
+        comparisons = ProductDeclaredOriginPolicy.Bind(comparisons, disagreement);
         return new(new(line, baselineActive, current.Select(item => item.Link with
         {
             Certificate = ProductSourceQualifications.Certificate(item.Metadata, today, item.Link.Active)
         }).ToArray(), comparisons)
         {
-            TrackerOriginAuthorizations = TrackerOriginAuthority.Read(line, baselineRow, current, comparisons, today)
+            TrackerOriginAuthorizations = authorizations,
+            DeclaredOriginConflict = disagreement
         });
     }
 
@@ -78,5 +82,5 @@ public sealed class ProductLineQueries(IProductLineReads reads, ProductReviewRow
 
     /// <summary>Read current reviews for an existing source, treating absent or unprojectable provenance as unavailable.</summary>
     private async Task<ProductReviewedRow?> CurrentRowAsync(ProductSourceRef? source, CancellationToken ct) =>
-        source is not null ? (await rows.GetAsync(source, false, ct)).Value : null;
+        source is not null ? (await rows.GetAsync(source, false, ct, includeFingerprint: true)).Value : null;
 }

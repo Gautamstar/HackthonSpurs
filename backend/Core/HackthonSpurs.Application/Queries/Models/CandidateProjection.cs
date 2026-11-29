@@ -8,6 +8,9 @@ public sealed record CandidateProjection(Guid DocumentId, int Version, IReadOnly
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool ExtensionOmitted { get; init; }
 
+    /// <summary>Internal exact publication fingerprint, not used to mint or change legacy assertion identities.</summary>
+    internal string? SourceFingerprint { get; init; }
+
     internal IReadOnlyList<CandidateWorkbookRowContext> WorkbookRows { get; init; } = [];
     internal IReadOnlyDictionary<int, CandidateOcrHeader> OcrHeaderSupport { get; init; } =
         new Dictionary<int, CandidateOcrHeader>();

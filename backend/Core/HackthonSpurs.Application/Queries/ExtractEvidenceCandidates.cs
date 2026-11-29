@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using HackthonSpurs.Resources;
 
@@ -10,14 +12,19 @@ public sealed class ExtractEvidenceCandidates(IDocumentReads reads)
     /// <summary>Project only a published, matching result; preserve unknown, pending and failed states.</summary>
     /// <param name="id">Opaque document receipt to inspect.</param>
     /// <param name="ct">Cancellation for reading and projecting the stored result.</param>
-    public async Task<CandidateProjectionView?> ExecuteAsync(Guid id, CancellationToken ct)
+    /// <param name="includeFingerprint">Bind the exact technical publication when the private proof caller needs it.</param>
+    public async Task<CandidateProjectionView?> ExecuteAsync(Guid id, CancellationToken ct, bool includeFingerprint = false)
     {
         var result = await reads.GetResultAsync(id, ct);
         if (result is null) return null;
         try
         {
-            return new(result.Availability, result.Availability == ReadingAvailability.Published &&
-                result.ResultJson is { } json ? Project(id, json, ct) : null);
+            if (result.Availability != ReadingAvailability.Published || result.ResultJson is not { } json ||
+                Project(id, json, ct) is not { } projection) return new(result.Availability);
+            return new(result.Availability, includeFingerprint ? projection with
+            {
+                SourceFingerprint = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(json)))
+            } : projection);
         }
         catch (CandidateProjectionLimitException)
         {

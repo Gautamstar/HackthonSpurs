@@ -6,4 +6,8 @@ public sealed record ProductLineDetail(ProductLine Line, bool BaselineActive, IR
 {
     /// <summary>Tracker-only origin eligibility, distinct from a current comparison that may support a new product decision.</summary>
     public IReadOnlyList<TrackerOriginAuthorization> TrackerOriginAuthorizations { get; init; } = [];
+
+    /// <summary>The separately qualified contradiction from the same physical BOM, never a documentary authorization.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    internal ProductDeclaredOriginConflict? DeclaredOriginConflict { get; init; }
 }

@@ -7,10 +7,11 @@ namespace HackthonSpurs.Application.Queries;
 /// <param name="reviews">Current receipt review heads, not historical guesses.</param>
 public sealed class ProductReviewRows(ReviewSources sources, ICandidateReviewReads reviews)
 {
-    /// <summary>Load the exact source row for reference, optionally requiring all submitted versions to remain approved.</summary>
-    internal async Task<ReviewResult<ProductReviewedRow>> GetAsync(ProductSourceRef reference, bool checkVersion, CancellationToken ct)
+    /// <summary>Load the exact source row, optionally rechecking approval versions and binding its technical publication.</summary>
+    internal async Task<ReviewResult<ProductReviewedRow>> GetAsync(ProductSourceRef reference, bool checkVersion,
+        CancellationToken ct, bool includeFingerprint = false)
     {
-        var lookup = await sources.LoadAsync(reference.DocumentId, ct);
+        var lookup = await sources.LoadAsync(reference.DocumentId, ct, includeFingerprint);
         if (lookup.Value is not { } projection) return new(Error: lookup.Error);
 
         var selected = reference.Assertions.ToDictionary(item => item.AssertionId, StringComparer.Ordinal);
@@ -54,7 +55,10 @@ public sealed class ProductReviewRows(ReviewSources sources, ICandidateReviewRea
             return new(Error: Errors.ProductVersionConflict);
         return new(new(location, row.Select(WithHead).ToArray(), metadata.Select(WithHead).ToArray(),
             selectedContext is not null && projection.HasUnboundCertificateFor(selectedContext),
-            projection.Assertions.Any(CandidateMetadata.IsCertificateObservation)));
+            projection.Assertions.Any(CandidateMetadata.IsCertificateObservation))
+        {
+            SourceFingerprint = projection.SourceFingerprint
+        });
 
         // Combine source and current human review without changing the extraction.
         ProductReviewedClaim WithHead(ReviewSource source) => new(source, latest.GetValueOrDefault(source.Target.AssertionId));

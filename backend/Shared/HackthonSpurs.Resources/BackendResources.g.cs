@@ -449,6 +449,7 @@ public static class TrackerWire
     public const string OriginUnlinked = "origin_unlinked";
     public const string OriginProofUnavailable = "origin_proof_unavailable";
     public const string OriginConflict = "origin_conflict";
+    public const string OriginBomReviewRequired = "origin_bom_review_required";
     public const string OriginUnresolved = "origin_unresolved";
     public const string MaterialCurrencyMismatch = "material_currency_mismatch";
     public const string MaterialZeroDenominator = "material_zero_denominator";

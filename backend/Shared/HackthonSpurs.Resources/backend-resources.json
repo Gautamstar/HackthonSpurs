@@ -691,6 +691,7 @@
     "OriginUnlinked": "origin_unlinked",
     "OriginProofUnavailable": "origin_proof_unavailable",
     "OriginConflict": "origin_conflict",
+    "OriginBomReviewRequired": "origin_bom_review_required",
     "OriginUnresolved": "origin_unresolved",
     "MaterialCurrencyMismatch": "material_currency_mismatch",
     "MaterialZeroDenominator": "material_zero_denominator",

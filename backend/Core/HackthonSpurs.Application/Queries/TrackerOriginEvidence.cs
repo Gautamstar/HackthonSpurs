@@ -20,7 +20,10 @@ internal static class TrackerOriginEvidence
     internal static TrackerOrigin Resolve(TrackerSelection selection, ProductLineDetail? detail)
     {
         if (detail is not { BaselineActive: true }) return Unknown(TrackerWire.OriginUnlinked, []);
+        if (detail.DeclaredOriginConflict is { ReviewedVersion: null })
+            return Unknown(TrackerWire.OriginBomReviewRequired, []);
         List<TrackerOriginProof> proofs = [];
+        bool pairedDisagreementResolved = false;
         List<string> restrictions = [];
         List<string> unsettled = [];
         bool unresolved = false;
@@ -48,6 +51,8 @@ internal static class TrackerOriginEvidence
                     authority.GetValueOrDefault((source.LinkId, source.AssertionId, source.Version)) is not { Eligible: true })
                     .Select(source => source.Value));
             }
+            if (detail.DeclaredOriginConflict is { } conflict && comparison.Field == CandidateFields.DeclaredOrigin)
+                pairedDisagreementResolved = ProductDeclaredOriginPolicy.Resolves(conflict, comparison, qualified);
             var current = comparison.Decision;
             if (current?.Action == ProductWire.Unresolved)
             {
@@ -78,6 +83,8 @@ internal static class TrackerOriginEvidence
                 source.Version, comparison.Field, source.Value, source.Source)));
         }
 
+        if (detail.DeclaredOriginConflict is not null && !pairedDisagreementResolved)
+            return Unknown(TrackerWire.OriginConflict, []);
         var countries = proofs.Select(proof => proof.Country).Distinct(StringComparer.Ordinal).ToArray();
         if (scoped && restrictions.Contains(TrackerWire.OriginConflict))
             return Unknown(TrackerWire.OriginConflict, proofs);

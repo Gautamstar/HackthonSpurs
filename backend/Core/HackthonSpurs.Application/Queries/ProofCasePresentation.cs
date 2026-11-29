@@ -17,6 +17,9 @@ internal static class ProofCasePresentation
         List<string> actions = [];
         Guid? renewableLinkId = null;
         if (!enabled) blockers.Add(ProofCaseWire.Disabled);
+        if (counterpart is not null && ApplicabilityRules.Suggest(row, counterpart, DateOnly.FromDateTime(asOf.UtcDateTime))?
+            .Checks.Any(check => check.Field == CandidateFields.DeclaredOrigin && !check.Equal) == true)
+            blockers.Add(ApplicabilityWire.OriginConflict);
         if (kind is ProofCaseWire.Unsupported or ProofCaseWire.Ambiguous)
             blockers.Add(kind == ProofCaseWire.Ambiguous ? ProofCaseWire.BaselineAmbiguous : ProofCaseWire.Unreviewable);
         else if (kind is ProofCaseWire.Missing or ProofCaseWire.Legacy)

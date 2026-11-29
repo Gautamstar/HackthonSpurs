@@ -5,8 +5,14 @@ using HackthonSpurs.Resources;
 namespace HackthonSpurs.Application.Tests;
 
 /// <summary>Simulate only product appends and replay; SQL constraints are covered by disposable end-to-end tests.</summary>
-internal sealed class ProductProofTestLedger : IProductLineReads, IProductLineWriter
+internal sealed class ProductProofTestLedger : IProductLineReads, IProductLineWriter, IProofCaseAvailability
 {
+    /// <inheritdoc />
+    public Task<bool> SwitchedAsync(CancellationToken ct) => Task.FromResult(true);
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<ProofCaseAuditEvent>> RecentAsync(Guid lineId, int limit, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<ProofCaseAuditEvent>>([]);
     /// <inheritdoc />
     public Task LockPartAsync(string partId, CancellationToken ct) => Task.CompletedTask;
 

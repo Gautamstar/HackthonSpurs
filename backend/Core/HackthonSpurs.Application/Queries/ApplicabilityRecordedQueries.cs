@@ -28,7 +28,12 @@ public sealed class ApplicabilityRecordedQueries(IApplicabilityReads reads, IPro
             var scope = fromInput ? reference.TrackerScope : targetRef?.TrackerScope;
             var (state, reasons) = await UsabilityAsync(use, input, scope, at, ct);
             items.Add(new(link.Id, use.Line.Id, targetRef, scope, state, reasons, link.CreatedAt,
-                link.Source.DocumentId, use.Line.Identity, link.Source.Assertions, fromInput ? link.Location : use.Line.Location));
+                link.Source.DocumentId, use.Line.Identity, link.Source.Assertions, fromInput ? link.Location : use.Line.Location)
+            {
+                DeclaredOriginCheck = target is null ? null : ApplicabilityRules.Suggest(source, target,
+                    DateOnly.FromDateTime(at.UtcDateTime))?.Checks.SingleOrDefault(check =>
+                        check.Field == CandidateFields.DeclaredOrigin && !check.Equal)
+            });
         }
         return (items, uses.Count > ApplicabilityWire.MaxMatches);
     }

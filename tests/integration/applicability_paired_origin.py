@@ -1,4 +1,5 @@
 """Independently annotated bidirectional declared-origin comparisons for the real applicability suite."""
+from applicability_origin_authority import verify_authority
 from origin_vault_baseline import request
 from origin_vault_coverage_probe import value
 from origin_vault_fixtures import DECLARATION, FIELDS, book
@@ -49,6 +50,12 @@ def verify_paired_origins(case, received, observed_row, path):
     case.assertEqual(case.ledger_count(), before)
     coverage = value(request, case.reader, bom, PRODUCT, REVISION)
     case.assertEqual((coverage["totalValue"], coverage["evidenceCoveragePercent"]), (25, 0))
+    expired = received("invented-origin-expired.xlsx", book(((SHEET, (
+        DECLARATION, (PRODUCT, REVISION, 10, "SYN-ARCH-PART", "China", "Supplier Declaration",
+                      "2000-01-01", "2001-01-01", "Fictive Metals", "SYN-ARCH-SUP", "SYN-ARCH-LOT"),
+    )),)))
+    verify_authority(case, path, material, counter, (expired, observed_row(expired, SHEET, 2)),
+                     (PRODUCT, REVISION, SHEET))
 
 
 def cite(items):
