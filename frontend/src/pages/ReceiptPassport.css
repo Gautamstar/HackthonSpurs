@@ -1,6 +1,30 @@
 .receipt-ps {
   max-width: 1120px;
 }
+.receipt-ps:not(.receipt-ps--buyer) {
+  inline-size: 100%;
+  min-inline-size: 0;
+  container: receipt-editor / inline-size;
+}
+.receipt-ps .ps__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.receipt-ps .ps__preview {
+  min-inline-size: 0;
+  position: static;
+}
+.receipt-ps .share__text {
+  overflow-wrap: anywhere;
+}
+@container receipt-editor (min-width: 640px) {
+  .receipt-ps .ps__grid {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+  .receipt-ps .ps__preview {
+    position: sticky;
+  }
+}
 .receipt-ps .ps__head h2 {
   margin: 6px 0;
   font-size: 24px;
