@@ -1,46 +1,19 @@
 """Observe actual PostgreSQL, reader and HTTP receipt applicability against invented originals only."""
 import unittest
 import uuid
-from urllib.parse import urlencode
 
+from applicability_http_fixture import observed_row, path, received
 from applicability_paired_origin import verify_paired_origins
 from applicability_future_origin import verify_future_declaration
-from observation_test_environment import configure, wait_for, wait_for_reading
-from origin_vault_baseline import bootstrap_reader, request, upload
+from observation_test_environment import configure
+from origin_vault_baseline import bootstrap_reader, request
 from origin_vault_coverage_probe import DECLARATION as REVIEWED, IDENTITY, decisions, review_row, value
-from origin_vault_fixtures import DECLARATION, FIELDS, PRODUCT, XLSX, ambiguous_book, book, certificates, clean_bom
+from origin_vault_fixtures import DECLARATION, FIELDS, PRODUCT, ambiguous_book, book, certificates, clean_bom
 import test_document_api as stack
 from workspace_client import api_json
 
 SHEET = "Synthetic declaration"
 OTHER = "SYNTH-ROTOR-02"
-
-
-def received(name, source, media=XLSX):
-    """Publish exact synthetic bytes through the local Worker and wait for the persisted projection."""
-    status, _, payload = upload(stack.DocumentsAPI.cookie, name, media, source, str(uuid.uuid4()))
-    assert status == 202, status
-    receipt = str(uuid.UUID(payload["id"]))
-    wait_for_reading(receipt)
-    wait_for(lambda: stack.sql(f"""
-        SELECT 1 FROM document_observation_runs WHERE document_id = '{receipt}' AND queue_state = 'terminal';
-        """) == "1")
-    return receipt
-
-
-def observed_row(receipt, sheet, row):
-    """Locate one selected physical row after projection; fixture offsets are independent of generated keys."""
-    key = stack.sql(f"""
-        SELECT row_key FROM document_observation_rows WHERE document_id = '{receipt}'
-          AND locator->>'sheet' = '{sheet}' AND locator->>'row' = '{row}';
-        """)
-    assert key and "\n" not in key
-    return key
-
-
-def path(receipt, key, **args):
-    """Build an exact URL with the row key encoded as a query parameter, preserving its slashes."""
-    return f"/api/documents/{receipt}/applicability?" + urlencode({"rowKey": key, **args})
 
 
 class ApplicabilityIntegration(unittest.TestCase):
