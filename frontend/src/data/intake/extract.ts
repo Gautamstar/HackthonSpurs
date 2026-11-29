@@ -150,6 +150,6 @@ export function extract(id: string, file: string, reading: ReadResult, known: Kn
       return { text, hit: hits.find((h) => lower.includes(h.quote) || (lower.length > 5 && h.quote.endsWith(lower)))?.id };
     }),
     fields,
-    warnings: reading.warnings.map((w) => ({ where: locate(w.locator), message: w.message })),
+    warnings: reading.warnings.map((w) => ({ where: locate(w.locator), message: w.message, code: w.code })),
   };
 }

@@ -42,6 +42,13 @@ export function ReceiptFindings({ receipts, manufacturer }: { receipts: string[]
           <FindingList findings={g.findings} />
         </section>
       ))}
+      {scan.readingNotes.length ? (
+        <details className="panel pr__panel pr__notes">
+          <summary>{msg("intake.readingNotes", scan.readingNotes.length)}</summary>
+          <p className="muted">{msg("intake.readingNotesHint")}</p>
+          <FindingList findings={scan.readingNotes} />
+        </details>
+      ) : null}
       {scan.read && !scan.findings.length ? <p className="muted">{msg("intake.noneFound")}</p> : null}
     </>
   );

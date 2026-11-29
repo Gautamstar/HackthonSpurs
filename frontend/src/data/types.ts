@@ -132,7 +132,7 @@ export interface ReviewItem {
   /** Receipt id when the item was read from an upload. */
   documentId?: string;
   /** Places the reader reported it could not finish. */
-  warnings?: { where: string; message: string }[];
+  warnings?: { where: string; message: string; code?: string }[];
 }
 
 export interface PassportLot {
