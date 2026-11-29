@@ -1,0 +1,33 @@
+# Disposable TLS-only protected-originals test. No external bucket, provider or port.
+x-protected: &protected
+  OriginalObjects__Enabled: "true"
+  OriginalObjects__Bucket: recovery-fixture
+  OriginalObjects__Region: us-east-1
+  OriginalObjects__Endpoint: https://protected-objects:5000
+  OriginalObjects__AccessKey: fixture-access
+  OriginalObjects__SecretKey: fixture-secret
+  SSL_CERT_FILE: /recovery-ca/ca.crt
+
+services:
+  postgres:
+    image: ${COMPOSE_PROJECT_NAME}-recovery-pg
+  api:
+    environment: *protected
+    volumes:
+      - ${RECOVERY_TLS_DIR:?Use the synthetic recovery runner}/ca:/recovery-ca:ro
+  workbook-worker:
+    environment: *protected
+    volumes:
+      - ${RECOVERY_TLS_DIR:?Use the synthetic recovery runner}/ca:/recovery-ca:ro
+  pdf-worker:
+    environment: *protected
+    volumes:
+      - ${RECOVERY_TLS_DIR:?Use the synthetic recovery runner}/ca:/recovery-ca:ro
+  protected-objects:
+    image: motoserver/moto:5.1.11
+    entrypoint: ["/usr/local/bin/moto_server", "-H", "0.0.0.0", "-c", "/recovery-tls/ca.crt", "-k", "/recovery-tls/server.key"]
+    environment:
+      MOTO_S3_ALLOW_CROSSACCOUNT_ACCESS: "false"
+    networks: [default, local-reading]
+    volumes:
+      - ${RECOVERY_TLS_DIR:?Use the synthetic recovery runner}/server:/recovery-tls:ro
