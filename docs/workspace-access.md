@@ -41,9 +41,10 @@ If you intentionally change a reserved account's role, disable the seed before r
 The isolated loopback fixture (`compose.demo.yaml`) shows a **Sign in as demo admin** button
 with a public test password. The button is absent from normal builds. A nonempty
 `VITE_DEMO_ADMIN_PASSWORD` embeds the password in the site's JavaScript, so never set it
-for staging or any shared workspace. Do not forward the fixture port or connect that
+for a production or private workspace. Do not forward the fixture port or connect that
 fixture to a real database, private documents, or an external provider. The Railway
-staging build refuses this setting.
+staging site is the public judging demo and accepts this setting; see
+[Railway staging](railway-staging.md).
 
 ## Set up the first administrator
 
