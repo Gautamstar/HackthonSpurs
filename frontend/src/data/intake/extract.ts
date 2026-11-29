@@ -2,6 +2,7 @@ import type { ReadResult } from "../../api/types";
 import type { ExtractedField, FieldKey, ReviewItem } from "../types";
 import { classify, claimsIn, type DocKind } from "./classify";
 import { companyOf } from "./company";
+import { HS_CONTEXT, hsFields, type HsTarget } from "./hs";
 import { originFields } from "./origin";
 import { DATE, escapeRegExp, isoDate, locate, sectionsOf, type Section } from "./text";
 
@@ -9,6 +10,8 @@ import { DATE, escapeRegExp, isoDate, locate, sectionsOf, type Section } from ".
 export interface Known {
   parts: string[];
   companies: string[];
+  /** Items whose tariff codes are looked for. */
+  hsTargets?: HsTarget[];
 }
 
 export interface Found {
@@ -118,6 +121,7 @@ export function extract(id: string, file: string, reading: ReadResult, known: Kn
     ...partsIn(section, known.parts),
     ...originFields(section, kind, known.parts),
     ...(kind === "claims" ? claimsIn(section) : []),
+    ...(HS_CONTEXT.test(all) ? hsFields(section, known.hsTargets ?? []) : []),
   ].map((f) => ({ ...f, section })));
 
   const seen = new Set<string>();
@@ -141,11 +145,12 @@ export function extract(id: string, file: string, reading: ReadResult, known: Kn
     id, documentId: id, file, docType: LABELS[kind], supplier,
     language: FRENCH.test(all) ? "fr" : "en",
     method: sections.some((s) => s.method === "ocr") ? "ocr" : "native",
+    spreadsheet: !!reading.workbook || (reading.fragments.length > 0 && reading.fragments.every((f) => f.locator.kind !== "page")),
     previewLines: lines.map((text) => {
       const lower = text.toLowerCase();
       return { text, hit: hits.find((h) => lower.includes(h.quote) || (lower.length > 5 && h.quote.endsWith(lower)))?.id };
     }),
     fields,
-    warnings: reading.warnings.map((w) => ({ where: locate(w.locator), message: w.message })),
+    warnings: reading.warnings.map((w) => ({ where: locate(w.locator), message: w.message, code: w.code })),
   };
 }

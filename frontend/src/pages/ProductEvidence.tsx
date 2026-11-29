@@ -1,5 +1,5 @@
 import { t as msg } from "../i18n/messages";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { ProductEvidence as Product } from "../data/types";
 import { cad, numberSources, summarize } from "../data/evidence";
 import { BomTable, SourcesList } from "./BomTable";
@@ -7,10 +7,15 @@ import { CertificationDraft } from "./CertificationDraft";
 import { CostLedger } from "./CostLedger";
 import { FindingsPanel } from "./FindingCard";
 import { GapPlanner } from "./GapPlanner";
+import { HsCodes } from "./HsCodes";
+import { Margin } from "./Margin";
+import type { HsItem } from "../data/intake/hsCodes";
+import { OriginConflicts } from "./OriginConflicts";
+import type { OriginConflict } from "../data/intake/originConflicts";
 import { SupplierView } from "./SupplierView";
 import "./ProductEvidence.css";
 
-type TabId = "plan" | "suppliers" | "bom" | "sources" | "certification";
+type TabId = "plan" | "suppliers" | "bom" | "sources" | "certification" | "hs" | "origin" | "margin";
 
 /** Focus the element at the supplied ID after rendering and position it using the selected block alignment. */
 function focusLater(id: string, block: ScrollLogicalPosition) {
@@ -23,7 +28,11 @@ function focusLater(id: string, block: ScrollLogicalPosition) {
 }
 
 /** Render the given product's evidence, findings, cost and supplier workspaces. */
-export function ProductEvidence({ product, manufacturer, canEdit }: { product: Product; manufacturer: string; canEdit: boolean }) {
+export function ProductEvidence({ product, hs, origin, manufacturer, canEdit, canDecide, receiptPanel }: {
+  product: Product; hs: HsItem[]; origin: OriginConflict[]; manufacturer: string; canEdit: boolean;
+  /** Whether HS code and origin choices can be recorded in this browser. */
+  canDecide: boolean; receiptPanel?: ReactNode;
+}) {
   const { total, byBucket } = summarize(product.bom);
   const highCount = product.findings.filter((f) => f.severity === "high").length;
   const bom = [...product.bom].sort((a, b) => b.costCad - a.costCad);
@@ -49,6 +58,10 @@ export function ProductEvidence({ product, manufacturer, canEdit }: { product: P
     { id: "plan", label: msg("productEvidence.substantiationPlan") },
     { id: "suppliers", label: msg("productEvidence.supplierDeclarations") },
     { id: "bom", label: msg("bomTable.billOfMaterials"), count: product.bom.length },
+    // Prices are shown to administrators only.
+    ...(canEdit && product.costing ? [{ id: "margin" as const, label: msg("margin.tab") }] : []),
+    { id: "origin", label: msg("origin.tab"), count: origin.filter((x) => x.status !== "resolved").length },
+    { id: "hs", label: msg("hs.tab"), count: hs.filter((i) => i.status === "conflict" || i.status === "reopened").length },
     { id: "sources", label: msg("bomTable.sources"), count: sources.length },
     { id: "certification", label: msg("productEvidence.certificationDraft") },
   ];
@@ -78,6 +91,8 @@ export function ProductEvidence({ product, manufacturer, canEdit }: { product: P
           </div>
         </div>
       </header>
+
+      {receiptPanel}
 
       <section className="panel recform" aria-label={msg("productEvidence.productDetails")}>
         <dl className="recform__grid">
@@ -145,6 +160,9 @@ export function ProductEvidence({ product, manufacturer, canEdit }: { product: P
           {tab === "bom" ? (
             <BomTable bom={bom} total={total} numberOf={numberOf} onOpenSource={goToSource} />
           ) : null}
+          {tab === "margin" && canEdit && product.costing ? <Margin bom={product.bom} costing={product.costing} /> : null}
+          {tab === "origin" ? <OriginConflicts conflicts={origin} canEdit={canDecide} /> : null}
+          {tab === "hs" ? <HsCodes items={hs} canEdit={canDecide} /> : null}
           {tab === "sources" ? (
             <SourcesList sources={sources} />
           ) : null}

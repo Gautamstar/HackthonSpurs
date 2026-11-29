@@ -1,0 +1,30 @@
+.value-tracker .panel .panel { box-shadow: none; }
+.value-tracker .tracker-inventory-link { display: inline-block; margin-block: 4px; }
+.tracker-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); gap: 10px; }
+.tracker-metrics > div { padding: 10px; border: 1px solid var(--control-border); border-radius: var(--radius); }
+.tracker-metrics dd, .tracker-cost { display: grid; gap: 4px; }
+.tracker-citations { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.tracker-citations span, .tracker-cost small { color: var(--muted); }
+.tracker-origin { justify-self: start; padding: 2px 6px; border: 1px solid var(--control-border); border-radius: var(--radius); }
+.tracker-origin--unknown { font-weight: 600; }
+.tracker-actions { margin-block: 0; padding-inline-start: 24px; display: grid; gap: 8px; }
+.tracker-actions .btn { margin-inline-end: 8px; white-space: normal; }
+.value-tracker h3[tabindex] { scroll-margin-top: 4rem; }
+
+.tracker-metrics--headline { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.tracker-metrics--headline > div { border: none; border-block-start: 2px solid var(--accent); border-radius: 0; }
+.tracker-metrics--headline dd { font-size: clamp(1.4rem,3vw,2.4rem); font-weight: 700; font-variant-numeric: tabular-nums; }
+.tracker-priority { display:grid; justify-items:start; gap:8px; padding:16px; background:var(--accent-soft); color:var(--ink); }
+.value-tracker summary { cursor:pointer; font-weight:600; }
+@media (max-width:600px) {
+  .tracker-metrics--headline { gap:4px; }
+  .tracker-metrics--headline > div { padding:6px 2px; }
+  .tracker-metrics--headline dt { font-size:.85rem; }
+}
+
+@media (max-width: 540px) {
+  .value-tracker .tracker-metrics--headline { grid-template-columns: 1fr; gap: 0; }
+  .value-tracker .tracker-metrics--headline > div { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; padding: .4rem 0; }
+  .value-tracker .tracker-metrics--headline dd { flex: none; }
+  .value-tracker .tracker-metrics--headline dt { max-width: 75%; }
+}

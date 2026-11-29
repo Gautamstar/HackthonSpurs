@@ -18,3 +18,9 @@ Configure `OriginalObjects__Enabled=true`, `OriginalObjects__Bucket`, `OriginalO
 6. For an authenticated end-to-end check, run `python -B tests/integration/railway_staging_smoke.py` with `STAGING_ORIGIN`, `EXPECTED_STAGING_HOST`, and the authorized `STAGING_USERNAME` / `STAGING_PASSWORD` supplied privately. This smoke test uses a generated non-sensitive sample for one live OCR request; the application accepts supported user uploads, not just fixtures. Do not send protected documents to the OCR provider without authorization.
 
 To retry after a transient failure, re-run the current main workflow or manually dispatch it on main. Railway and Neon can incur usage charges while staging remains online.
+
+## Compatibility with the merged document workspace
+
+The protected storage configuration is still **admission before 202**, followed by a bounded digest-verified worker read. It does not enable bucket administration, signed links, or download of protected originals. The separate legacy bucket UI is administrator-only and must not be configured together with `OriginalObjects__Enabled` or `OriginalMirror__Enqueue`. Do not grant the legacy bucket credentials access to the protected staging bucket. No automatic copy or migration of existing bucket keys is included.
+
+The default Compose project again uses its own healthy PostgreSQL and the required `POSTGRES_PASSWORD`. No external database URL is needed. For a separately authorized managed database, `docker compose -f compose.yaml -f compose.remote-db.yaml up api workbook-worker` uses the direct URL for migration and the pooled URL (or direct fallback) at runtime; supply the base file’s interpolation variables too. This optional overlay targets exactly these two services. A PostgreSQL URL is normalized with full TLS certificate validation; native Npgsql strings remain available for explicit connection options. Never use a real managed URL in integration tests.

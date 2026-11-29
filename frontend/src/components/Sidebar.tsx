@@ -12,6 +12,7 @@ interface SidebarProps {
   badges?: NavBadges;
   open: boolean;
   user: WorkspaceUser;
+  onDismiss: () => void;
   onNavigate: () => void;
   onSignOut: () => Promise<void>;
   signingOut: boolean;
@@ -58,26 +59,32 @@ function NavLinks({
 }
 
 /** Show navigation and the current user; use the active route, badge counts and drawer state to render it, then invoke the navigation callback. */
-export function Sidebar({ active, badges, open, user, onNavigate, onSignOut, signingOut }: SidebarProps) {
+export function Sidebar({ active, badges, open, user, onDismiss, onNavigate, onSignOut, signingOut }: SidebarProps) {
+  const group = (g: typeof navGroups[number]) => (
+    <div key={g.label} className="nav-group">
+      <div className="nav-group__label" id={`nav-${g.label}`}>
+        {msg(g.label)}
+      </div>
+      <div aria-labelledby={`nav-${g.label}`} role="group">
+        <NavLinks items={g.items} active={active} badges={badges} onNavigate={onNavigate} />
+      </div>
+    </div>
+  );
   return (
-    <aside id="sidebar" className={`sidebar${open ? " sidebar--open" : ""}`} aria-label={msg("sidebar.sections")}>
+    <aside id="sidebar" role={open ? "dialog" : undefined} aria-modal={open || undefined} className={`sidebar${open ? " sidebar--open" : ""}`} aria-label={msg("sidebar.sections")}>
+      {open && <button className="btn sidebar-close" onClick={onDismiss}>
+        {msg("topBar.closeNavigation")}</button>}
       <nav className="sidebar__nav" aria-label={msg("sidebar.main")}>
-        {navGroups.map((g) => (
-          <div key={g.label} className="nav-group">
-            <div className="nav-group__label" id={`nav-${g.label}`}>
-              {msg(g.label)}
-            </div>
-            <div aria-labelledby={`nav-${g.label}`} role="group">
-              <NavLinks items={g.items} active={active} badges={badges} onNavigate={onNavigate} />
-            </div>
-          </div>
-        ))}
+        {group(navGroups[0])}
+        <details className="hybrid-more" key={String(!navGroups[0].items.some(i => i.id === active))}
+          open={!navGroups[0].items.some(i => i.id === active) || undefined}>
+          <summary>{msg("hybrid.moreTools")}</summary>
+          {navGroups.slice(1).map(group)}
+          <NavLinks items={secondaryNav.filter((item) => item.id !== "users" || user.role === "admin")}
+            active={active} onNavigate={onNavigate} />
+        </details>
       </nav>
       <div className="sidebar__bottom">
-        <nav aria-label={msg("sidebar.secondary")}>
-          <NavLinks items={secondaryNav.filter((item) => item.id !== "users" || user.role === "admin")} active={active}
-            onNavigate={onNavigate} />
-        </nav>
         <UserCard user={user} onSignOut={onSignOut} signingOut={signingOut} />
       </div>
     </aside>

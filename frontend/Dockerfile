@@ -3,6 +3,8 @@ WORKDIR /ui
 COPY package*.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .
+# Leave empty except on a public demo: the value is readable by anyone who opens the site.
+ARG VITE_DEMO_ADMIN_PASSWORD=""
 RUN npm run build
 
 FROM nginx:1.29.6-alpine

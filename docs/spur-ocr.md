@@ -30,7 +30,9 @@ After lossless optimization, oversized opaque grayscale pages may be converted
 to a 1-bit PNG with Magick.NET (25×25 adaptive threshold, offset −28).
 This derivative can lose faint text. Set `SPUR_OCR_ADAPTIVE_MONOCHROME=false`
 to disable it. Color pages and over-budget or blank candidates fall back to
-lossless horizontal bands of the source raster. If no safe cut fits, preflight
+lossless horizontal bands of the source raster. The splitter prefers a clear gutter between
+blocks over a nearer cut through a table grid, preserving headers and rows together when the
+page and transport budget allow it. If no safe cut fits, preflight
 fails locally. Partial readings are not published. Originals remain untouched.
 
 ## Send a document to OCR
@@ -55,6 +57,13 @@ Images, stamps and native text on the same PDF page are rendered together. OCR d
 Transport bands use disjoint full-width crops in display order, not source pages or validated document regions. The gutter check can allow sparse dark strokes continuing in the same columns (such as table rules) but does not use a layout or character detector. A gutter is a budget cut, not evidence that the text on either side belongs to separate records. Preserving the page locator and literal returned text does not guarantee the OCR model's internal reading order or accuracy. The Worker does not issue extra calls to decide how many records a page contains. For a record-specific reading, split the scans from the original using a trusted viewer and submit them separately.
 
 ## One page per call
+
+New vision publications identify the layout-aware transcription instruction as
+`spur/2:<model>`. The provider is asked to preserve printed columns, empty cells and row
+boundaries in pipe tables. The stored text remains the provider's transcription, not verified
+geometry. Independent image bands are separated by two blank lines so that a row cannot silently
+continue a header from the preceding band. Legacy `spur/1:<model>` readings keep their
+original projection and review IDs; a new submission is needed to obtain a new reading.
 
 From an authorized internal caller on the same Compose network, the request below **will send those image bytes to SPUR and may consume credits**. Use a synthetic test image for an explicitly authorized live check. This is not a browser endpoint.
 

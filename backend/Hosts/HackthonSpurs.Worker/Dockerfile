@@ -17,8 +17,17 @@ RUN dotnet publish backend/OCR/HackthonSpurs.Ocr.Bilevel -c Release -o /bilevel 
     && mv /bilevel/HackthonSpurs.Ocr.Bilevel /bilevel/OcrBilevel
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0.11 AS runtime
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends libgssapi-krb5-2 && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 ENTRYPOINT ["dotnet", "HackthonSpurs.Worker.dll"]
+
+# The opt-in local PDF lane needs no Office renderer, model service or API credential.
+FROM runtime AS local-pdf
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+    poppler-utils fonts-liberation tesseract-ocr tesseract-ocr-eng tesseract-ocr-fra tesseract-ocr-spa \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=build /publish .
+USER $APP_UID
 
 # Only the optional SPUR lane needs document layout and PDF rasterization.
 FROM runtime AS render-tools

@@ -1,21 +1,36 @@
 import { t as msg } from "./i18n/messages";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import type { WorkspaceUser } from "./api/auth";
+import { apiMode } from "./api/client";
 import { AppShell } from "./components/AppShell";
 import { allNav } from "./components/nav";
 import { PassportView } from "./components/PassportView";
 import { useDemoData } from "./data";
-import { useIntake } from "./data/intake/useIntake";
+import { useConfirmedHsCodes } from "./data/hsStore";
+import { clearReadings } from "./data/intake/readings";
+import { shortName, useIntake } from "./data/intake/useIntake";
 import { sampleData } from "./data/sample";
 import { setActor } from "./data/settings";
+import { useReceiptLinks } from "./data/useReceiptLinks";
+import { isReceiptId } from "./data/receiptRoutes";
 import { BuyerAccess } from "./pages/BuyerAccess";
-import { Documents } from "./pages/Documents";
 import { DocumentsSearch } from "./pages/DocumentsSearch";
+import { Documents } from "./pages/Documents";
 import { Passports } from "./pages/Passports";
 import { Problems } from "./pages/Problems";
 import { ProductEvidence } from "./pages/ProductEvidence";
+import { PrivateProductLines } from "./pages/PrivateProductLines";
+import { ProductLineDetail } from "./pages/ProductLineDetail";
+import { ProductValueTracker } from "./pages/ProductValueTracker";
 import { ReviewQueue } from "./pages/ReviewQueue";
+import { ReceiptEvidencePanel } from "./pages/ReceiptEvidencePanel";
+import { Money } from "./pages/Money";
+import { RealPassports } from "./pages/RealPassports";
+import { RealProblems } from "./pages/RealProblems";
+import { ReceiptReviewQueue } from "./pages/ReceiptReviewQueue";
 import { Settings } from "./pages/Settings";
+import type { TrackerSelection } from "./data/trackerAddress";
+import { WorkspaceOverview } from "./pages/WorkspaceOverview";
 import { Users } from "./pages/Users";
 import type { WorkspaceRoute } from "./WorkspaceGate";
 
@@ -28,49 +43,92 @@ interface WorkspaceProps {
   signOutProblem: string;
 }
 
-/** Render the authorized route and expose demo mutations only to the supplied administrator. */
+/** Render the authorized route, keeping persisted receipt data apart from synthetic fixture screens. */
 export function Workspace({ route, user, accountChanged, onSignOut, signingOut, signOutProblem }: WorkspaceProps) {
+  const [lastScope, setLastScope] = useState<TrackerSelection>();
   const demo = useDemoData();
   const { id } = route;
   const item = allNav.find((n) => n.id === id);
   const label = item ? msg(item.label) : "";
-  const intake = useIntake(demo);
+  const real = apiMode === "http";
+  const fixtureQueue = real && id === "review" && route.documentId === "demo";
+  const intake = useIntake(demo, !real);
+  const links = useReceiptLinks(user.id, real);
+  const hs = useConfirmedHsCodes();
   const canManage = user.role === "admin";
 
+  // The sample company is invented, so claims in real receipts are never checked against its name.
+  const scanName = demo.passport === sampleData.passport ? "" : shortName(demo.passport.manufacturer);
+
+  // Only the built-in sample passport can be shared through a buyer link.
+  const sampleLinkFields = demo.passport === sampleData.passport ? sampleData.passport.fields.length : 0;
+
   useEffect(() => setActor(user.displayName), [user.displayName]);
+  useEffect(() => () => clearReadings(), [user.id]);
   useEffect(() => { document.title = msg("workspace.originVault", label); }, [label]);
 
+  const fixtureNotice = <p className="notice">{msg("receiptReview.fixtureOnly", demo.label)}</p>;
+
   return (
-    <AppShell active={id} badges={{ review: intake.pending }} user={user} onSignOut={onSignOut} signingOut={signingOut}>
+    <AppShell active={id} badges={real ? {} : { review: intake.pending }} user={user} onSignOut={onSignOut} signingOut={signingOut}>
       {signOutProblem && <p className="notice" role="alert">{signOutProblem}</p>}
-      {id === "problems" || id === "products" || id === "review" ? (
+      {!real && (id === "problems" || id === "products" || id === "review") ? (
         <p className="notice">
           {msg("intake.demoRecords", demo.label)} {intake.approved
             ? msg(intake.approved === 1 ? "intake.oneApprovedIncluded" : "intake.approvedIncluded", intake.approved)
             : msg(id === "problems" ? "intake.unreviewedListed" : "intake.addedOnceApproved")}
         </p>
       ) : null}
-      {id === "problems" ? (
-        <Problems product={intake.product} certificates={intake.certificates} unread={intake.unread.length}
-          canUpload={canManage} />
+      {id === "workspace" ? <WorkspaceOverview real={real} lastScope={lastScope} manufacturer={scanName} canScan={canManage} /> : id === "problems" ? (
+        real ? <RealProblems address={route.documentId} receipts={links.ids} manufacturer={scanName} canScan={canManage}
+          onForget={links.forget}
+          sample={<>{fixtureNotice}<Problems product={intake.product} certificates={intake.certificates}
+            unread={intake.unread.length} canUpload={canManage} nested /></>} />
+          : <Problems product={intake.product} certificates={intake.certificates} unread={intake.unread.length}
+            canUpload={canManage} />
+      ) : id === "money" ? (
+        canManage ? <Money real={real} receipts={links.ids} manufacturer={scanName} uploads={intake.money} />
+          : <p role="alert">{msg("money.adminOnly")}</p>
       ) : id === "documents" ? (
-        <Documents documentId={route.documentId} page={route.documentPage} canUpload={canManage} />
+        <Documents documentId={route.documentId} locator={route.documentLocator} quote={route.documentQuote} canUpload={canManage}
+          rememberReceipt={links.remember} saved={links.ids} forgetReceipt={links.forget} />
       ) : id === "search" ? (
         <DocumentsSearch key={route.documentId} documentId={route.documentId} />
       ) : id === "products" ? (
-        <ProductEvidence product={intake.product} manufacturer={demo.passport.manufacturer} canEdit={canManage} />
+        !real || route.documentId === "demo" ? <>
+          {real && <>{fixtureNotice}<p><a href="#/products">{msg("privateProduct.title")}</a></p></>}
+          <ProductEvidence product={intake.product} hs={intake.hs} origin={intake.origin} manufacturer={demo.passport.manufacturer}
+            canEdit={canManage && !real} canDecide={canManage && !real} />
+        </> : route.tracker ? (
+          <ProductValueTracker address={route.tracker} onScope={setLastScope} />
+        ) : route.productLineId !== undefined ? (
+          isReceiptId(route.productLineId)
+            ? <ProductLineDetail key={route.productLineId} id={route.productLineId} canManage={canManage} />
+            : <p role="alert">{msg("privateProduct.invalidLine")}</p>
+        ) : route.documentId === "lines" ? (
+          <PrivateProductLines canManage={canManage} directoryOnly />
+        ) : route.documentId ? (
+          <ReceiptEvidencePanel receipt={route.documentId} screen="products" />
+        ) : <PrivateProductLines canManage={canManage} lastScope={lastScope} />
       ) : id === "review" ? (
-        <ReviewQueue key={route.documentId} items={intake.review} issues={intake.issues} unread={intake.unread}
-          openId={route.documentId} canReview={canManage} />
+        real && !fixtureQueue
+          ? <ReceiptReviewQueue receipt={route.documentId} assertion={route.assertionId} canReview={canManage}
+            bookmarks={links.ids} rememberReceipt={links.remember} />
+          : <>
+            {fixtureQueue && <>{fixtureNotice}<p><a href="#/review">{msg("receiptReview.backToReal")}</a></p></>}
+            <ReviewQueue key={route.documentId} items={intake.review} issues={intake.issues} unread={intake.unread}
+              openId={route.documentId} canReview={canManage} />
+          </>
       ) : id === "passports" ? (
-        <>
-          <p className="notice">{msg("intake.passportNotice")}</p>
-          {canManage
-            ? <Passports passport={intake.passport} linkFields={demo.passport === sampleData.passport ? sampleData.passport.fields.length : 0} />
-            : <PassportView passport={intake.passport} />}
-        </>
+        real && canManage ? <RealPassports address={route.documentId} receipts={links.ids}
+          sample={<>{fixtureNotice}<Passports passport={intake.passport} linkFields={sampleLinkFields} hs={hs} /></>} />
+          : <>
+            {real ? fixtureNotice : <p className="notice">{msg("intake.passportNotice")}</p>}
+            {canManage ? <Passports passport={intake.passport} linkFields={sampleLinkFields} hs={hs} />
+              : <PassportView passport={intake.passport} />}
+          </>
       ) : id === "access" ? (
-        canManage ? <BuyerAccess passport={sampleData.passport} />
+        canManage ? <>{real && <p className="notice">{msg("hybrid.buyerDemo")}</p>}<BuyerAccess passport={sampleData.passport} /></>
           : <p role="alert">{msg("workspace.onlyAdministratorsCanManageBuyerAccess")}</p>
       ) : id === "settings" ? (
         <Settings passport={sampleData.passport} canManage={canManage} />

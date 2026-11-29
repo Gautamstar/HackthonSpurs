@@ -3,7 +3,7 @@ using HackthonSpurs.Resources;
 
 namespace HackthonSpurs.Application.Processing;
 
-/// <summary>Index one persisted OCR result without polling or reading original files.</summary>
+/// <summary>Index one persisted reading without polling or reading original files.</summary>
 /// <param name="jobs">Lease-aware store for index attempts.</param>
 /// <param name="embeddings">Boundary for ordered text embeddings.</param>
 /// <param name="profile">Expected model, vector revision and dimensions.</param>
@@ -19,7 +19,7 @@ public sealed class ProcessIndexJob(IIndexJobs jobs, ITextEmbeddings embeddings,
     }
 
     /// <summary>Extract bounded excerpts, embed their text and publish only under the current lease.</summary>
-    /// <param name="claim">Owned lease and persisted OCR result.</param>
+    /// <param name="claim">Owned lease and persisted reading.</param>
     /// <param name="stopping">Worker shutdown token.</param>
     private async Task<string> ProcessAsync(IndexClaim claim, CancellationToken stopping)
     {

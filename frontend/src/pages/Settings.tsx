@@ -72,7 +72,7 @@ export function Settings({ passport, canManage }: { passport: Passport; canManag
             className="st__tab"
             onClick={() => setTab(t.id)}
           >
-            {t.label}
+            {t.id === "review" || t.id === "sharing" ? msg("hybrid.demoTab", t.label) : t.label}
             {t.count ? <span className="st__count">{t.count}</span> : null}
           </button>
         ))}
@@ -81,6 +81,7 @@ export function Settings({ passport, canManage }: { passport: Passport; canManag
       <section className="panel panel--flush" role="tabpanel" id={`st-panel-${tab}`} aria-labelledby={`st-tab-${tab}`}>
         {tab === "review" ? (
           <>
+            <p className="notice">{msg("receiptReview.fixtureRules")}</p>
             <Row
               label={msg("settings.oneClickApprove")}
               help={msg("settings.theReviewQueueOffersToApproveEvery")}

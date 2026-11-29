@@ -50,9 +50,25 @@ def choose_cut(image):
         return all(row & crossings == crossings for row in rows[y - rule_window:y + rule_window])
 
     mid = image.height // 2
-    choices = (y for y in range(max(2, mid // 2), min(image.height - 1, mid + mid // 2 + 1))
-               if quiet(y))
-    return min(choices, key=lambda y: abs(mid - y), default=None)
+    window = range(max(2, mid // 2), min(image.height - 1, mid + mid // 2 + 1))
+    # Prefer whitespace between blocks to a nearer cut through a ruled table. Cap the
+    # preferred gutter size so a distant margin cannot outweigh an adequate nearby gap.
+    preferred = max(4, image.height // 80)
+    best, best_score = None, None
+    start = window.start
+    for end in range(window.start, window.stop + 1):
+        if end < window.stop and not rows[end]:
+            continue
+        radius = min(preferred, (end - start) // 2)
+        if radius >= 2:
+            y = max(start + radius, min(mid, end - radius))
+            score = (-radius, abs(mid - y))
+            if best_score is None or score < best_score:
+                best, best_score = y, score
+        start = end + 1
+    if best is not None:
+        return best
+    return min((y for y in window if quiet(y)), key=lambda y: abs(mid - y), default=None)
 
 
 def split(source, upper, lower, limit):

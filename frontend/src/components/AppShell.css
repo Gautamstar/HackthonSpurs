@@ -1,4 +1,10 @@
 /* ---------- Layout ---------- */
+/* The workspace fills the window, so dragging past an edge must not pull it out of place. */
+html:has(.shell),
+html:has(.shell) body {
+  overscroll-behavior: none;
+}
+
 .shell {
   height: 100%;
   display: flex;
@@ -13,9 +19,12 @@
 }
 
 .shell__main {
+  /* Keeps absolutely placed hidden labels inside this scroll area, so the page itself cannot scroll. */
+  position: relative;
   flex: 1;
   min-width: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 24px 28px 56px;
 }
 
@@ -121,6 +130,35 @@
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.lang-toggle {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--chrome-line);
+  border-radius: var(--radius);
+  background: var(--chrome-2);
+  padding: 2px;
+  gap: 2px;
+}
+
+.lang-toggle__btn {
+  border: 0;
+  background: transparent;
+  color: var(--chrome-muted);
+  font: 700 11px/1 var(--mono);
+  padding: 5px 7px;
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+.lang-toggle__btn:hover {
+  color: var(--chrome-strong);
+}
+
+.lang-toggle__btn--active {
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 .vault-status {
@@ -378,3 +416,18 @@
   border-radius: var(--radius);
   padding: 3px 6px;
 }
+
+/* Closed mobile navigation must not receive focus or consume horizontal space. */
+@media (max-width: 860px) {
+  .sidebar { display: none; transition: none; }
+  .sidebar--open { display: flex; max-width: min(88vw, 300px); }
+  .topbar .lang-toggle, .topbar .vault-status { display: none; }
+  .topbar { gap: 8px; padding-inline: 12px; }
+  .topbar__right { gap: 4px; }
+}
+
+.sidebar-close { align-self: flex-start; margin: 8px 16px 0; }
+
+.hybrid-more, .hybrid-tools { margin-block: var(--s-3, .75rem); }
+.hybrid-more > summary, .hybrid-tools > summary { cursor: pointer; padding: .65rem; font-weight: 600; }
+.hybrid-more .nav-group { margin-top: .75rem; }

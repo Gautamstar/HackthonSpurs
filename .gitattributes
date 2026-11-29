@@ -1,2 +1,4 @@
 backend/Testing/HackthonSpurs.Reader.Fixture/worker-demo.csv text eol=lf
+frontend/android/gradlew text eol=lf
+frontend/android/gradle/wrapper/gradle-wrapper.jar binary
 tests/integration/fixtures/*.pdf binary

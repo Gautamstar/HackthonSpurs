@@ -54,6 +54,32 @@ internal static class CandidateWorkbookChecks
             "Totals, hidden sheets, headers and post-total values must not produce component values.");
 
         await CheckSeparatedBlocksAsync(id);
+        await CheckMetadataAsync(id);
+    }
+
+    /// <summary>Append independently located documentary dates and types, not Excel serials or neighboring row values.</summary>
+    private static async Task CheckMetadataAsync(Guid id)
+    {
+        var legacy = CellRow("Adjacent", 1, "Part", "Origin", null, null, null, null, "Part", "HS code")
+            .Concat(CellRow("Adjacent", 2, "LEFT-1", "Canada", null, null, null, null, "RIGHT-1", "7318.15"))
+            .Concat(CellRow("Adjacent", 3, "LEFT-2", "Mexico", null, null, null, null, "RIGHT-2", "7326.90")).ToArray();
+        var baseline = await CandidateChecks.ProjectAsync(id, Workbook(id, legacy));
+        var extra = new[]
+        {
+            Cell("Adjacent", "C1", "Valid To"), Cell("Adjacent", "D1", "Document Type"), Cell("Adjacent", "E1", "Issue Date"),
+            Cell("Adjacent", "C2", "2030-12-31", "date"), Cell("Adjacent", "D2", "Supplier Declaration"),
+            Cell("Adjacent", "E2", "2025-01-10"), Cell("Adjacent", "C3", "45892", "number")
+        };
+        var extended = await CandidateChecks.ProjectAsync(id, Workbook(id, legacy.Concat(extra)));
+        Check.Require(JsonSerializer.Serialize(baseline.Assertions) ==
+            JsonSerializer.Serialize(extended.Assertions.Take(baseline.Assertions.Count).ToArray()),
+            "Metadata headings must not change the legacy payload or interleave with its projection ordinals.");
+        var seen = extended.Assertions.Skip(baseline.Assertions.Count).ToArray();
+        Check.Require(seen.Select(assertion => (assertion.Field, assertion.NormalizedValue, assertion.Evidence[0].Locator.Range,
+            assertion.Evidence[1].Locator.Range)).SequenceEqual([
+            ("validTo", "2030-12-31", "C2", "C1"), ("documentType", "supplier_declaration", "D2", "D1"),
+            ("documentDate", "2025-01-10", "E2", "E1"), ("validTo", null, "C3", "C1")]),
+            "Dates and types need their own stored value and heading; missing cells and numeric serials do not establish validity.");
     }
 
     /// <summary>Keep neighboring physical tables independent even when each has the same recognized labels.</summary>

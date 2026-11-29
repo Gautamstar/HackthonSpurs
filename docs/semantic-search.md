@@ -2,7 +2,9 @@
 
 Choose **Send to OCR** once on the **Documents** form. Uploading returns a durable receipt, not a completed result. The OCR worker reads printed pages and stores a validated transcript. In that same database operation, it creates one indexing job for the receipt. The index worker uses only the stored text and its one-based page locators, never the original file. It does not send a page image or an original filename to the embedding provider.
 
-Read and index states are independent. An index failure leaves the transcript, receipt and warnings available. Blank readings show **Skipped** without an embedding request. Local-only uploads, the synthetic fixture and failed OCR jobs are not eligible. Readings completed before this integration and legacy PR #7 chunks are not backfilled.
+Read and index states are independent. An index failure leaves the transcript, receipt and warnings available. Blank readings show **Skipped** without an embedding request. The synthetic fixture is not eligible. Readings completed before this integration and legacy PR #7 chunks are not backfilled.
+
+Every completed reading now queues an index job, not only SPUR OCR: native workbook readings are chunked per sheet as `address=value` text (locator `cells <page>`), and local-PDF readings chunk per page exactly like OCR transcripts. The index worker embeds the stored text only — it never reads original files. Existing native/local readings completed before this change have no index job; upload them again (or re-run the reading) to index them. The fixture stays unindexed so the offline demo never calls the embedding provider.
 
 ## Enable the optional stack
 

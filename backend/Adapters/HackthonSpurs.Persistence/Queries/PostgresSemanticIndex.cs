@@ -7,7 +7,7 @@ using Pgvector.EntityFrameworkCore;
 
 namespace HackthonSpurs.Documents.Persistence.Queries;
 
-/// <summary>Project or rank current OCR excerpts using the existing PostgreSQL vector space.</summary>
+/// <summary>Project or rank current reading excerpts using the existing PostgreSQL vector space.</summary>
 /// <param name="db">Scoped document database context.</param>
 /// <param name="profile">Expected model, vector revision and dimensions.</param>
 public sealed class PostgresSemanticIndex(DocumentsDb db, EmbeddingProfile profile) : IIndexedDocumentReads, ISemanticSearchIndex
@@ -50,14 +50,14 @@ public sealed class PostgresSemanticIndex(DocumentsDb db, EmbeddingProfile profi
         return new(true, profile.ModelId, totalDocuments, indexedDocuments, totalChunks);
     }
 
-    /// <summary>Exclude legacy chunks, incomplete work, local uploads and incompatible vector spaces.</summary>
+    /// <summary>Exclude legacy chunks, incomplete work and incompatible vector spaces.</summary>
     /// <param name="documentId">Optional receipt filter.</param>
     private IQueryable<DocumentChunk> Scope(Guid? documentId)
     {
         var chunks = from c in db.Chunks.AsNoTracking()
                      join i in db.IndexJobs.AsNoTracking() on c.DocumentId equals i.DocumentId
                      join d in db.Documents.AsNoTracking() on c.DocumentId equals d.Id
-                     where d.SendToOcr && d.State == JobState.Completed &&
+                     where d.State == JobState.Completed &&
                          i.State == IndexState.Completed && i.EmbeddingVersion == profile.ProfileVersion &&
                          i.Dimensions == profile.VectorDimensions && c.Model == profile.ModelId && c.Page != null
                      select c;

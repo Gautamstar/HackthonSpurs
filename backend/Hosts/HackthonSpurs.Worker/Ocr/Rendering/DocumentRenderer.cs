@@ -1,6 +1,7 @@
 using HackthonSpurs.Resources;
 using System.Diagnostics;
 using System.Globalization;
+using System.Text;
 using HackthonSpurs.Documents.Storage;
 
 namespace HackthonSpurs.Worker.Ocr.Rendering;
@@ -35,6 +36,16 @@ internal static class DocumentRenderer
             args.AddRange([RenderSettings.ConvertTo, RenderSettings.PdfFormat, RenderSettings.OutDir, dir, source]);
             await RunAsync(RenderSettings.OfficeTool, args, dir, ct);
         }
+        var count = await VerifyPdfPageCountAsync(pdf, dir, ct);
+        var prefix = Path.Combine(dir, RenderSettings.PageStem);
+        await RunAsync(RenderSettings.RasterTool,
+            [RenderSettings.PngFlag, RenderSettings.CropBoxFlag, RenderSettings.ScaleFlag, RenderSettings.RasterScale, pdf, prefix], dir, ct);
+        return OrderRasterPages(Directory.GetFiles(dir, RenderSettings.RasterFiles), count);
+    }
+
+    /// <summary>Verify the staged pdf in dir is unencrypted and has a bounded physical page count, within ct.</summary>
+    internal static async Task<int> VerifyPdfPageCountAsync(string pdf, string dir, CancellationToken ct)
+    {
         if (!File.Exists(pdf)) throw new RenderFailure(Errors.DocumentNotRenderable.Code);
         var info = await RunAsync(RenderSettings.PdfInfoTool, [pdf], dir, ct);
         var fields = info.Split('\n');
@@ -45,10 +56,7 @@ internal static class DocumentRenderer
         if (pages == null || !int.TryParse(pages[RenderSettings.PageCountPrefix.Length..].Trim(), CultureInfo.InvariantCulture, out int count) || count < 1)
             throw new RenderFailure(Errors.DocumentNotRenderable.Code);
         if (count > OcrFormats.MaxPages) throw new RenderFailure(Errors.TooManyPages.Code);
-        var prefix = Path.Combine(dir, RenderSettings.PageStem);
-        await RunAsync(RenderSettings.RasterTool,
-            [RenderSettings.PngFlag, RenderSettings.CropBoxFlag, RenderSettings.ScaleFlag, RenderSettings.RasterScale, pdf, prefix], dir, ct);
-        return OrderRasterPages(Directory.GetFiles(dir, RenderSettings.RasterFiles), count);
+        return count;
     }
 
     /// <summary>Require each one-based Poppler page suffix exactly once and return paths in physical page order.</summary>
@@ -75,7 +83,9 @@ internal static class DocumentRenderer
     /// <param name="args">Arguments constructed by the renderer.</param>
     /// <param name="dir">Job-local home, temp and working directory.</param>
     /// <param name="ct">Cancellation that terminates the process tree.</param>
-    internal static async Task<string> RunAsync(string tool, List<string> args, string dir, CancellationToken ct)
+    /// <param name="maxCharacters">Optional bound on captured standard output characters.</param>
+    internal static async Task<string> RunAsync(string tool, List<string> args, string dir, CancellationToken ct,
+        int maxCharacters = int.MaxValue)
     {
         var start = new ProcessStartInfo(tool)
         {
@@ -89,6 +99,8 @@ internal static class DocumentRenderer
         start.Environment[RenderSettings.HomeVariable] = start.Environment[RenderSettings.TempVariable] = dir;
         start.Environment[RenderSettings.LocaleVariable] = RenderSettings.Locale;
         start.Environment[RenderSettings.ConcurrencyVariable] = RenderSettings.Concurrency;
+        if (tool == RenderSettings.TesseractTool)
+            start.Environment[RenderSettings.OmpThreadLimitVariable] = RenderSettings.OmpThreadLimit;
         foreach (var arg in args) start.ArgumentList.Add(arg);
         using var process = Process.Start(start) ?? throw new RenderFailure(Errors.RendererUnavailable.Code);
         using var onCancel = ct.Register(() =>
@@ -98,15 +110,29 @@ internal static class DocumentRenderer
         });
         try
         {
-            var stdout = process.StandardOutput.ReadToEndAsync(ct);
             var stderr = process.StandardError.BaseStream.CopyToAsync(Stream.Null, ct);
-            await Task.WhenAll(process.WaitForExitAsync(ct), stdout, stderr);
+            var stdout = await ReadOutputAsync(process.StandardOutput, maxCharacters, ct);
+            await Task.WhenAll(process.WaitForExitAsync(ct), stderr);
             if (process.ExitCode != 0) throw new RenderFailure(Errors.DocumentNotRenderable.Code);
-            return await stdout;
+            return stdout;
         }
         finally
         {
             if (!process.HasExited) { process.Kill(entireProcessTree: true); await process.WaitForExitAsync(CancellationToken.None); }
         }
+    }
+
+    /// <summary>Read stdout up to maxCharacters and abort through the caller on overflow, within ct.</summary>
+    private static async Task<string> ReadOutputAsync(StreamReader stdout, int maxCharacters, CancellationToken ct)
+    {
+        if (maxCharacters == int.MaxValue) return await stdout.ReadToEndAsync(ct);
+        var text = new StringBuilder();
+        var buffer = new char[Policy.StreamBuffer];
+        while (await stdout.ReadAsync(buffer.AsMemory(), ct) is var n && n != 0)
+        {
+            if (n > maxCharacters - text.Length) throw new RenderFailure(Errors.InvalidReaderResult.Code);
+            text.Append(buffer, 0, n);
+        }
+        return text.ToString();
     }
 }

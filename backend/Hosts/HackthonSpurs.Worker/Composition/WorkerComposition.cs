@@ -7,6 +7,7 @@ using HackthonSpurs.Resources;
 using HackthonSpurs.Worker.Indexing;
 using HackthonSpurs.Worker.Mirroring;
 using HackthonSpurs.Worker.Ocr;
+using HackthonSpurs.Worker.Ocr.Pdf;
 using HackthonSpurs.Worker.Ocr.Rendering;
 using HackthonSpurs.Worker.Processing;
 using HackthonSpurs.Worker.Workbooks;
@@ -25,8 +26,7 @@ internal static class WorkerComposition
     internal static bool Register(HostApplicationBuilder builder)
     {
         var config = builder.Configuration;
-        var connection = config.GetConnectionString(SettingNames.DocumentConnection)
-            ?? throw new InvalidOperationException(ResourceText.ConnectionRequired);
+        var connection = DocumentConnections.Runtime(config);
         builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(connection));
 
         if (config.GetValue<bool>(SettingNames.MirrorWorker))
@@ -68,6 +68,13 @@ internal static class WorkerComposition
         services.AddSingleton(sp => new VerifiedOriginal(root, sp.GetService<OriginalObjectStore>()));
         services.AddSingleton<ProcessReadingJob>();
         services.AddHostedService<DocumentWorker>();
+        if (config.GetValue<bool>(SettingNames.PdfWorker))
+        {
+            services.AddSingleton<IReadingJobs>(sp =>
+                new PostgresReadingJobs(sp.GetRequiredService<NpgsqlDataSource>(), ReadingLane.LocalPdf, string.Empty));
+            services.AddSingleton<IDocumentReader, LocalPdfReader>();
+            return;
+        }
         if (config.GetValue<bool>(SettingNames.WorkbookWorker))
         {
             services.AddSingleton<IReadingJobs>(sp =>

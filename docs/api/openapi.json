@@ -2,11 +2,40 @@
   "openapi": "3.1.0",
   "info": {
     "title": "HackthonSpurs Document API",
-    "version": "0.5.0",
+    "version": "0.6.0",
     "description": "Contract-first, same-origin, local authenticated single-workspace demo. Synthetic examples only. The Worker and reader are private to the backend."
   },
   "security": [{"workspaceCookie":[]}],
   "paths": {
+    "/api/product-lines": {
+      "get":{"operationId":"listProductLines","summary":"List private reference lines, without using demo data.","parameters":[{"in":"query","name":"offset","schema":{"type":"integer","minimum":0,"default":0,"maximum":2147483647}},{"in":"query","name":"limit","schema":{"type":"integer","minimum":1,"default":20,"maximum":50}}],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"type":"array","items":{"$ref":"#/components/schemas/ProductLine"}}}}},"401":{"$ref":"#/components/responses/AuthenticationRequired"},"503":{"$ref":"#/components/responses/Unavailable"},"400":{"description":"Invalid identifier, pagination or request.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}},
+      "post":{"operationId":"createProductLine","summary":"Administrator: establish an immutable manual or reviewed workbook baseline.","parameters":[{"$ref":"#/components/parameters/WorkspaceRequest"}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ProductLineInput"}}}},"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ProductLine"}}}},"400":{"description":"Invalid identifier, pagination or request.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"401":{"$ref":"#/components/responses/AuthenticationRequired"},"403":{"$ref":"#/components/responses/AccessDenied"},"409":{"description":"Duplicate/conflicting operation, stale comparison or source not eligible.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"503":{"$ref":"#/components/responses/Unavailable"},"413":{"description":"Product request too large.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}
+    },
+    "/api/product-lines/tracker/scopes": {
+      "get": {"operationId":"discoverValueTrackerScopes","summary":"List cited native product and revision choices from the explicitly selected private BOM receipt.","parameters":[{"name":"bomReceiptId","in":"query","required":true,"schema":{"type":"string","format":"uuid"}}],"responses":{"200":{"description":"Private projection; a selected source that cannot confirm its scope yields a conservative empty or incomplete view.","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrackerScopes"},"examples":{"releasedScope":{"value":{"scopes":[{"productKey":"SYNTH-BOM","revision":"B","drawingId":"D-01","status":"Released","source":{"documentId":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","sheet":"SYNTH-BOM","cells":["A1","A2"]}}]}}}}}},"400":{"description":"Missing, repeated or invalid selection parameters.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"401":{"$ref":"#/components/responses/AuthenticationRequired"},"404":{"description":"A selected receipt does not exist.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"409":{"description":"A selected receipt is not ready or its reading failed.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"503":{"$ref":"#/components/responses/Unavailable"}}}
+    },
+    "/api/product-lines/tracker": {
+      "get": {"operationId":"readPrivateValueTracker","summary":"Read one selected private BOM revision and optional costing receipt, combining homogeneous material values with current input-origin evidence. Not regional value content or a legal determination.","parameters":[{"name":"productKey","in":"query","required":true,"schema":{"type":"string","minLength":1,"maxLength":512}},{"name":"revision","in":"query","required":true,"schema":{"type":"string","minLength":1,"maxLength":512}},{"name":"bomReceiptId","in":"query","required":true,"schema":{"type":"string","format":"uuid"}},{"name":"costingReceiptId","in":"query","required":false,"schema":{"type":"string","format":"uuid"}}],"responses":{"200":{"description":"Private projection; a selected source that cannot confirm its scope yields a conservative empty or incomplete view.","content":{"application/json":{"schema":{"$ref":"#/components/schemas/PrivateValueTracker"},"examples":{"allOriginUnknown":{"value":{"productKey":"SYNTH-BOM","revision":"B","bomReceiptId":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","costingReceiptId":null,"bomRevision":{"revision":"B","drawingId":"D-01","status":"Released","source":{"documentId":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","sheet":"SYNTH-BOM","cells":["A1","A2"]}},"finishedUnitCost":null,"costCompatibility":"not_selected","currency":"CAD","denominatorComplete":true,"totalValue":18,"knownValue":18,"regionalValue":0,"nonRegionalValue":0,"unknownOriginValue":18,"evidenceCoveragePercent":0,"regionalEvidencePercent":0,"costedLineCount":1,"missingCostLineCount":0,"lines":[{"lineId":"10","partId":"SYNTH-PIN","description":"Synthetic pin","quantity":2,"unit":"EA","lotId":null,"supplierId":null,"supplier":null,"unitCost":null,"extendedCost":{"amount":18,"currency":"CAD","basis":"material_per_finished_unit","source":{"documentId":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","sheet":"SYNTH-BOM","cells":["G6","G5","A9"]}},"source":{"documentId":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","sheet":"SYNTH-BOM","cells":["A6","B6","C6","D6","E6","G6"]},"proofLineId":null,"originStatus":"unknown","originCountry":null,"originIssue":"origin_unlinked","originProofs":[],"suggestedHs":{"value":"8479.90","source":{"documentId":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","sheet":"SYNTH-BOM","cells":["H6","H5"]}}}],"issues":[]}}}}}},"400":{"description":"Missing, repeated or invalid selection parameters.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"401":{"$ref":"#/components/responses/AuthenticationRequired"},"404":{"description":"A selected receipt does not exist.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"409":{"description":"A selected receipt is not ready or its reading failed.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"503":{"$ref":"#/components/responses/Unavailable"}}}
+    },
+    "/api/product-lines/{id}": {
+      "get":{"operationId":"getProductProof","summary":"Read current reviewed evidence, differences and retained reliance history.","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ProductLineDetail"}}}},"401":{"$ref":"#/components/responses/AuthenticationRequired"},"404":{"description":"Product line or linked source not found.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"503":{"$ref":"#/components/responses/Unavailable"},"400":{"description":"Invalid identifier, pagination or request.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}
+    },
+    "/api/product-lines/{id}/links": {
+      "post":{"operationId":"linkProductSource","summary":"Administrator: associate an authenticated, reviewed physical source row.","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}},{"$ref":"#/components/parameters/WorkspaceRequest"}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ProductLinkInput"}}}},"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ProductLineDetail"}}}},"400":{"description":"Invalid identifier, pagination or request.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"401":{"$ref":"#/components/responses/AuthenticationRequired"},"403":{"$ref":"#/components/responses/AccessDenied"},"404":{"description":"Product line or linked source not found.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"409":{"description":"Duplicate/conflicting operation, stale comparison or source not eligible.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"503":{"$ref":"#/components/responses/Unavailable"},"413":{"description":"Product request too large.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}
+    },
+    "/api/product-lines/{id}/reliance": {
+      "post":{"operationId":"recordProductReliance","summary":"Administrator: choose a source for a comparison revision without modifying the baseline.","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}},{"$ref":"#/components/parameters/WorkspaceRequest"}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ProductRelianceInput"}}}},"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ProductDecision"}}}},"400":{"description":"Invalid identifier, pagination or request.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"401":{"$ref":"#/components/responses/AuthenticationRequired"},"403":{"$ref":"#/components/responses/AccessDenied"},"404":{"description":"Product line or linked source not found.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"409":{"description":"Duplicate/conflicting operation, stale comparison or source not eligible.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"503":{"$ref":"#/components/responses/Unavailable"},"413":{"description":"Product request too large.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}
+    },
+    "/api/product-lines/{id}/history": {
+      "get":{"operationId":"getProductRelianceHistory","summary":"Page all durable decisions for one field, in ascending version order.","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}},{"name":"field","in":"query","required":true,"schema":{"enum":["suggestedHs","declaredOrigin","manufacturingOrigin"]}},{"in":"query","name":"afterVersion","schema":{"type":"integer","minimum":0,"default":0,"maximum":2147483647}},{"in":"query","name":"limit","schema":{"type":"integer","minimum":1,"default":20,"maximum":50}}],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"type":"array","maxItems":50,"items":{"$ref":"#/components/schemas/ProductDecision"}}}}},"401":{"$ref":"#/components/responses/AuthenticationRequired"},"404":{"description":"Product line or linked source not found.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"503":{"$ref":"#/components/responses/Unavailable"},"400":{"description":"Invalid identifier, pagination or request.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}
+    },
+    "/api/hs-codes/suggest": {"post":{"operationId":"suggestHsCandidates","summary":"Administrator-only, explicitly enabled suggestions. Returns cited candidates for human confirmation; never publishes.","parameters":[{"$ref":"#/components/parameters/WorkspaceRequest"}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"productId":{"type":"string"},"productName":{"type":"string"},"query":{"type":"string"},"topK":{"type":"integer"},"language":{"type":"string"}},"required":["productId"]}}}},"responses":{"401":{"$ref":"#/components/responses/AuthenticationRequired"},"403":{"$ref":"#/components/responses/AccessDenied"},"200":{"description":"Success","content":{"application/json":{"schema":{"type":"object","properties":{"productId":{"type":"string"},"model":{"type":"string"},"retrievedChunks":{"type":"integer"},"conflicts":{"type":"array","items":{"type":"string"}},"suggestions":{"type":"array","items":{"type":"object","properties":{"code":{"type":"string"},"relation":{"type":"string"},"description":{"type":"string"},"reasoning":{"type":"string"},"provenance":{"type":"string"},"confidence":{"type":"number"},"sources":{"type":"array","items":{"type":"object","properties":{"documentId":{"type":"string"},"chunkId":{"type":"string"},"sourceName":{"type":"string"},"locator":{"type":"string"},"matchScore":{"type":"number"}}}}}}}}}}}},"400":{"description":"Request could not be completed","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"413":{"description":"Request could not be completed","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"502":{"description":"Request could not be completed","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"503":{"description":"Request could not be completed","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"504":{"description":"Request could not be completed","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
+    "/api/audit/suggest": {"post":{"operationId":"suggestAuditFindings","summary":"Administrator-only, explicitly enabled advisory audit findings. GLM primary with Gemma fallback; cited findings for human confirmation; never publishes.","parameters":[{"$ref":"#/components/parameters/WorkspaceRequest"}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"claim":{"type":"string"},"query":{"type":"string"},"topK":{"type":"integer"},"language":{"type":"string"}},"required":["claim"]}}}},"responses":{"401":{"$ref":"#/components/responses/AuthenticationRequired"},"403":{"$ref":"#/components/responses/AccessDenied"},"200":{"description":"Success","content":{"application/json":{"schema":{"type":"object","properties":{"productId":{"type":"string"},"model":{"type":"string"},"retrievedChunks":{"type":"integer"},"usedFallback":{"type":"boolean"},"findings":{"type":"array","items":{"type":"object","properties":{"code":{"type":"string"},"relation":{"type":"string"},"description":{"type":"string"},"reasoning":{"type":"string"},"provenance":{"type":"string"},"confidence":{"type":"number"},"sources":{"type":"array","items":{"type":"object","properties":{"documentId":{"type":"string"},"chunkId":{"type":"string"},"sourceName":{"type":"string"},"locator":{"type":"string"},"matchScore":{"type":"number"}}}}}}}}}}}},"400":{"description":"Request could not be completed","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"413":{"description":"Request could not be completed","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"502":{"description":"Request could not be completed","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"503":{"description":"Request could not be completed","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"504":{"description":"Request could not be completed","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
+    "/api/documents/{id}/original": {"get":{"operationId":"downloadReceiptOriginal","summary":"Authenticated attachment verified against the admission digest. Unavailable in protected object mode.","parameters":[{"$ref":"#/components/parameters/DocumentId"}],"responses":{"401":{"$ref":"#/components/responses/AuthenticationRequired"},"403":{"$ref":"#/components/responses/AccessDenied"},"200":{"description":"Verified download as attachment","content":{"application/octet-stream":{"schema":{"type":"string","format":"binary"}}}},"400":{"description":"Request could not be completed","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"404":{"description":"Request could not be completed","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"503":{"description":"Request could not be completed","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
+    "/api/storage/health": {"get":{"operationId":"legacyBucketStatus","summary":"Administrator-only legacy bucket status, not the protected originals bucket.","parameters":[],"responses":{"401":{"$ref":"#/components/responses/AuthenticationRequired"},"403":{"$ref":"#/components/responses/AccessDenied"},"200":{"description":"Success","content":{"application/json":{"schema":{"type":"object","properties":{"configured":{"type":"boolean"},"region":{"type":"string"},"bucket":{"type":"string"}}}}}}}}},
+    "/api/storage/objects": {"get":{"operationId":"listLegacyBucket","summary":"Administrator-only; disabled mode returns an empty inventory.","parameters":[],"responses":{"401":{"$ref":"#/components/responses/AuthenticationRequired"},"403":{"$ref":"#/components/responses/AccessDenied"},"200":{"description":"Success","content":{"application/json":{"schema":{"type":"object","properties":{"configured":{"type":"boolean"},"bucket":{"type":"string"},"objects":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"}}}}}}}}},"503":{"description":"Request could not be completed","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
+    "/api/storage/objects/{name}": {"get":{"operationId":"downloadLegacyBucketObject","summary":"Administrator-only legacy attachment.","parameters":[{"name":"name","in":"path","required":true,"schema":{"type":"string","minLength":1,"maxLength":256}}],"responses":{"401":{"$ref":"#/components/responses/AuthenticationRequired"},"403":{"$ref":"#/components/responses/AccessDenied"},"200":{"description":"Verified download as attachment","content":{"application/octet-stream":{"schema":{"type":"string","format":"binary"}}}},"400":{"description":"Request could not be completed","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"404":{"description":"Request could not be completed","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"503":{"description":"Request could not be completed","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}},"delete":{"operationId":"deleteLegacyBucketObject","summary":"Administrator-only deletion in the explicitly configured legacy bucket.","parameters":[{"name":"name","in":"path","required":true,"schema":{"type":"string","minLength":1,"maxLength":256}},{"$ref":"#/components/parameters/WorkspaceRequest"}],"responses":{"401":{"$ref":"#/components/responses/AuthenticationRequired"},"403":{"$ref":"#/components/responses/AccessDenied"},"204":{"description":"Removed"},"400":{"description":"Request could not be completed","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"503":{"description":"Request could not be completed","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
+    "/api/storage/objects/{name}/signed-url": {"post":{"operationId":"signLegacyBucketObject","summary":"Administrator-only temporary link from the optional legacy bucket; not available for protected originals.","parameters":[{"name":"name","in":"path","required":true,"schema":{"type":"string","minLength":1,"maxLength":256}},{"$ref":"#/components/parameters/WorkspaceRequest"}],"requestBody":{"required":false,"content":{"application/json":{"schema":{"type":"object","properties":{"expiresInSeconds":{"type":"integer"}}}}}},"responses":{"401":{"$ref":"#/components/responses/AuthenticationRequired"},"403":{"$ref":"#/components/responses/AccessDenied"},"200":{"description":"Success","content":{"application/json":{"schema":{"type":"object","properties":{"name":{"type":"string"},"bucket":{"type":"string"},"expiresInSeconds":{"type":"integer"},"signedUrl":{"type":"string"}}}}}},"400":{"description":"Request could not be completed","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"503":{"description":"Request could not be completed","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
     "/api/documents/{id}/chunks": {
       "parameters": [
         {"$ref":"#/components/parameters/AcceptLanguage"},
@@ -488,6 +517,16 @@
       }
     },
     "/api/documents": {
+      "get": {
+        "operationId":"listWorkspaceDocuments",
+        "summary":"List authenticated receipt metadata only, most recent first (ties by descending ID).",
+        "parameters":[{"in":"query","name":"offset","schema":{"type":"integer","minimum":0,"maximum":2147483597,"default":0}},{"in":"query","name":"cursor","description":"Server-issued continuation (mutually exclusive with offset).","schema":{"type":"string","pattern":"^[A-Za-z0-9_-]{32}$"}},{"in":"query","name":"limit","schema":{"type":"integer","minimum":1,"maximum":50,"default":25}}],
+        "responses":{
+          "200":{"description":"Bounded summaries. Prefer nextCursor; null denotes the final page. nextOffset is only for offset-mode continuation.","content":{"application/json":{"schema":{"$ref":"#/components/schemas/DocumentInventoryPage"}}}},
+          "400":{"description":"Invalid inventory pagination.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
+          "401":{"$ref":"#/components/responses/AuthenticationRequired"}
+        }
+      },
       "parameters": [{"$ref":"#/components/parameters/AcceptLanguage"}],
       "post": {
         "operationId": "uploadDocument",
@@ -1558,6 +1597,175 @@
       }
     },
     "schemas": {
+      "ProductLineIdentity": {
+        "type":"object",
+        "additionalProperties":false,
+        "required":["productId","lineId","partId"],
+        "properties":{"productId":{"type":"string"},"lineId":{"type":"string"},"partId":{"type":"string"},"lotId":{"anyOf":[{"type":"string"},{"type":"null"}]},"supplierId":{"anyOf":[{"type":"string"},{"type":"null"}]}}
+      },
+      "ProductAssertionRef": {
+        "type":"object",
+        "additionalProperties":false,
+        "required":["assertionId","version"],
+        "properties":{"assertionId":{"$ref":"#/components/schemas/ReviewAssertionId"},"version":{"type":"integer","minimum":1}}
+      },
+      "ProductSourceRef": {
+        "type":"object",
+        "additionalProperties":false,
+        "required":["documentId","assertions"],
+        "properties":{"documentId":{"type":"string","format":"uuid"},"assertions":{"type":"array","items":{"$ref":"#/components/schemas/ProductAssertionRef"}}}
+      },
+      "ProductInputValue": {
+        "type":"object",
+        "additionalProperties":false,
+        "required":["field","value"],
+        "properties":{"field":{"enum":["suggestedHs","manufacturingOrigin","declaredOrigin","supplier","quantity","netMass","unitCost","extendedCost","declaredValue"]},"value":{"type":"string"},"unit":{"anyOf":[{"type":"string"},{"type":"null"}]}}
+      },
+      "ProductValue": {
+        "type":"object",
+        "additionalProperties":false,
+        "required":["field","value"],
+        "properties":{"field":{"enum":["suggestedHs","manufacturingOrigin","declaredOrigin","supplier","quantity","netMass","unitCost","extendedCost","declaredValue"]},"value":{"type":"string"},"unit":{"anyOf":[{"type":"string"},{"type":"null"}]},"assertionId":{"anyOf":[{"$ref":"#/components/schemas/ReviewAssertionId"},{"type":"null"}]},"version":{"anyOf":[{"type":"integer","minimum":0},{"type":"null"}]},"source":{"anyOf":[{"$ref":"#/components/schemas/CandidateAssertion"},{"type":"null"}]}}
+      },
+      "ProductLine": {
+        "type":"object",
+        "additionalProperties":false,
+        "required":["id","identity","basis","values","operationId","reason","actorId","createdAt"],
+        "properties":{"id":{"type":"string","format":"uuid"},"identity":{"$ref":"#/components/schemas/ProductLineIdentity"},"basis":{"enum":["manual","workbook"]},"location":{"anyOf":[{"$ref":"#/components/schemas/ProductLocation"},{"type":"null"}]},"values":{"type":"array","items":{"$ref":"#/components/schemas/ProductValue"}},"source":{"anyOf":[{"$ref":"#/components/schemas/ProductSourceRef"},{"type":"null"}]},"operationId":{"type":"string","format":"uuid"},"reason":{"type":"string"},"actorId":{"type":"string","format":"uuid"},"createdAt":{"type":"string","format":"date-time"}}
+      },
+      "ProductLineInput": {
+        "oneOf":[{"type":"object","additionalProperties":false,"required":["operationId","reason","identity"],"properties":{"operationId":{"type":"string","format":"uuid"},"reason":{"type":"string"},"identity":{"$ref":"#/components/schemas/ProductLineIdentity"},"values":{"type":"array","items":{"$ref":"#/components/schemas/ProductInputValue"}}}},{"type":"object","additionalProperties":false,"required":["operationId","reason","source"],"properties":{"operationId":{"type":"string","format":"uuid"},"reason":{"type":"string"},"source":{"$ref":"#/components/schemas/ProductSourceRef"}}}]
+      },
+      "ProductLinkInput": {
+        "type":"object",
+        "additionalProperties":false,
+        "required":["operationId","reason","source"],
+        "not":{"required":["uniquePartHsOnly","reviewedBlanketSupplier"],"properties":{"uniquePartHsOnly":{"const":true},"reviewedBlanketSupplier":{"const":true}}},
+        "properties":{"reviewedBlanketSupplier":{"type":"boolean","description":"Explicit opt-in to a reviewed blanket supplier certificate goods row. Requires an exact reviewed BOM part and reconciled supplier and independent documentary qualification; incompatible with uniquePartHsOnly."},"uniquePartHsOnly":{"type":"boolean"},"operationId":{"type":"string","format":"uuid"},"reason":{"type":"string"},"source":{"$ref":"#/components/schemas/ProductSourceRef"}}
+      },
+      "ProductLocation": {
+        "type":"object",
+        "additionalProperties":false,
+        "required":[],
+        "properties":{"geometry":{"type":"boolean"},"sheet":{"anyOf":[{"type":"string"},{"type":"null"}]},"headerRow":{"anyOf":[{"type":"integer","minimum":0},{"type":"null"}]},"firstColumn":{"anyOf":[{"type":"integer","minimum":0},{"type":"null"}]},"row":{"anyOf":[{"type":"integer","minimum":0},{"type":"null"}]},"page":{"anyOf":[{"type":"integer","minimum":0},{"type":"null"}]},"fragmentOrdinal":{"anyOf":[{"type":"integer","minimum":0},{"type":"null"}]},"headerLine":{"anyOf":[{"type":"integer","minimum":0},{"type":"null"}]},"rowLine":{"anyOf":[{"type":"integer","minimum":0},{"type":"null"}]}}
+      },
+      "ProductReviewedMetadata": {
+        "type":"object","additionalProperties":false,
+        "required":["field","value","assertionId","version","source"],
+        "properties":{"field":{"enum":["documentType","validFrom","validTo","documentDate"]},"value":{"type":"string"},"unit":{"type":"null"},"assertionId":{"$ref":"#/components/schemas/ReviewAssertionId"},"version":{"type":"integer","minimum":1},"source":{"$ref":"#/components/schemas/CandidateAssertion"}}
+      },
+      "ProductCertificateQualification": {
+        "type":"object","additionalProperties":false,
+        "required":["eligibleForReliance","reviewedProofs"],
+        "properties":{"eligibleForReliance":{"type":"boolean"},"restriction":{"type":["string","null"]},"reviewedProofs":{"type":"array","items":{"$ref":"#/components/schemas/ProductReviewedMetadata"}}},
+        "description":"Documentary qualification for this physical row. It never establishes an absent country of origin."
+      },
+      "ProductLink": {
+        "type":"object",
+        "additionalProperties":false,
+        "required":["id","operationId","reason","actorId","createdAt","source","active"],
+        "properties":{"reviewedBlanketSupplier":{"type":"boolean","description":"The association was explicitly admitted under the reviewed blanket supplier certificate rules; this flag does not establish current origin eligibility."},"uniquePartHsOnly":{"type":"boolean"},"id":{"type":"string","format":"uuid"},"operationId":{"type":"string","format":"uuid"},"reason":{"type":"string"},"actorId":{"type":"string","format":"uuid"},"createdAt":{"type":"string","format":"date-time"},"source":{"$ref":"#/components/schemas/ProductSourceRef"},"active":{"type":"boolean"},"documentType":{"anyOf":[{"type":"string"},{"type":"null"}]},"documentDate":{"anyOf":[{"type":"string"},{"type":"null"}]},"certificate":{"anyOf":[{"$ref":"#/components/schemas/ProductCertificateQualification"},{"type":"null"}]},"validFrom":{"type":["string","null"]},"validTo":{"anyOf":[{"type":"string"},{"type":"null"}]},"location":{"anyOf":[{"$ref":"#/components/schemas/ProductLocation"},{"type":"null"}]}}
+      },
+      "ProductComparisonSource": {
+        "type":"object",
+        "additionalProperties":false,
+        "required":["linkId","documentId","assertionId","version","value","source","eligibleForReliance"],
+        "properties":{"certificate":{"anyOf":[{"$ref":"#/components/schemas/ProductCertificateQualification"},{"type":"null"}]},"linkId":{"type":"string","format":"uuid"},"documentId":{"type":"string","format":"uuid"},"assertionId":{"$ref":"#/components/schemas/ReviewAssertionId"},"version":{"type":"integer","minimum":0},"value":{"type":"string"},"unit":{"anyOf":[{"type":"string"},{"type":"null"}]},"source":{"$ref":"#/components/schemas/CandidateAssertion"},"eligibleForReliance":{"type":"boolean"},"restriction":{"anyOf":[{"type":"string"},{"type":"null"}]},"actorId":{"type":"string","format":"uuid"},"decidedAt":{"type":"string","format":"date-time"}}
+      },
+      "ProductRelianceInput": {
+        "type":"object",
+        "additionalProperties":false,
+        "required":["operationId","reason","field","revision","expectedVersion","action"],
+        "properties":{"operationId":{"type":"string","format":"uuid"},"reason":{"type":"string"},"field":{"enum":["suggestedHs","manufacturingOrigin","declaredOrigin"]},"revision":{"type":"string"},"expectedVersion":{"type":"integer","minimum":0},"action":{"enum":["rely_on_source","keep_baseline","unresolved"]},"assertionId":{"anyOf":[{"$ref":"#/components/schemas/ReviewAssertionId"},{"type":"null"}]}},
+        "allOf":[{"if":{"properties":{"action":{"const":"rely_on_source"}}},"then":{"required":["assertionId"],"properties":{"assertionId":{"$ref":"#/components/schemas/ReviewAssertionId"}}},"else":{"properties":{"assertionId":{"type":"null"}}}}]
+      },
+      "ProductDecision": {
+        "type":"object",
+        "additionalProperties":false,
+        "required":["version","operationId","reason","field","revision","action","actorId","decidedAt","comparedSources"],
+        "properties":{"version":{"type":"integer","minimum":0},"operationId":{"type":"string","format":"uuid"},"reason":{"type":"string"},"field":{"enum":["suggestedHs","manufacturingOrigin","declaredOrigin"]},"revision":{"type":"string"},"action":{"enum":["rely_on_source","keep_baseline","unresolved"]},"assertionId":{"anyOf":[{"$ref":"#/components/schemas/ReviewAssertionId"},{"type":"null"}]},"actorId":{"type":"string","format":"uuid"},"decidedAt":{"type":"string","format":"date-time"},"comparedBaseline":{"anyOf":[{"$ref":"#/components/schemas/ProductValue"},{"type":"null"}]},"comparedSources":{"type":"array","items":{"$ref":"#/components/schemas/ProductComparisonSource"}},"comparedBaselineEligibleForReliance":{"type":"boolean"},"comparedBaselineRestriction":{"type":["string","null"]}}
+      },
+      "ProductComparison": {
+        "type":"object",
+        "additionalProperties":false,
+        "required":["field","status","revision","sources","history"],
+        "properties":{"field":{"enum":["suggestedHs","manufacturingOrigin","declaredOrigin"]},"status":{"enum":["match","conflict","insufficient"]},"baselineEligibleForReliance":{"type":"boolean"},"baselineRestriction":{"type":["string","null"]},"revision":{"type":"string"},"baseline":{"anyOf":[{"$ref":"#/components/schemas/ProductValue"},{"type":"null"}]},"sources":{"type":"array","items":{"$ref":"#/components/schemas/ProductComparisonSource"}},"decision":{"anyOf":[{"$ref":"#/components/schemas/ProductDecision"},{"type":"null"}]},"history":{"type":"array","items":{"$ref":"#/components/schemas/ProductDecision"}}}
+      },
+      "ProductLineDetail": {
+        "type":"object",
+        "additionalProperties":false,
+        "required":["line","baselineActive","links","comparisons"],
+        "properties":{"line":{"$ref":"#/components/schemas/ProductLine"},"baselineActive":{"type":"boolean"},"links":{"type":"array","items":{"$ref":"#/components/schemas/ProductLink"}},"comparisons":{"type":"array","items":{"$ref":"#/components/schemas/ProductComparison"}}}
+      },
+      "TrackerCitation": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["documentId","sheet","cells"],
+        "properties": {"documentId":{"type":"string","format":"uuid"},"sheet":{"type":"string","minLength":1},"cells":{"type":"array","minItems":1,"items":{"type":"string","pattern":"^[A-Z]+[1-9][0-9]*$"}}},
+        "description": "Cited cells in a stored native workbook result; open by receipt and sheet."
+      },
+      "TrackerScope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["productKey","revision","drawingId","status","source"],
+        "properties": {"productKey":{"type":"string"},"revision":{"type":"string"},"drawingId":{"type":["string","null"]},"status":{"type":["string","null"]},"source":{"$ref":"#/components/schemas/TrackerCitation"}},
+        "description": "An exact product and revision observation; status is read from the source, not assigned by Review."
+      },
+      "TrackerScopes": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["scopes"],
+        "properties": {"scopes":{"type":"array","items":{"$ref":"#/components/schemas/TrackerScope"}}}
+      },
+      "TrackerRevision": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["revision","drawingId","status","source"],
+        "properties": {"revision":{"type":"string"},"drawingId":{"type":["string","null"]},"status":{"type":["string","null"]},"source":{"$ref":"#/components/schemas/TrackerCitation"}}
+      },
+      "TrackerAmount": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["amount","currency","basis","source"],
+        "properties": {"amount":{"type":"number","minimum":0},"currency":{"type":"string","pattern":"^[A-Z]{3}$"},"basis":{"enum":["per_input_unit","material_per_finished_unit","standard_cost_per_finished_unit"]},"source":{"$ref":"#/components/schemas/TrackerCitation"}},
+        "description": "Cited source amount; standard finished-unit costing is not a material-coverage denominator."
+      },
+      "TrackerOriginProof": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["documentId","assertionId","version","field","country","source"],
+        "properties": {"documentId":{"type":"string","format":"uuid"},"assertionId":{"$ref":"#/components/schemas/ReviewAssertionId"},"version":{"type":"integer","minimum":1},"field":{"enum":["declaredOrigin","manufacturingOrigin"]},"country":{"type":"string","pattern":"^[A-Z]{2}$"},"source":{"$ref":"#/components/schemas/CandidateAssertion"}},
+        "description": "A currently qualified independent reviewed origin claim. If source claims conflict, the array may carry competing proof and convey no resolved origin."
+      },
+      "TrackerHsHint": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["value", "source"],
+        "properties": {"value":{"type":"string","minLength":1},"source":{"$ref":"#/components/schemas/TrackerCitation"}},
+        "description": "Literal HS suggestion from the cited native input cell and column heading. It is not reviewed, normalized into a determination or proof of origin."
+      },
+      "TrackerInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["lineId","partId","description","quantity","unit","lotId","supplierId","supplier","unitCost","extendedCost","source","proofLineId","originStatus","originCountry","originIssue","originProofs","suggestedHs"],
+        "properties": {"lineId":{"type":["string","null"]},"partId":{"type":["string","null"]},"description":{"type":["string","null"]},"quantity":{"type":["number","null"],"minimum":0},"unit":{"type":["string","null"]},"lotId":{"type":["string","null"]},"supplierId":{"type":["string","null"]},"supplier":{"type":["string","null"]},"unitCost":{"anyOf":[{"$ref":"#/components/schemas/TrackerAmount"},{"type":"null"}]},"extendedCost":{"anyOf":[{"$ref":"#/components/schemas/TrackerAmount"},{"type":"null"}]},"source":{"$ref":"#/components/schemas/TrackerCitation"},"proofLineId":{"type":["string","null"],"format":"uuid"},"originStatus":{"enum":["regional","non_regional","unknown"]},"originCountry":{"type":["string","null"],"pattern":"^[A-Z]{2}$"},"originIssue":{"type":["string","null"]},"suggestedHs":{"anyOf":[{"$ref":"#/components/schemas/TrackerHsHint"},{"type":"null"}]},"originProofs":{"type":"array","items":{"$ref":"#/components/schemas/TrackerOriginProof"}}}
+      },
+      "PrivateValueTracker": {
+        "type": "object",
+        "additionalProperties": false,
+        "allOf": [{"if":{"properties":{"denominatorComplete":{"const":false}}},"then":{"properties":{"totalValue":{"type":"null"},"evidenceCoveragePercent":{"type":"null"},"regionalEvidencePercent":{"type":"null"}}}}],
+        "required": ["productKey","revision","bomReceiptId","costingReceiptId","bomRevision","finishedUnitCost","costCompatibility","currency","denominatorComplete","totalValue","knownValue","regionalValue","nonRegionalValue","unknownOriginValue","evidenceCoveragePercent","regionalEvidencePercent","costedLineCount","missingCostLineCount","lines","issues"],
+        "properties": {"productKey":{"type":"string"},"revision":{"type":"string"},"bomReceiptId":{"type":"string","format":"uuid"},"costingReceiptId":{"type":["string","null"],"format":"uuid"},"bomRevision":{"anyOf":[{"$ref":"#/components/schemas/TrackerRevision"},{"type":"null"}]},"finishedUnitCost":{"anyOf":[{"$ref":"#/components/schemas/TrackerAmount"},{"type":"null"}]},"costCompatibility":{"enum":["not_selected","revision_unconfirmed","revision_mismatch","revision_matched","unavailable"]},"currency":{"type":["string","null"],"pattern":"^[A-Z]{3}$"},"denominatorComplete":{"type":"boolean"},"totalValue":{"type":["number","null"],"minimum":0,"description":"Only returned when the complete selected input population has usable amounts of one currency and basis."},"knownValue":{"type":["number","null"],"minimum":0,"description":"Subtotal of known comparable material values. Not a denominator when denominatorComplete is false."},"regionalValue":{"type":["number","null"],"minimum":0},"nonRegionalValue":{"type":["number","null"],"minimum":0},"unknownOriginValue":{"type":["number","null"],"minimum":0},"evidenceCoveragePercent":{"type":["number","null"],"minimum":0,"maximum":100,"description":"100 × (regionalValue + nonRegionalValue) / totalValue, rounded to two decimal places; null for incomplete or zero denominator."},"regionalEvidencePercent":{"type":["number","null"],"minimum":0,"maximum":100,"description":"100 × regionalValue / totalValue, rounded to two decimal places; null for incomplete or zero denominator. Not regional value content."},"costedLineCount":{"type":"integer","minimum":0},"missingCostLineCount":{"type":"integer","minimum":0},"lines":{"type":"array","items":{"$ref":"#/components/schemas/TrackerInput"}},"issues":{"type":"array","items":{"type":"string"}}},
+        "description": "Private evidence coverage of BOM material value per finished unit. Amount buckets may be known subtotals; this is not net cost, regional value content or legal eligibility."
+      },
+      "DocumentInventoryPage":{
+        "type":"object","additionalProperties":false,"required":["items","nextOffset","nextCursor"],
+        "properties":{"items":{"type":"array","maxItems":50,"items":{"$ref":"#/components/schemas/DocumentInventoryItem"}},"nextCursor":{"type":["string","null"],"pattern":"^[A-Za-z0-9_-]{32}$"},"nextOffset":{"type":["integer","null"],"minimum":1}}
+      },
+      "DocumentInventoryItem":{
+        "type":"object","additionalProperties":false,"required":["id","state","mediaType","createdAt","sendToOcr"],
+        "properties":{"id":{"type":"string","format":"uuid"},"state":{"enum":["Queued","Processing","Completed","Failed"]},"mediaType":{"type":"string"},"createdAt":{"type":"string","format":"date-time"},"sendToOcr":{"type":"boolean"}}
+      },
       "WorkspaceUser": {
         "type": "object",
         "required": [
@@ -1745,10 +1953,13 @@
       "Fragment": {
         "type": "object",
         "required": ["method","locator","text"],
+        "if": {"required":["words"]},
+        "then": {"properties":{"method":{"const":"ocr"},"locator":{"properties":{"kind":{"const":"page"}}}}},
         "properties": {
           "method": {"type":"string","enum":["native","ocr"]},
           "locator": {"$ref":"#/components/schemas/Locator"},
           "text": {"type":"string","minLength":1},
+          "words": {"type":"array","maxItems":4000,"items":{"type":"object","required":["text","x","y","width","height"],"properties":{"text":{"type":"string","minLength":1},"x":{"type":"number","minimum":0},"y":{"type":"number","minimum":0},"width":{"type":"number","exclusiveMinimum":0},"height":{"type":"number","exclusiveMinimum":0}}},"description":"Optional offline OCR word boxes, in rendered page pixels. Missing geometry does not establish a row."},
           "cell": {"$ref":"#/components/schemas/WorkbookCellValue"}
         }
       },
@@ -1928,6 +2139,7 @@
         "required": ["assertionId","source","version","latestDecision"],
         "additionalProperties": false,
         "properties": {
+          "workbookRow":{"type":"object","additionalProperties":false,"required":["sheet","headerRow","firstColumn","row"],"properties":{"sheet":{"type":"string"},"headerRow":{"type":"integer","minimum":1},"firstColumn":{"type":"integer","minimum":1},"row":{"type":"integer","minimum":1}}},
           "assertionId": {"$ref":"#/components/schemas/ReviewAssertionId"},
           "source": {"$ref":"#/components/schemas/CandidateAssertion"},
           "version": {"type":"integer","minimum":0,"maximum":2147483647},
@@ -1948,6 +2160,7 @@
         "properties": {
           "documentId": {"type":"string","format":"uuid"},
           "projectionVersion": {"type":"integer","minimum":1},
+          "extensionOmitted":{"const":true,"description":"Additional extraction was withheld as a whole to keep the legacy projection within budget."},
           "items": {"type":"array","maxItems":50,"items":{"$ref":"#/components/schemas/ReviewSummary"}},
           "nextOffset": {"oneOf":[{"type":"integer","minimum":1,"maximum":5000},{"type":"null"}]}
         }
@@ -1990,6 +2203,7 @@
         "properties":{
           "documentId":{"type":"string","format":"uuid"},
           "version":{"type":"integer","const":1},
+          "extensionOmitted":{"const":true,"description":"Additional extraction was withheld as a whole to keep the legacy projection within budget."},
           "assertions":{"type":"array","maxItems":5000,"items":{"$ref":"#/components/schemas/CandidateAssertion"}}
         }
       },
@@ -1999,7 +2213,8 @@
         "additionalProperties":false,
         "properties":{
           "field":{"enum":["productId","lineId","partId","lotId","supplier","supplierId","invoiceNumber","purchaseOrder",
-            "declaredOrigin","manufacturingOrigin","unitCost","extendedCost","declaredValue","quantity","netMass","suggestedHs"]},
+            "declaredOrigin","manufacturingOrigin","unitCost","extendedCost","declaredValue","quantity","netMass","suggestedHs","documentType","documentDate","validFrom","validTo"]},
+          "rowContext":{"type":"object","additionalProperties":false,"required":["page","fragmentOrdinal","headerLine","rowLine"],"properties":{"geometry":{"type":"boolean"},"page":{"type":"integer","minimum":1},"fragmentOrdinal":{"type":"integer","minimum":1},"headerLine":{"type":"integer","minimum":1},"rowLine":{"type":"integer","minimum":1}}},
           "rawValue":{"type":"string","minLength":1,"maxLength":32767,"description":"Verbatim stored value, not a reviewed fact."},
           "normalizedValue":{"type":["string","null"],"minLength":1,"maxLength":512},
           "unit":{"type":["string","null"],"minLength":1,"maxLength":8},

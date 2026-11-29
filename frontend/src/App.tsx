@@ -2,6 +2,8 @@ import { isLanguage, useLanguage, type Language } from "./i18n/locale";
 import { useEffect, useState } from "react";
 import { allNav, type RouteId } from "./components/nav";
 import { sampleData } from "./data/sample";
+import { parseReadingLocator } from "./data/receiptRoutes";
+import { parseTrackerAddress } from "./data/trackerAddress";
 import { useApplyAppearance, useSettings } from "./data/settings";
 import { PublicPassport } from "./pages/PublicPassport";
 import { WorkspaceGate, type WorkspaceRoute } from "./WorkspaceGate";
@@ -35,12 +37,15 @@ function parseHash(hash: string, startPage: RouteId): Route {
   }
 
   const id = parts[0];
-  const page = parts[2] === "page" && /^(?:[1-9]|1[0-9]|20)$/.test(parts[3] ?? "") ? Number(parts[3]) : undefined;
   return {
     kind: "app",
     id: allNav.find((n) => n.id === id)?.id ?? startPage,
     documentId: parts[1] ?? "",
-    documentPage: page,
+    documentLocator: id === "documents" ? parseReadingLocator(parts[2], parts[3] ?? "", query) : undefined,
+    documentQuote: id === "documents" ? new URLSearchParams(query).get("quote")?.slice(0, 200) || undefined : undefined,
+    assertionId: id === "review" && parts[2] === "assertion" ? parts[3] ?? "" : undefined,
+    productLineId: id === "products" && parts[1] === "line" ? parts[2] ?? "" : undefined,
+    tracker: id === "products" && path === "products/tracker" ? parseTrackerAddress(query) : undefined,
   };
 }
 

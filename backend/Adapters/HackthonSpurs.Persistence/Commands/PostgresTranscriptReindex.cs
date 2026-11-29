@@ -11,7 +11,7 @@ public sealed class PostgresTranscriptReindex(DocumentsDb db) : ITranscriptReind
     public async Task<ReindexOutcome> RequeueAsync(Guid id, CancellationToken ct)
     {
         var eligible = db.IndexJobs.Where(i => i.DocumentId == id && db.Documents.Any(d =>
-            d.Id == id && d.SendToOcr && d.State == JobState.Completed));
+            d.Id == id && d.State == JobState.Completed));
         var reset = await eligible.Where(i => i.State == IndexState.Completed || i.State == IndexState.Failed)
             .ExecuteUpdateAsync(s => s.SetProperty(i => i.State, IndexState.Queued).SetProperty(i => i.Attempt, 0)
                 .SetProperty(i => i.NextAttemptAt, (DateTimeOffset?)null).SetProperty(i => i.FailureCode, (string?)null)

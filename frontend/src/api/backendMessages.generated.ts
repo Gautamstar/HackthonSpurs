@@ -2,12 +2,23 @@
 type Row = readonly [string, string, string];
 const messages: ReadonlyMap<string, Row> = new Map<string, Row>([
   ["invalid_request", ["Select a non-empty document and try again.", "Selecciona un documento que no esté vacío y vuelve a intentarlo.", "Sélectionnez un document non vide, puis réessayez."]],
+  ["invalid_document_inventory_request", ["Check the document inventory page limits and try again.", "Verifica los límites de página del inventario de documentos e inténtalo de nuevo.", "Vérifiez les limites de pagination de l’inventaire des documents, puis réessayez."]],
   ["invalid_review_request", ["Check the assertion, review fields and page limits and try again.", "Verifica la afirmación, los campos de revisión y los límites de página e inténtalo de nuevo.", "Vérifiez l’assertion, les champs de révision et la taille de la page, puis réessayez."]],
   ["review_assertion_not_found", ["This assertion was not found in the requested receipt.", "No se encontró esta afirmación en el documento solicitado.", "Cette assertion est introuvable dans le document demandé."]],
   ["review_source_unresolved", ["A missing or conflicting source cannot be accepted or corrected as known.", "Una fuente ausente o contradictoria no puede aceptarse ni corregirse como conocida.", "Une source manquante ou contradictoire ne peut être acceptée ni corrigée comme une valeur connue."]],
   ["review_version_conflict", ["This assertion has changed. Reload the latest review before saving.", "La afirmación cambió. Vuelve a cargar la última revisión antes de guardar.", "Cette assertion a changé. Rechargez la dernière révision avant d’enregistrer."]],
   ["review_operation_conflict", ["This review operation ID was used for a different request.", "Este ID de operación de revisión ya se utilizó para otra solicitud.", "Cet identifiant d’opération de révision a été utilisé pour une autre requête."]],
   ["review_body_too_large", ["The review request exceeds the size limit.", "La solicitud de revisión supera el tamaño permitido.", "La requête de révision dépasse la taille autorisée."]],
+  ["invalid_product_request", ["Check the product line, source selection, reason and page limits.", "Revisa la línea de producto, la fuente, el motivo y los límites de página.", "Vérifiez la ligne de produit, la source, le motif et les limites de page."]],
+  ["product_line_not_found", ["The private product line was not found.", "No se encontró la línea privada de producto.", "La ligne de produit privée est introuvable."]],
+  ["product_line_exists", ["A baseline already exists for this product and line.", "Ya existe una referencia para este producto y línea.", "Une référence existe déjà pour ce produit et cette ligne."]],
+  ["product_source_unconfirmed", ["One physically located source row with complete matching reviewed keys is required.", "Se requiere una fila localizada con claves revisadas completas y coincidentes.", "Une ligne source localisée avec des identifiants vérifiés et concordants est requise."]],
+  ["product_version_conflict", ["The evidence or reliance version changed. Reload before saving.", "Cambió la versión de la evidencia o la decisión. Actualiza antes de guardar.", "La version de la preuve ou de la décision a changé. Actualisez avant d’enregistrer."]],
+  ["product_operation_conflict", ["This operation ID was used for a different product request.", "Este identificador de operación se usó para otra solicitud de producto.", "Cet identifiant d’opération a été utilisé pour une autre demande de produit."]],
+  ["product_link_conflict", ["This original document is already associated with the product line.", "Este documento original ya está asociado con la línea de producto.", "Ce document original est déjà associé à la ligne de produit."]],
+  ["product_link_limit", ["The product line has reached its source association limit.", "La línea de producto alcanzó su límite de asociaciones.", "La ligne de produit a atteint sa limite d’associations."]],
+  ["product_reliance_unavailable", ["The selected value has no eligible current proof on this basis.", "El valor seleccionado no tiene evidencia actual admisible en esta base.", "La valeur choisie n’a pas de preuve admissible actuelle sur cette base."]],
+  ["product_body_too_large", ["The product request exceeds the size limit.", "La solicitud de producto supera el tamaño permitido.", "La demande de produit dépasse la taille autorisée."]],
   ["invalid_document_id", ["Invalid document ID.", "El identificador del documento no es válido.", "L’identifiant du document n’est pas valide."]],
   ["document_not_found", ["This document ID is unknown.", "No se reconoce este identificador de documento.", "Cet identifiant de document est inconnu."]],
   ["idempotency_conflict", ["This upload key was already used for a different file. Upload it again as a new submission.", "Esta clave de carga ya se usó para otro archivo. Inicia una nueva carga.", "Cette clé de téléversement a déjà été utilisée pour un autre fichier. Lancez un nouveau téléversement."]],
@@ -69,6 +80,13 @@ const messages: ReadonlyMap<string, Row> = new Map<string, Row>([
   ["workbook_over_budget", ["This workbook is too large to read locally. Split it into smaller workbooks or review the original.", "El libro es demasiado grande para la lectura local. Divídelo o revisa el original.", "Le classeur est trop volumineux pour une lecture locale. Divisez-le ou consultez l’original."]],
   ["workbook_no_values", ["No nonempty stored values were found in this visible worksheet. Missing formula caches were not calculated.", "Esta hoja visible no contiene valores almacenados no vacíos. No se calcularon las fórmulas sin resultado almacenado.", "Cette feuille visible ne contient aucune valeur non vide enregistrée. Les formules sans résultat en cache n’ont pas été calculées."]],
   ["workbook_sheet_skipped", ["This hidden worksheet was not read.", "Esta hoja oculta no se leyó.", "Cette feuille masquée n’a pas été lue."]],
+  ["hs_chat_not_configured", ["HS suggestions are not enabled.", "Las sugerencias de códigos SA no están habilitadas.", "Les suggestions de codes SH ne sont pas activées."]],
+  ["hs_suggestion_error", ["The classification provider could not return usable suggestions.", "El proveedor de clasificación no pudo devolver sugerencias utilizables.", "Le fournisseur de classification n’a pas pu fournir de suggestions utilisables."]],
+  ["audit_chat_not_configured", ["Audit suggestions are not enabled.", "Las sugerencias de auditoría no están habilitadas.", "Les suggestions d’audit ne sont pas activées."]],
+  ["audit_suggestion_error", ["The audit provider could not return usable findings.", "El proveedor de auditoría no pudo devolver resultados utilizables.", "Le fournisseur d’audit n’a pas pu fournir de résultats utilisables."]],
+  ["invalid_object_name", ["Invalid object name.", "Nombre de objeto no válido.", "Nom d’objet non valide."]],
+  ["storage_not_configured", ["The administrative bucket is not configured.", "El bucket administrativo no está configurado.", "Le compartiment administratif n’est pas configuré."]],
+  ["object_not_found", ["Storage object not found.", "No se encontró el objeto.", "Objet de stockage introuvable."]],
 ]);
 const unknown: Row = ["Something went wrong. Try again in a moment.", "Se produjo un error. Vuelve a intentarlo en un momento.", "Une erreur est survenue. Réessayez dans un instant."];
 

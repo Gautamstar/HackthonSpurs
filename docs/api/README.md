@@ -2,7 +2,7 @@
 
 [OpenAPI contract](openapi.json) · [Architecture and demo walkthrough](../ARCHITECTURE.md)
 
-**Status: locally implemented.** Run the [API, PostgreSQL and local workbook worker](../../README.md) or use the invented examples below without a backend. Local XLSX uploads produce cell evidence. Only the [optional synthetic Worker profile](../../README.md#run-the-synthetic-worker-demo) publishes a reading for the exact demo CSV. The optional [SPUR overlay](../spur-ocr.md) renders PDF/Office/text documents for OCR and accepts PNG/JPEG directly; the same receipt and result routes return the transcription. Other local PDF and CSV uploads remain queued. The OpenAPI file is the source of truth for field names, casing, media types, examples and errors.
+**Status: locally implemented.** Run the [API, PostgreSQL and local workbook worker](../../README.md) or use the invented examples below without a backend. Local XLSX uploads produce cell evidence. Only the [optional synthetic Worker profile](../../README.md#run-the-synthetic-worker-demo) publishes a reading for the exact demo CSV. The optional [SPUR overlay](../spur-ocr.md) renders PDF/Office/text documents for OCR and accepts PNG/JPEG directly; the same receipt and result routes return the transcription. The optional [offline PDF profile](../../README.md#offline-pdf-tables) reads local PDFs and returns page-scoped OCR words; other local PDF and CSV uploads remain queued when their worker is absent. The OpenAPI file is the source of truth for field names, casing, media types, examples and errors.
 
 ## Workspace session
 
@@ -16,6 +16,8 @@ Sign in (`POST /api/auth/login`), then use the same-origin HttpOnly cookie for a
 | `GET /api/documents/{id}` | Poll while `state` is `Queued` or `Processing`. A retry can move back to `Queued`; skipped states between polls are normal. Start at 2 s, back off on connection problems or `503`, cap at 10 s and pause when the view is closed. Resume from the saved ID, not by uploading again. Stop on `Completed` or `Failed`. |
 | `GET /api/documents/{id}/result` | After `Completed`, render the persisted fragments and located warnings. After `Failed`, display a safe message based on `failureCode`, not an empty result. GETs have no processing side effects. |
 | `GET /api/documents/{id}/candidates` | After `Completed`, inspect optional field assertions against their literal page or native cell evidence. This does not replace the technical result or approve a fact. |
+
+On a completed receipt in **Documents**, **View original JSON** expands the full body of the authorized result request as plain text, without requesting it again, localizing it or reserializing it. This is the persisted technical reading, not the uploaded file, the raw reader-provider response or human review. The JSON is kept only in the current receipt view; it is not saved in browser storage.
 
 **Browser upload example** (the caller creates and retains the key before its first attempt):
 
@@ -68,7 +70,7 @@ An XLSX sent explicitly to OCR does not use this lane. If printable, it returns 
 
 Both workspace roles may use this separate GET. The response has a receipt-level `documentId`, a numeric projection `version: 1`, and `assertions`. Each assertion has a stable `field`, a verbatim `rawValue`, nullable `normalizedValue` and `unit`, a `status`, and one or more literal `evidence` excerpts with their locators. Amounts remain strings (no floating-point conversion, currency conversion, implicit zero or implied unit). A normalized country is a supported, single canonical code **for the source's assertion**, not independent proof. `declaredOrigin` includes a generic “Origin” or “Country of origin”; `manufacturingOrigin` requires an explicit manufacture label. Supplier names and addresses never provide either field. `unitCost`, `extendedCost` and explicitly `declaredValue` remain different bases.
 
-- Printed OCR accepts explicit English and French label assignments, not values in a separate table row or line. It retains the original one-based page and exact excerpt, never an invented region or worksheet cell. A page, line, or empty reading-warning list does not prove one record. Identifiers do not carry into another line, a different page or receipt. Reopen `/result` for the complete reading and its warnings.
+- Printed OCR retains its original English and French labelled assignments, then appends candidates for unambiguous delimited table rows and explicit document metadata. Offline OCR may include optional word rectangles in `fragments[].words`. Review proposals with `rowContext.geometry: true` refer to visual lines in the indicated fragment; they cite the original heading, cell and distinguishing identifier when different. Unsupported layouts do not supply inferred cells. It retains the original one-based page and exact excerpt, never an invented region or worksheet cell. A page, line, or empty reading-warning list does not prove one record. Table candidates cite both their row and header. A row identity never carries to another data row, page or receipt. Reopen `/result` for the complete reading and its warnings.
 - Native XLSX requires a recognized part heading and another supported heading in a contiguous column block, and a non-placeholder part in its data row. Blank columns isolate header blocks; blank rows, new headers and totals stop the current interpretation. Value, header, and any explicitly associated unit/currency cells keep separate exact A1 citations and each one's `cellSource`. A `formulaCache` is a stored, possibly stale result, not a calculation or an approved literal. Textually ambiguous separators such as `1,234` or `1.234` do not provide a normalized amount; a typed native decimal with a point can.
 - `candidate` means a supported form was found, never approval. `unresolved` retains the located raw assertion when a value, unit, country or association cannot be supported. `conflict` retains competing normalized alternatives in a single native block row or textual line without choosing one. Competing identifiers in that scope prevent attribution of other candidates; independent lines, rows, pages and receipts stay separate for a human to compare.
 - `200` with no assertions means no rule produced a candidate, not verified absence. `409` matches the result route's pending/failed distinction. `422/candidate_projection_over_budget` returns no partial data (5,000 assertions, 1.2 million value/excerpt UTF-16 code units, 64 recognized headings or two auxiliary headings of a given unit kind per block); the original result remains available. `503` does not mean there was no evidence. Render all excerpts as untrusted plain text.
@@ -77,7 +79,15 @@ The projection reads stored JSON only. It never changes the technical result, st
 
 ## Durable review by receipt
 
-The server API is implemented independently of the React Review and Problems screens. Those screens still use browser-local candidates and decisions; their local IDs, decisions and optional second-review toggle are not server audit data. Do not send them as accepted facts or automatically import them. Wiring those screens and the product tracker is a separate task.
+In HTTP mode `GET /api/documents?offset=0&limit=25` lists receipts for the authenticated
+workspace (newest first). For a stable forward traversal during new uploads, pass the server's
+`nextCursor` as `cursor` on the next call, without `offset`; stop at null. Numeric offset
+pagination remains available for compatibility. It returns only id, reading state,
+media type, creation time and whether OCR was requested. Bookmarks are optional.
+Product-level links and decisions use separate [private product endpoints](openapi.json);
+see the [walkthrough and evidence rules](../product-proof.md).
+
+In HTTP mode, follow **Review this receipt** from Documents or enter its ID in **Review queue**. The private hash routes `#/review/{id}` and `#/review/{id}/assertion/{assertionId}` reopen a known receipt or a saved historical assertion after sign-in, even with no browser bookmarks. **Products** and **Problems** have separate receipt sections at `#/products/{id}` and `#/problems/{id}`. Browser bookmarks keep only recent confirmed IDs per workspace account for convenience; they are not a receipt inventory. The explicitly synthetic queue (`#/review/demo` in HTTP mode) has local fixture IDs, decisions and settings; none is imported as a server decision.
 
 | Request | What the caller should do |
 |---|---|
@@ -90,7 +100,47 @@ The server API is implemented independently of the React Review and Problems scr
 - All list and history requests default to 25 items and cap at 50. List offsets are ordinal in the current projection (0–5,000). The API inherits the candidate projection's source limits. Decision JSON is capped at 8,192 bytes; reason, value and unit are limited to 500, 512 and 32 UTF-16 code units respectively. Do not send client actor/citation or any other undeclared field. Treat evidence and reasons as untrusted plain text and avoid preserving them in browser storage or logs.
 - After a network failure or `503`, retry unchanged with the same operation ID and same authenticated actor. The original event can be returned even after a newer one exists; reload before applying anything to a tracker. `409/review_operation_conflict` means the ID was already bound to a different request (including actor); `409/review_version_conflict` requires reloading and an intentional new operation, not a blind version bump. `409/review_source_unresolved` is not retryable as an accept/correction. Respect 401 and 403; use reading-state problems for polling uploaded files and never treat a failed save as approval.
 
+The workspace keeps an uncertain decision request in memory while its form remains open. If it has closed or the account changed, reopen the assertion and check its current decision and history before deciding again. The UI confirms a write against a new GET; it does not apply a successful POST body optimistically. The source pane keeps verbatim text, original locator and formula-cache provenance separate from the reviewed value.
+
+The receipt view reads all pages of current review heads. Its native lines group only same-receipt, same-sheet, same-row citations with headings verified in a contiguous text block in the persisted reading. When that relationship cannot be established, it shows independent assertions (including OCR assertions even if they share a page). The unit/extended/declared cost counts describe projected assertions and reviewed values by distinct currency; no sums, exchange rates, legal origin, tariff determination, or attachment to the synthetic BOM are implied in the receipt view. The private Problems section shows located gaps and conflicts without substituting values. Reading links target the persisted page or exact native cell; no original-file download or private buyer publication is added.
+
 See the [OpenAPI examples](openapi.json) for each action, response and machine-readable problem. See [review migration and rollback](../ARCHITECTURE.md#candidate-review-migration-and-rollback) before deploying.
+
+## Private value tracker
+
+An authenticated administrator or reader explicitly selects a native BOM receipt from the
+private inventory. `GET /api/product-lines/tracker/scopes?bomReceiptId=…` returns cited
+product/revision choices, or an empty list when a scope cannot be established. Then send
+`GET /api/product-lines/tracker?productKey=…&revision=…&bomReceiptId=…`; optionally add
+`costingReceiptId=…` for a separately selected costing source. These reads do not save the
+selection, open original files, or enqueue any processing. A missing receipt is a 404;
+a pending or failed receipt is a 409. A published receipt that does not prove the
+requested scope yields an empty or incomplete view with explicit issue codes; it does not
+fall back to another product, revision or receipt.
+
+Each line distinguishes native workbook values from qualifying, current, linked Product
+proof. Origin follows the workbook baseline for the exact selected receipt and physical
+input row. Manual references, another revision or receipt, supplier addresses, HS codes,
+undated or otherwise unqualified origin statements, and withdrawn review decisions do not
+support origin. In-force independent origin sources may disagree; a current applicable
+Product reliance decision can resolve a conflict, not a superseded decision. The
+product-proof ledger remains keyed by product and line; a second receipt with the same
+line does not inherit the original receipt's evidence. A per-line `suggestedHs` is a
+native workbook quote with its cell and heading, not a reviewed classification or
+an origin operand.
+
+The material basis is the sum of like-for-like, cited extended material costs per finished
+unit, without currency conversion. `knownValue` and its regional (Canada, Mexico or
+United States), non-regional and unknown-origin buckets may be a subtotal if costs are
+missing. Multiple currencies yield no combined amounts. `totalValue` is non-null only
+when the scoped material denominator is complete; `evidenceCoveragePercent` is
+`100 × (regionalValue + nonRegionalValue) / totalValue` for a positive complete
+denominator. `regionalEvidencePercent` uses only `regionalValue` as the numerator.
+Both are null with an incomplete or zero denominator and labeled separately.
+Separately reported standard finished-unit cost, even if its revision
+matches, is not the material denominator or a net-cost determination. These are private
+documentary evidence metrics, **not** a regional-value-content percentage, origin
+certification or eligibility decision.
 
 ## Index → search (optional SPUR overlay)
 
@@ -129,3 +179,25 @@ The [backend error dictionary](../backend-resources.md) defines safe problem and
 ### Inspect or rebuild an index
 
 Authenticated readers and administrators can call `GET /api/documents/{id}/chunks` to inspect the published excerpts in source order. No originals, vectors or provider calls are involved. An administrator can use the inspector's **Re-index** action (`POST /api/documents/{id}/reindex`, workspace marker required) to queue fresh embeddings from an existing completed OCR transcript. Poll index status after HTTP 202. A local-only receipt or skipped index cannot be upgraded to OCR through this route. There is no synchronous upload-and-index or automatic re-reading of an original.
+
+## Workspace controls restored after PR #24
+
+- Document reads, original OCR JSON, review decisions and the synthetic public passport remain separate. Document upload still requires choosing a lane deliberately: a failed OCR submission is not an implicit local upload. A receipt links back to its exact page or native cell. The optional `GET /api/documents/{id}/original` is a private attachment, not a public preview. It checks the admitted byte count and SHA-256 and does not release originals in protected object mode.
+- The legacy administrative bucket routes (`/api/storage/health`, `/objects`, `/objects/{name}`, and `/objects/{name}/signed-url` under that prefix) are unavailable to readers. Disabled inventory is empty; signing, download and removal require a separately configured bucket. No staging-original credentials are reused for this panel.
+- `POST /api/audit/suggest` is administrator-only and off by default. Enable `Spur__AuditEnabled` only with explicit permission to send a claim and indexed excerpts to the configured SPUR chat service. The GLM primary (`spur-glm-5-3`) falls back to Gemma (`spur-gemma4`) once on provider failure; see [the audit agent guide](../audit-agent.md). No indexed hits means no chat call; findings must cite a retrieved chunk, remain advisory and never change or publish a product.
+- `POST /api/hs-codes/suggest` is administrator-only and protected by the workspace header. It is **off by default**, including when OCR is configured. Enable `Spur__HsSuggestionsEnabled` only with explicit permission to send indexed excerpts and product context to the configured SPUR chat service. Supply a chat key/model and an authorized embedding profile independently. No indexed hits means no chat call; returned candidates must cite a retrieved chunk, remain advisory and never change or publish a product. Only receipt review decisions use durable T6 storage. Local and CI tests use synthetic stand-ins, not vendor credentials.
+
+### Reviewed certificate period
+
+A structured SPUR reading of a single-page exporter/producer blanket form can append cited type, issuer and validity candidates to its single covered goods row. The printed issuer and both period endpoints must agree across sections. Existing review targets are unchanged; approval alone does not change material coverage. An explicit reviewed blanket-supplier link is required for this association.
+
+A private Product link can return `validFrom`, `validTo` and a `certificate` assessment.
+When present, `certificate.reviewedProofs` contains reviewed metadata values, assertion IDs,
+versions and the original cited assertions. Reopen the assertion in the receipt's Review view
+to see its decision and actor. Eligibility is checked server-side at write time as well as on
+read. A reliance decision snapshots its competing sources; the historical certificate proof
+is not evidence that the certificate is still current. For `rely_on_source`, the saved
+`assertionId` identifies the chosen assertion among that event's `comparedSources`.
+A manual baseline is comparable but not evidence: its `baselineEligibleForReliance` is false,
+and posting `keep_baseline` returns HTTP 409 (`product_reliance_unavailable`) without writing
+a decision. See [Product proof](../product-proof.md).

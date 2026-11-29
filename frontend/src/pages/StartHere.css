@@ -1,0 +1,76 @@
+/* Start guide on the Workspace page: four numbered steps that each open their screen. */
+.start__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.start__head h2 {
+  margin: 0;
+}
+.start__actions {
+  display: inline-flex;
+  gap: 6px;
+}
+.start > p.muted {
+  margin: 6px 0 12px;
+}
+.start__steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.start__step {
+  display: flex;
+  gap: 10px;
+  height: 100%;
+  padding: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+}
+.start__step:hover,
+.start__step:focus-visible {
+  background: var(--surface-2);
+}
+.start__step strong {
+  display: block;
+  color: var(--accent);
+}
+.start__num {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.start__body {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.start__show {
+  margin: 0;
+}
+@media (max-width: 1100px) {
+  .start__steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) {
+  .start__steps { grid-template-columns: minmax(0, 1fr); }
+}

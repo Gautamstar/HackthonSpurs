@@ -22,12 +22,30 @@ services:
       ConnectionStrings__Documents: "Host=postgres;Database=documents;Username=documents;Timeout=5;Command Timeout=10"
       PGPASSWORD: ${POSTGRES_PASSWORD:?Set a local database password}
       Storage__Root: /data/originals
-      Storage__MaxFileBytes: "${UPLOAD_MAX_BYTES:-}"
-      Auth__DemoSeedEnabled: "${Auth__DemoSeedEnabled:-false}"
-      Auth__DemoAdminPassword: "${Auth__DemoAdminPassword:-}"
-      Auth__DemoReaderPassword: "${Auth__DemoReaderPassword:-}"
-      Auth__BootstrapUsername: "${Auth__BootstrapUsername:-}"
-      Auth__BootstrapPassword: "${Auth__BootstrapPassword:-}"
+      Storage__MaxFileBytes: ${UPLOAD_MAX_BYTES:-20971520}
+      Spur__BaseUrl: ${SPUR_BASE_URL:-https://ai.spuric.com/v1}
+      Spur__ApiKey: ${SPUR_API_KEY:-}
+      Spur__EmbedModel: ${SPUR_EMBED_MODEL:-bge-m3}
+      Spur__VisionBaseUrl: ${SPUR_VISION_BASE_URL:-${SPUR_BASE_URL:-https://ai.spuric.com/v1}}
+      Spur__VisionApiKey: ${SPUR_VISION_API_KEY:-}
+      Spur__VisionModel: ${SPUR_VISION_MODEL:-}
+      Spur__HsSuggestionsEnabled: ${SPUR_HS_SUGGESTIONS_ENABLED:-false}
+      Spur__AuditEnabled: ${SPUR_AUDIT_ENABLED:-false}
+      Spur__AuditPrimaryModel: ${SPUR_AUDIT_PRIMARY_MODEL:-spur-glm-5-3}
+      Spur__AuditFallbackModel: ${SPUR_AUDIT_FALLBACK_MODEL:-spur-gemma4}
+      Spur__ChatBaseUrl: ${SPUR_CHAT_BASE_URL:-https://ai.spuric.com/v1}
+      Spur__ChatApiKey: ${SPUR_CHAT_API_KEY:-}
+      Spur__ChatModel: ${SPUR_CHAT_MODEL:-}
+      AWS_ENDPOINT_URL_S3: ${AWS_ENDPOINT_URL_S3:-}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      AWS_REGION: ${AWS_REGION:-us-east-2}
+      S3_BUCKET: ${S3_BUCKET:-originals}
+      Auth__DemoSeedEnabled: ${Auth__DemoSeedEnabled:-${AuthDemoSeedEnabled:-false}}
+      Auth__DemoAdminPassword: ${Auth__DemoAdminPassword:-${AuthDemoAdminPassword:-}}
+      Auth__DemoReaderPassword: ${Auth__DemoReaderPassword:-${AuthDemoReaderPassword:-}}
+      Auth__BootstrapUsername: ${Auth__BootstrapUsername:-${AuthBootstrapUsername:-}}
+      Auth__BootstrapPassword: ${Auth__BootstrapPassword:-${AuthBootstrapPassword:-}}
     ports:
       - "127.0.0.1:${API_PORT:-5080}:8080"
     volumes:
@@ -68,6 +86,26 @@ services:
       api:
         condition: service_started
       fixture-reader:
+        condition: service_started
+  pdf-worker:
+    profiles: [local-pdf]
+    build:
+      context: .
+      dockerfile: backend/Hosts/HackthonSpurs.Worker/Dockerfile
+      target: local-pdf
+    environment:
+      ConnectionStrings__Documents: "Host=postgres;Database=documents;Username=documents;Timeout=5;Command Timeout=10"
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set a local database password}
+      Storage__Root: /data/originals
+      Pdf__Worker: "true"
+    read_only: true
+    mem_limit: 1g
+    tmpfs:
+      - /tmp:size=256m,mode=1777
+    volumes:
+      - originals:/data/originals:ro
+    depends_on:
+      api:
         condition: service_started
   fixture-reader:
     profiles: [synthetic]

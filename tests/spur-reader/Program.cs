@@ -75,7 +75,7 @@ fake.Inspect = async req =>
 };
 var ok = Value(await Read(Request()));
 var f = ok.GetProperty("fragments")[0];
-Check(ok.GetProperty("readerVersion").GetString() == "spur/1:test-vision-alias", "Reader version must identify the configured model");
+Check(ok.GetProperty("readerVersion").GetString() == "spur/2:test-vision-alias", "Reader version must identify table prompting and the configured model");
 Check(ok.GetProperty("documentId").GetGuid() == doc && f.GetProperty("text").GetString() == "DEMO" &&
     f.GetProperty("method").GetString() == "ocr" && f.GetProperty("locator").GetProperty("page").GetInt32() == 7, "Lost text or locator");
 fake.Inspect = null;

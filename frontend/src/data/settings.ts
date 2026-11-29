@@ -34,6 +34,9 @@ interface State {
 const KEY = "origin-vault:settings";
 let actor = "";
 
+/** The signed-in account's name, for records that say who decided something. */
+export const currentActor = () => actor || msg("activity.unknownActor");
+
 /** Name recorded on activity log entries: the signed-in account. */
 export function setActor(name: string) {
   actor = name;
@@ -57,7 +60,7 @@ const DEFAULTS: Settings = {
   defaultAccessDays: 90,
   theme: legacyTheme(),
   density: "comfortable",
-  startPage: "products",
+  startPage: "workspace",
 };
 
 function load(): State {

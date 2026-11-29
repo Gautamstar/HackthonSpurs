@@ -80,6 +80,8 @@ export interface SearchStats {
   model: string;
   totalDocuments: number;
   indexedDocuments: number;
+  visionOcrConfigured?: boolean;
+  visionModel?: string | null;
   totalChunks: number;
 }
 
@@ -117,4 +119,48 @@ export interface DocumentDetailView {
   state: string;
   createdAt: string;
   chunks: DocumentChunkView[];
+}
+
+export interface HsCodeSourceRef {
+  documentId: Uuid;
+  chunkId: Uuid;
+  sourceName: string;
+  locator: string;
+  matchScore: number;
+}
+
+export interface HsCodeSuggestion {
+  code: string;
+  description: string;
+  relation: "exact" | "broader" | "narrower" | "partial";
+  confidence: number;
+  provenance: "ai_suggested";
+  reasoning: string;
+  sources: HsCodeSourceRef[];
+}
+
+export interface HsCodeSuggestionResponse {
+  productId: string;
+  model: string;
+  retrievedChunks: number;
+  conflicts: string[];
+  suggestions: HsCodeSuggestion[];
+}
+
+export interface AuditFinding {
+  kind: "conflict" | "missing_evidence" | "mismatch" | "stale";
+  claim: string;
+  evidence: string;
+  confidence: number;
+  provenance: "ai_advisory";
+  reasoning: string;
+  sources: HsCodeSourceRef[];
+}
+
+export interface AuditSuggestionResponse {
+  claim: string;
+  model: string;
+  usedFallback: boolean;
+  retrievedChunks: number;
+  findings: AuditFinding[];
 }

@@ -64,6 +64,17 @@
 .pr__panel > p {
   margin: 0;
 }
+/* Reading notes stay folded so pages to check by hand never crowd out real issues. */
+.pr__notes > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.pr__notes[open] > summary {
+  margin-bottom: 8px;
+}
+.pr__notes > p.muted {
+  margin: 0 0 8px;
+}
 .pr__table {
   width: 100%;
   border-collapse: collapse;
@@ -172,4 +183,100 @@
   .pr__table .num {
     text-align: left;
   }
+}
+
+.pr__amount {
+  display: block;
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Links between the kinds of result on a real workspace. */
+.pr__pages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.pr__pages a {
+  padding: 8px 0;
+  color: var(--ink-2);
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+}
+.pr__pages a[aria-current="page"] {
+  color: var(--ink);
+  font-weight: 600;
+  border-bottom-color: currentColor;
+}
+.pr__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.pr__empty p {
+  margin: 0;
+}
+
+/* Counts at the top of the findings, each leading to its list. */
+.pr__tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.pr__tiles li {
+  display: flex;
+  background: var(--surface);
+}
+.pr__tiles button,
+.pr__tiles a {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 14px 20px;
+  font: inherit;
+  text-align: left;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  text-decoration: none;
+  cursor: pointer;
+}
+.pr__tiles button:disabled {
+  cursor: default;
+  color: var(--muted);
+}
+.pr__tiles button:not(:disabled):hover,
+.pr__tiles a:hover {
+  text-decoration: underline;
+}
+.pr__tiles strong {
+  font-size: 28px;
+  font-variant-numeric: tabular-nums;
+}
+.pr__tiles span {
+  font-size: 13px;
+}
+.pr__tiles .pr__tone--high {
+  color: var(--danger-fg);
+}
+.pr__tiles .pr__tone--medium {
+  color: var(--warn-fg);
+}
+@media (max-width: 760px) {
+  .pr__tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.pr__forget {
+  margin-top: 6px;
 }

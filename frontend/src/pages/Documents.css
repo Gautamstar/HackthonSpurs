@@ -436,14 +436,22 @@
   white-space: nowrap;
 }
 
+.docs__hint {
+  margin: 12px 0 0;
+  padding-left: 10px;
+  border-left: 3px solid var(--accent);
+  color: var(--ink);
+}
+
 .docs__upload-actions {
   margin-top: 12px;
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
 .docs__upload-actions .btn--primary {
-  flex: 1;
+  flex: 1 0 auto;
 }
 
 /* ---------- Alerts ---------- */
@@ -503,6 +511,17 @@
   border-top: 1px solid var(--line-soft);
 }
 
+.docs__original-json {
+  max-height: min(28rem, 55vh);
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+
 .docs__chunk {
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -513,6 +532,58 @@
   gap: 8px;
 }
 
+.docs__bucket-wrap {
+  margin-top: 14px;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.docs__bucket-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.docs__bucket-table th,
+.docs__bucket-table td {
+  padding: 9px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--line-soft);
+  vertical-align: middle;
+}
+
+.docs__bucket-table thead th {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  background: var(--surface-2);
+}
+
+.docs__bucket-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.docs__bucket-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.docs__bucket-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.docs__bucket-actions a {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
 @media (max-width: 960px) {
   .docs__metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -520,4 +591,104 @@
   .docs__workspace {
     grid-template-columns: 1fr;
   }
+}
+
+.docs__external { flex-basis: 100%; border-top: 1px solid var(--line); padding-block: 8px; }
+.docs__external p { overflow-wrap: anywhere; max-width: 65ch; }
+
+.hybrid-docs-inbox { display: grid; align-items: start; grid-template-columns: repeat(auto-fit,minmax(min(100%,22rem),1fr)); gap: 1rem; }
+.hybrid-docs-inbox > *,#hybrid-inventory { min-width: 0; }
+
+.docs__dropzone:focus-within { outline: 2px solid var(--ink); outline-offset: 3px; }
+.hybrid-docs-inbox .private-proof__item small.mono { font-size: .75rem; color: var(--muted); overflow-wrap: anywhere; }
+
+/* Multi-file upload: one row per file with its own reading choice and status. */
+.queue {
+  margin-top: 12px;
+}
+.queue__title {
+  margin: 0 0 4px;
+}
+.queue__list {
+  list-style: none;
+  margin: 8px 0 12px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+.queue__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  align-items: center;
+  padding: 10px 12px;
+}
+.queue__row + .queue__row {
+  border-top: 1px solid var(--line);
+}
+.queue__name {
+  font-weight: 700;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.queue__select,
+.queue__mode {
+  justify-self: start;
+}
+.queue__select {
+  font: inherit;
+  padding: 4px 6px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.queue__status {
+  justify-self: end;
+  color: var(--muted);
+}
+.queue__status--accepted {
+  color: var(--ok-fg);
+}
+.queue__status--failed,
+.queue__status--uncertain {
+  color: var(--danger-fg, var(--warn-fg));
+}
+.inventory__saved {
+  justify-self: start;
+}
+
+/* The text a finding was read from, shown before the full reading. */
+.cited {
+  margin: 12px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+.cited--missing {
+  border-left-color: var(--warn-fg);
+}
+.cited__label {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.cited__quote {
+  margin: 0 0 8px;
+  color: var(--ink);
+  white-space: pre-wrap;
+}
+.cited__mark {
+  background: var(--accent-soft, rgb(255 214 10 / 0.35));
+  color: inherit;
+  padding: 0 2px;
+  border-radius: 2px;
 }

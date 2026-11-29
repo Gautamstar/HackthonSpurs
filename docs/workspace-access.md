@@ -35,6 +35,19 @@ Initial passwords for accounts already present can be cleared from the private e
 when recreating the API. Disabling the seed does not delete or deactivate existing users.
 If you intentionally change a reserved account's role, disable the seed before restarting.
 
+## One-click demo sign-in
+
+A public demo can show a **Sign in as demo admin** button. Build the web image with
+`VITE_DEMO_ADMIN_PASSWORD` set to the same value as `Auth__DemoAdminPassword` (on Railway, add it
+as a variable of the web service and redeploy). The button is absent when the variable is empty,
+which is the default.
+
+This publishes the administrator password: it is readable in the site's JavaScript, and every
+visitor can upload documents for OCR, read everything in the workspace and manage users, including
+changing the demo password. Use it only on a separate demo workspace with invented or published
+sample data, a password used nowhere else and a provider key with a limit you accept. Remove the
+variable, redeploy and change the password when the demo period ends.
+
 ## Set up the first administrator
 
 1. In the private root Compose environment, set `Auth__BootstrapUsername` and `Auth__BootstrapPassword` alongside the database password. Choose a unique password of 12–128 characters and a username of 3–64 ASCII letters/digits, dots, hyphens or underscores, starting with a letter/digit. Do not use an example password, pass credentials in a URL or put either value in a `VITE_*` variable.

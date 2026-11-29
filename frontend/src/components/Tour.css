@@ -1,0 +1,90 @@
+/* Guided tour: a tooltip card with an arrow, and a thin ring around the element it explains. */
+.tour {
+  position: fixed;
+  z-index: 60;
+  width: min(340px, calc(100vw - 24px));
+  padding: 14px 16px 12px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.22);
+  outline: none;
+}
+/* Focus moves to the card for screen readers; the card is already outlined. */
+.tour:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+}
+.tour__arrow {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  transform: rotate(45deg);
+}
+.tour--below .tour__arrow {
+  top: -7px;
+  border-right: 0;
+  border-bottom: 0;
+}
+.tour--above .tour__arrow {
+  bottom: -7px;
+  border-left: 0;
+  border-top: 0;
+}
+.tour__count {
+  margin: 0 0 2px;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.tour__title {
+  margin: 0 0 4px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.tour__body {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+.tour__missing {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.tour__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+}
+.tour__nav {
+  display: inline-flex;
+  gap: 6px;
+}
+.tour__ring {
+  position: fixed;
+  z-index: 59;
+  pointer-events: none;
+  border: 2px solid var(--accent);
+  border-radius: calc(var(--radius) + 2px);
+}
+
+/* Top bar button that starts the tour. */
+.tour-start {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+@media (max-width: 640px) {
+  .tour-start__label { display: none; }
+}
+.tour--docked {
+  width: calc(100vw - 24px);
+}

@@ -39,10 +39,11 @@ public sealed class ExtractEvidenceCandidates(IDocumentReads reads)
                 root.GetProperty(WireFields.Version).GetString() != Wire.Version)
                 return null;
             var fragments = root.GetProperty(WireFields.Fragments);
-            var assertions = root.GetProperty(WireFields.ReaderVersion).GetString() == Wire.WorkbookVersion
-                ? WorkbookCandidateRules.Project(root, fragments, ct)
-                : OcrCandidateRules.Project(fragments, ct);
-            return new(id, CandidateLexicon.Version, assertions);
+            var reader = root.GetProperty(WireFields.ReaderVersion).GetString();
+            if (reader == Wire.WorkbookVersion) return WorkbookCandidateRules.Project(id, root, fragments, ct);
+            var structured = reader?.StartsWith(Wire.SpurTablePrefix, StringComparison.Ordinal) == true;
+            var prior = OcrCandidateRules.Project(id, fragments, ct, structured);
+            return reader == Wire.LocalPdfVersion || structured ? BlanketGoodsCertificate.Extend(prior, fragments, ct, structured) : prior;
         }
         catch (Exception error) when (error is JsonException or KeyNotFoundException or FormatException or InvalidOperationException or ArgumentException)
         {

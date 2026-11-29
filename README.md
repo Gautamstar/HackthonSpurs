@@ -1,14 +1,16 @@
 # HackthonSpurs · Document API
 
-Local, authenticated shared-workspace API for the Track 2 demo. It accepts PDF, XLSX and CSV uploads, stores the original privately, and queues one durable PostgreSQL job per operation. It serves status and persisted reading results using the [published OpenAPI contract](docs/api/openapi.json). The default stack includes a [local XLSX worker](docs/api/README.md#native-workbook-evidence), with no OCR or embeddings. The optional [synthetic Worker demo](#run-the-synthetic-worker-demo) processes one known CSV. Other PDF/CSV local uploads stay queued. For document OCR, enable the SPUR overlay below.
+Local, authenticated shared-workspace API for the Track 2 demo. It accepts PDF, XLSX and CSV uploads, stores the original privately, and queues one durable PostgreSQL job per operation. It serves status and persisted reading results using the [published OpenAPI contract](docs/api/openapi.json). The default stack includes a [local XLSX worker](docs/api/README.md#native-workbook-evidence), with no OCR or embeddings. The optional [synthetic Worker demo](#run-the-synthetic-worker-demo) processes one known CSV. Local PDFs stay queued unless the [offline PDF profile](#offline-pdf-tables) is explicitly started; other local CSV uploads stay queued. The SPUR overlay is a separate, external OCR option.
 
 - [Optional isolated SPUR vision reader](docs/spur-ocr.md) — one authorized page image per request; document upload, queued reading and transcript in Documents.
+- [Advisory audit agent](docs/audit-agent.md) — GLM primary / Gemma fallback findings against indexed evidence, off by default.
 - [Optional semantic search](docs/semantic-search.md) — automatically index readable OCR transcripts, then follow ranked excerpts to their original page.
 - [Workspace roles, first administrator and evaluation walkthrough](docs/workspace-access.md)
 - [Change the workspace and API message language (English, Spanish, French)](docs/workspace-language.md)
 - [Diagnose an existing receipt with a workspace login, without resubmitting](docs/receipt-diagnostics.md)
 - [Architecture and first demo walkthrough](docs/ARCHITECTURE.md)
 - [Run the React UI against the local API](frontend/README.md)
+- [Download or reproduce Android and iOS simulator builds](docs/mobile-builds.md)
 - [Frontend integration guide and synthetic examples](docs/api/README.md)
 - [Live API tests against PostgreSQL](tests/integration/test_document_api.py)
 - [DeValpo engineering skill](.agents/skills/devalpo-engineering/SKILL.md) — from this repository, ask Codex: `Use $devalpo-engineering to review this change and explain which checks it needs.`
@@ -29,7 +31,9 @@ Open **http://127.0.0.1:8081**. Every fresh demo uses the same public fixture ac
 | Administrator | `demo.admin` | `LocalDemo-Admin-2026` |
 | Reader | `demo.lector` | `LocalDemo-Reader-2026` |
 
-These are public test values, **not secrets**. Use invented data only; never publish this port,
+These are public test values, **not secrets**. The sign-in screen shows a one-click
+**demo administrator** button that signs in as `demo.admin` without typing a password
+(it still authenticates against the API). Use invented data only; never publish this port,
 forward it through a tunnel or proxy, or combine this file with the full SPUR stack.
 The demo has its own database and originals volumes. Its offline worker processes the
 [synthetic CSV](backend/Testing/HackthonSpurs.Reader.Fixture/worker-demo.csv), and the workbook worker reads
@@ -87,6 +91,17 @@ Use Docker with Linux containers and Docker Compose v2. From the repository root
 ### Read an XLSX workbook locally
 
 In **Documents**, select an XLSX and choose **Upload document locally**. For API clients, send the same multipart request without `X-OCR-Provider`. Follow the receipt until **Completed**, then open a worksheet to see the original A1 cells and stored values. **Send to OCR** is a separate operation; it returns printed page locations, never cells. See the [reading and limits](docs/api/README.md#native-workbook-evidence).
+
+### Offline PDF tables
+
+On a **disposable local workspace** with the normal API and database running, use
+`docker compose --profile local-pdf up -d --build pdf-worker`. Submit a PDF using **Upload
+document locally** (no external OCR header). The optional worker can also claim **previously
+queued local PDFs** from that database. Do not enable it on a shared backlog unintentionally.
+It renders each page, runs Tesseract locally and stores page text and word boxes. No external
+OCR, indexing or embedding worker is needed. Existing completed receipts are not rewritten.
+Stop just this lane with `docker compose --profile local-pdf stop pdf-worker`.
+See [Product proof](docs/product-proof.md) for the review and classification gates.
 
 **Upgrade behavior:** starting `workbook-worker` on existing volumes makes already queued local XLSX jobs eligible for native processing. It does not create new jobs, rewrite completed/failed receipts, or send those files to a provider. If starting only selected services, explicitly include `workbook-worker` alongside `api` to enable the local XLSX lane. Do not bring up an updated worker on existing volumes until that queue drain is intended.
 

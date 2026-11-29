@@ -1,6 +1,8 @@
 import { t as msg } from "../i18n/messages";
 import { useEffect, useRef } from "react";
-import { BellIcon, LockIcon, LogoIcon, MenuIcon, SearchIcon } from "./icons";
+import { LockIcon, LogoIcon, MenuIcon, SearchIcon } from "./icons";
+import { startTour } from "../data/tourSteps";
+import { LangToggle } from "./LangToggle";
 import { ThemeToggle } from "./ThemeToggle";
 
 interface TopBarProps {
@@ -17,6 +19,7 @@ export function TopBar({ onToggleSidebar, sidebarOpen }: TopBarProps) {
     /** Focus the search shortcut on an unmodified slash key event outside editable fields. */
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (document.querySelector("#sidebar[aria-modal=true]")) return;
       const t = e.target as HTMLElement | null;
       if (t && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName))) return;
       e.preventDefault();
@@ -55,10 +58,12 @@ export function TopBar({ onToggleSidebar, sidebarOpen }: TopBarProps) {
           <LockIcon size={14} />
           <span className="vault-status__text">{msg("topBar.localVault")}</span>
         </span>
-        <ThemeToggle />
-        <button type="button" className="icon-btn" aria-label={msg("topBar.notifications")}>
-          <BellIcon />
+        <button type="button" className="btn btn--sm tour-start" onClick={startTour} aria-label={msg("tour.start")}>
+          <span aria-hidden="true">?</span> <span className="tour-start__label">{msg("tour.startShort")}</span>
         </button>
+        <LangToggle />
+        <ThemeToggle />
+
       </div>
     </header>
   );

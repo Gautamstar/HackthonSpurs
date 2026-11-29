@@ -1,5 +1,6 @@
 using HackthonSpurs.Api.Auth;
 using HackthonSpurs.Api.Auth.Accounts;
+using HackthonSpurs.Api.Storage;
 using HackthonSpurs.Application.Commands;
 using HackthonSpurs.Documents.Embeddings;
 using HackthonSpurs.Documents.Persistence;
@@ -18,8 +19,7 @@ internal static class ApiComposition
     /// <param name="builder">API builder supplying services, configuration and hosting settings.</param>
     internal static void Register(WebApplicationBuilder builder)
     {
-        var connection = builder.Configuration.GetConnectionString(SettingNames.DocumentConnection)
-            ?? throw new InvalidOperationException(ResourceText.ConnectionRequired);
+        var connection = DocumentConnections.Runtime(builder.Configuration);
         var maxBytes = string.IsNullOrEmpty(builder.Configuration[SettingNames.MaxFileBytes])
             ? Policy.MaxDocumentBytes : builder.Configuration.GetValue<long>(SettingNames.MaxFileBytes);
         var root = builder.Configuration[SettingNames.StorageRoot];
@@ -28,20 +28,43 @@ internal static class ApiComposition
 
         builder.WebHost.ConfigureKestrel(k => k.Limits.MaxRequestBodySize = maxBytes + Policy.MultipartOverhead); // includes multipart framing
         builder.Services.AddDbContext<DocumentsDb>(options => options.UseNpgsql(connection, npgsql => npgsql.UseVector()));
+        var s3Settings = new S3StorageSettings(
+            builder.Configuration[SettingNames.LegacyEndpoint] ?? "",
+            builder.Configuration[SettingNames.LegacyAccess] ?? "",
+            builder.Configuration[SettingNames.LegacySecret] ?? "",
+            builder.Configuration[SettingNames.LegacyRegion] ?? ServiceDefaults.LegacyRegion,
+            builder.Configuration[SettingNames.LegacyBucket] ?? ServiceDefaults.LegacyBucket);
+
         builder.Services.AddSingleton(new StorageSettings(root, maxBytes));
         OriginalObjectStore.Register(builder.Services, builder.Configuration);
+        if (s3Settings.IsConfigured && (builder.Configuration.GetValue<bool>(SettingNames.ObjectStoreEnabled)
+            || builder.Configuration.GetValue<bool>(SettingNames.MirrorEnqueue)))
+            throw new InvalidOperationException(ResourceText.MirrorInvalid);
+        builder.Services.AddSingleton(s3Settings);
+        builder.Services.AddSingleton<S3ObjectStorage>();
         builder.Services.AddSingleton<IOriginalStaging, OriginalStore>();
         builder.Services.AddScoped<AcceptDocumentHandler>();
         var enqueueMirror = builder.Configuration.GetValue<bool>(SettingNames.MirrorEnqueue);
         builder.Services.AddScoped<IDocumentAdmissions>(sp =>
             new PostgresDocumentAdmissions(sp.GetRequiredService<DocumentsDb>(), enqueueMirror));
+        builder.Services.AddScoped<IOriginalMetadataReads, PostgresOriginalMetadataReads>();
         builder.Services.AddScoped<IDocumentReads, PostgresDocumentReads>();
+        builder.Services.AddScoped<IDocumentInventoryReads, PostgresDocumentInventoryReads>();
         builder.Services.AddScoped<ExtractEvidenceCandidates>();
         builder.Services.AddScoped<ReviewSources>();
         builder.Services.AddScoped<CandidateReviewQueries>();
         builder.Services.AddScoped<ICandidateReviewReads, PostgresCandidateReviewReads>();
         builder.Services.AddScoped<SaveCandidateReview>();
         builder.Services.AddScoped<ICandidateReviewWriter, PostgresCandidateReviewWriter>();
+        builder.Services.AddScoped<IProductLineReads, PostgresProductLineReads>();
+        builder.Services.AddScoped<IProductLineWriter, PostgresProductLineWriter>();
+        builder.Services.AddScoped<ProductReviewRows>();
+        builder.Services.AddScoped<ProductLineQueries>();
+        builder.Services.AddScoped<NativeBomProjection>();
+        builder.Services.AddScoped<PrivateValueTrackerQueries>();
+        builder.Services.AddScoped<CreateProductLine>();
+        builder.Services.AddScoped<LinkProductSource>();
+        builder.Services.AddScoped<SaveProductReliance>();
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddScoped<ITranscriptReindex, PostgresTranscriptReindex>();
         builder.Services.AddScoped<PostgresSemanticIndex>();
@@ -50,6 +73,8 @@ internal static class ApiComposition
         builder.Services.AddScoped<DocumentSearchService>();
         builder.Services.AddScoped<ReindexTranscriptHandler>();
         SpurEmbeddingSettings.Register(builder.Services, builder.Configuration, builder.Environment.IsEnvironment(SettingNames.TestingEnvironment));
+        HsChatComposition.Register(builder);
+        AuditChatComposition.Register(builder);
         WorkspaceSecurity.Register(builder.Services);
     }
 
@@ -57,8 +82,26 @@ internal static class ApiComposition
     /// <param name="app">Built API with its root services, configuration and lifetime.</param>
     internal static async Task InitializeAsync(WebApplication app)
     {
+        var rawDirect = app.Configuration[SettingNames.DbUrl];
+        if (string.IsNullOrWhiteSpace(rawDirect))
+            rawDirect = app.Configuration.GetConnectionString(SettingNames.DbMigrations);
+
+        if (!string.IsNullOrWhiteSpace(rawDirect))
+        {
+            var migrationOptions = new DbContextOptionsBuilder<DocumentsDb>()
+                .UseNpgsql(DocumentConnections.Normalize(rawDirect), npgsql => npgsql.UseVector())
+                .Options;
+            await using var migrationDb = new DocumentsDb(migrationOptions);
+            await migrationDb.Database.MigrateAsync();
+        }
+        else
+        {
+            await using var migrateScope = app.Services.CreateAsyncScope();
+            await migrateScope.ServiceProvider.GetRequiredService<DocumentsDb>().Database.MigrateAsync();
+        }
+
         await using var scope = app.Services.CreateAsyncScope();
-        await scope.ServiceProvider.GetRequiredService<DocumentsDb>().Database.MigrateAsync();
         await WorkspaceBootstrap.BootstrapAsync(scope.ServiceProvider, app.Configuration, app.Lifetime.ApplicationStopping);
     }
+
 }

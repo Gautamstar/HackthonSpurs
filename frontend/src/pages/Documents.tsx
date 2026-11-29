@@ -1,109 +1,125 @@
-import { useNotice } from "../i18n/useNotice";
-import { t as msg } from "../i18n/messages";
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { api, ApiError, apiMode, describeProblem } from "../api/client";
-import { ACCEPT_ATTRIBUTE } from "../api/types";
-import { registerDocument } from "../data/intake/store";
-import { SemanticSearchPanel } from "./SemanticSearchPanel";
+import { useEffect, useState } from "react";
+import { apiMode } from "../api/client";
+import { getSearchStats } from "../api/search";
+import type { SearchStats } from "../api/types";
+import { isReceiptId, readingHref, receiptHref, type ReceiptLocator } from "../data/receiptRoutes";
+import { t } from "../i18n/messages";
+import { getLanguage } from "../i18n/locale";
 import { DocumentReading } from "./DocumentReading";
+import { DocumentInventory } from "./DocumentInventory";
+import { DocumentUploadPanel } from "./DocumentUploadPanel";
+import { SemanticSearchPanel } from "./SemanticSearchPanel";
+import { AuditSuggester } from "../components/AuditSuggester";
+import { ProgressBar } from "../components/ProgressBar";
+import { StorageBucketPanel } from "./StorageBucketPanel";
+import "../styles/ui.css";
+import "./Documents.css";
 
-/** Submit a selected file for OCR or local intake, then show its receipt.
- * @param props - Component inputs.
- * @param props.documentId - Receipt from the route, empty before upload.
- * @param props.page - Optional original page linked from an indexed excerpt.
- * @param props.canUpload - Whether the current account may submit files.
- */
-export function Documents({ documentId, page, canUpload }: { documentId: string; page?: number; canUpload: boolean }) {
-  const [submission, setSubmission] = useState<{ file: File; localKey: string; ocrKey: string }>();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useNotice();
-  const mounted = useRef(false);
-  const form = useRef<HTMLFormElement>(null);
+interface DocumentsProps {
+  documentId: string;
+  locator?: ReceiptLocator;
+  /** Text cited by a finding, pointed out on the reading. */
+  quote?: string;
+  canUpload: boolean;
+  rememberReceipt: (receipt: string) => void;
+  /** Receipts this browser feeds into Open problems and the KPIs. */
+  saved?: string[];
+  forgetReceipt?: (receipt: string) => void;
+}
+
+/** Show the indexed document workspace, optional receipt/locator, and upload and storage controls for an authorized administrator. */
+export function Documents({ documentId, locator, quote, canUpload, rememberReceipt, saved, forgetReceipt }: DocumentsProps) {
+  const [stats, setStats] = useState<SearchStats>();
+  const [statsError, setStatsError] = useState(false);
+  const [refresh, setRefresh] = useState(0);
+  const real = apiMode === "http";
+
   useEffect(() => {
-    mounted.current = true;
-    return () => { mounted.current = false; };
-  }, []);
+    if (!real) return;
+    const controller = new AbortController();
+    void getSearchStats(controller.signal).then((value) => {
+      if (!controller.signal.aborted) { setStats(value); setStatsError(false); }
+    }).catch(() => {
+      if (!controller.signal.aborted) { setStats(undefined); setStatsError(true); }
+    });
+    return () => controller.abort();
+  }, [real, refresh]);
 
-  /** Select a file without transmitting it and retain independent keys for each submission mode. */
-  function selectFile(file?: File) {
+  /** Reopen the document workspace before selecting a different file. */
+  function startUpload() {
     if (documentId) window.location.hash = "/documents";
-    setSubmission(file ? { file, localKey: crypto.randomUUID(), ocrKey: crypto.randomUUID() } : undefined);
-    setError(null);
   }
 
-  /** Submit the selected file and navigate to its receipt without losing the retry key on network failure.
-   * @param event - Upload form submission.
-   */
-  async function upload(event: FormEvent) {
-    event.preventDefault();
-    if (!canUpload || !submission || busy) return;
-    const sender = (event.nativeEvent as SubmitEvent).submitter;
-    const ocr = apiMode === "http" && (!(sender instanceof HTMLButtonElement) || sender.value !== "local");
-    setBusy(true);
-    setError(null);
-    try {
-      const { id } = await api.upload(submission.file, ocr ? submission.ocrKey : submission.localKey, ocr);
-      registerDocument(id, submission.file.name);
-      if (!mounted.current) return;
-      window.location.hash = "/documents/" + encodeURIComponent(id);
-      setSubmission(undefined);
-      form.current?.reset();
-    } catch (err) {
-      if (!mounted.current) return;
-      if (err instanceof ApiError && err.problem.code === "ocr_disabled") {
-        setError(() => describeProblem(err.problem.code));
-      } else if (err instanceof ApiError && err.problem.status >= 400 && err.problem.status < 500) {
-        setError(() => describeProblem(err.problem.code));
-        setSubmission(undefined);
-        form.current?.reset();
-      } else {
-        setError(() => msg("documents.receiptNotConfirmedRetryThisSubmissionTo"));
-      }
-    } finally {
-      if (mounted.current) setBusy(false);
-    }
+  /** Navigate to the newly accepted receipt and refresh status without treating it as indexed yet. */
+  function openReceipt(id: string) {
+    if (real) rememberReceipt(id);
+    window.location.hash = readingHref(id);
+    setRefresh((n) => n + 1);
   }
 
+  const loadingState = t(statsError ? "docs.offline" : "docs.connecting");
   return (
     <section className="docs">
-      <h1>{msg("documents.documents")}</h1>
-      <p className="notice">{!canUpload
-        ? msg("documents.readOnlyAccessOpenAReceiptLink")
-        : apiMode === "http"
-          ? msg("documents.localAPIUploadsAreSavedPrivatelySend")
-          : msg("documents.mockModeResultsAreInventedKeptIn")}</p>
-      {apiMode === "http" && <SemanticSearchPanel />}
-      {canUpload && <form className="panel" onSubmit={upload} ref={form}>
-        <div className="docs__dropzone" onDragOver={(e) => e.preventDefault()} onDrop={(e) => {
-          e.preventDefault();
-          if (!busy && e.dataTransfer.files.length === 1) {
-            form.current?.reset();
-            selectFile(e.dataTransfer.files[0]);
-          }
-        }}>
-          <label htmlFor="document-file">{msg("documents.selectADocument")}</label>
-          <input id="document-file" type="file" accept={apiMode === "http" ? undefined : ACCEPT_ATTRIBUTE} disabled={busy}
-            onChange={(e) => selectFile(e.target.files?.[0])} />
-          <span>{submission?.file.name ?? msg("documents.orDropOneFileHere")}</span>
+      <header className="docs__hero">
+        <div>
+          <h1>{t("docs.title")}</h1>
+          <p className="docs__subtitle">{t(real ? "hybrid.inboxIntro" : "documents.mockModeResultsAreInventedKeptIn")}</p>
         </div>
-        {apiMode === "http" && <>
-          <p>{msg("documents.pDFDOCXXLSXPPTXUTF8TXT")}</p>
-          <button type="submit" className="btn btn--primary" value="ocr" disabled={!submission || busy}>
-            {busy ? msg("documents.uploading") : msg("documents.sendToOCR")}
-          </button>
-        </>}
-        {(apiMode !== "http" || !submission || /\.(pdf|xlsx|csv)$/i.test(submission.file.name)) &&
-          <button type="submit" className="btn" value="local" disabled={!submission || busy}>
-            {apiMode === "http" ? msg("documents.uploadDocumentLocally") : msg("documents.uploadDocument")}
-          </button>}
-        {error && <p role="alert">{error}</p>}
-      </form>}
-      {documentId && (/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(documentId)
+        {real && <button type="button" className="btn btn--sm" onClick={() => setRefresh((n) => n + 1)}>{t("docs.refresh")}</button>}
+      </header>
+      {statsError && <div className="docs__alert docs__alert--error" role="alert">
+        {t("documentsSearch.cannotCheckSearchAvailabilityRefreshToTry")}
+      </div>}
+      {!canUpload && <p className="notice">{t("documents.readOnlyAccessOpenAReceiptLink")}</p>}
+      {documentId && (isReceiptId(documentId)
         ? <>
-          <p><a href={"#/review/" + documentId}>{msg("intake.reviewYourUploads")}</a></p>
-          <DocumentReading key={documentId} id={documentId} page={page} canReindex={canUpload} />
+          <p><a href={receiptHref("review", documentId)}>{t(real ? "receiptReview.openReview" : "intake.reviewYourUploads")}</a></p>
+          <DocumentReading key={documentId} id={documentId} locator={locator} quote={quote} canReindex={canUpload}
+            onVerified={real ? rememberReceipt : undefined} />
         </>
-        : <p role="alert">{msg("documents.invalidDocumentLink")}</p>)}
+        : <p className="docs__alert docs__alert--error" role="alert">{t("documents.invalidDocumentLink")}</p>)}
+      {real && (documentId ? <a href="#/documents">{t("hybrid.allDocs")}</a> :
+        <button className="btn btn--sm" onClick={() => document.getElementById("hybrid-inventory")?.focus()}>{t("hybrid.skipInventory")}</button>)}
+      <div className={documentId ? "hybrid-docs-reading" : "hybrid-docs-inbox"}>
+        {canUpload && <DocumentUploadPanel onSelect={startUpload} onAccepted={openReceipt}
+          onQueued={(id) => { rememberReceipt(id); setRefresh((n) => n + 1); }} />}
+        {real && !documentId && <div tabIndex={-1} id="hybrid-inventory"><DocumentInventory key={refresh} screen="documents"
+          saved={saved && forgetReceipt ? { ids: saved, add: rememberReceipt, remove: forgetReceipt } : undefined} /></div>}
+      </div>
+      {real && <details className="panel hybrid-tools"><summary>{t("hybrid.searchTools")}</summary>
+        <SemanticSearchPanel enabled={stats?.embeddingsConfigured === true} />
+        {canUpload && <AuditSuggester enabled={real} />}
+        {real && <section className="docs__metrics" aria-label={t("docs.indexingStatus")}>
+          <div className="docs__metric">
+            <span className="docs__metric-label">{t("docs.embeddings")}</span>
+            <span className={`stamp ${stats?.embeddingsConfigured ? "docs__stamp--ok" : "docs__stamp--warn"}`}>
+              {stats ? (stats.embeddingsConfigured ? stats.model : t("docs.off")) : loadingState}
+            </span>
+          </div>
+          <div className="docs__metric">
+            <span className="docs__metric-label">{t("docs.visionOcr")}</span>
+            <span className={`stamp ${stats?.visionOcrConfigured ? "docs__stamp--ok" : "docs__stamp--muted"}`}>
+              {typeof stats?.visionOcrConfigured === "boolean" ? (stats.visionOcrConfigured ? (stats.visionModel ?? t("docs.enabled")) : t("docs.off")) : "—"}
+            </span>
+          </div>
+          <div className="docs__metric">
+            <span className="docs__metric-label">{t("docs.indexedDocs")}</span>
+            <span className="docs__metric-value">{stats ? `${stats.indexedDocuments} / ${stats.totalDocuments}` : "—"}</span>
+            {stats && stats.totalDocuments > 0 && (
+              <ProgressBar
+                percent={(stats.indexedDocuments / stats.totalDocuments) * 100}
+                tone={stats.indexedDocuments === stats.totalDocuments ? "ok" : "accent"}
+                label={t("documentIndex.indexingProgress")}
+              />
+            )}
+          </div>
+          <div className="docs__metric">
+            <span className="docs__metric-label">{t("docs.vectorChunks")}</span>
+            <span className="docs__metric-value">{stats ? stats.totalChunks.toLocaleString(getLanguage()) : "—"}</span>
+          </div>
+        </section>}
+        {canUpload && <StorageBucketPanel refreshKey={refresh} />}
+      </details>}
     </section>
   );
 }

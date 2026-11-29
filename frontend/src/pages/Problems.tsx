@@ -1,8 +1,9 @@
 import { bucketOf, cad, neededDocument } from "../data/evidence";
 import { SOON_DAYS, type CertificateDate } from "../data/intake/certificates";
-import { sourceHref } from "../data/sourceHref";
 import { t as msg } from "../i18n/messages";
+import type { ReactNode } from "react";
 import type { ProductEvidence } from "../data/types";
+import { FindingList } from "./FindingList";
 import { ProblemsDates } from "./ProblemsDates";
 import "./Problems.css";
 
@@ -12,12 +13,15 @@ interface Props {
   /** Uploads that have no values yet, so nothing in them has been checked. */
   unread: number;
   canUpload: boolean;
+  receiptPanel?: ReactNode;
+  /** Shown inside another page, which already has the heading. */
+  nested?: boolean;
 }
 
 const RANK = { high: 0, medium: 1 };
 
 /** Everything still open for one product: dates first, then other problems, then parts lacking proof. */
-export function Problems({ product, certificates, unread, canUpload }: Props) {
+export function Problems({ product, certificates, unread, canUpload, receiptPanel, nested }: Props) {
   // Findings with a due date already appear in the dates table.
   const findings = product.findings.filter((f) => !f.due).sort((a, b) => RANK[a.severity] - RANK[b.severity]);
   const unproven = product.bom.filter((l) => bucketOf(l) === "unproven").sort((a, b) => b.costCad - a.costCad);
@@ -38,11 +42,13 @@ export function Problems({ product, certificates, unread, canUpload }: Props) {
   return (
     <div className="pr">
       <header>
-        <h1>{msg("intake.openProblems")}</h1>
-        <p className="muted">
+        {!nested && <h1>{msg("intake.openProblems")}</h1>}
+        {!receiptPanel && <p className="muted">
           {product.productId} {product.description}. {msg("intake.datesFromUploads")}
-        </p>
+        </p>}
       </header>
+
+      {receiptPanel}
 
       {unread ? (
         <p className="notice" role="status">
@@ -66,23 +72,7 @@ export function Problems({ product, certificates, unread, canUpload }: Props) {
 
       <section className="panel pr__panel" aria-labelledby="pr-other">
         <h2 id="pr-other">{msg("intake.otherProblems")}</h2>
-        {!findings.length ? <p className="muted">{msg("intake.noneFound")}</p> : (
-          <ul className="pr__list">
-            {findings.map((f) => (
-              <li key={f.code}>
-                <span className={`stamp pr__tone--${f.severity}`}>{msg(f.severity === "high" ? "intake.high" : "intake.medium")}</span>
-                <h3>{f.title}</h3>
-                <p>{f.body}</p>
-                <p><strong>{msg("intake.nextStep")}</strong> {f.nextStep}</p>
-                <p className="pr__sources small">
-                  {[...new Map(f.sources.map((s) => [`${s.documentId ?? s.file}|${s.where}`, s])).entries()].map(([key, s]) => (
-                    <a key={key} href={sourceHref(s)} className="pr__file">{s.file}, {s.where}</a>
-                  ))}
-                </p>
-              </li>
-            ))}
-          </ul>
-        )}
+        <FindingList findings={findings} />
       </section>
 
       <section className="panel pr__panel" aria-labelledby="pr-parts">

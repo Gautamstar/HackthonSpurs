@@ -59,7 +59,7 @@ services:
       SPUR_OCR_MAX_JSON_BYTES: "${SPUR_OCR_MAX_JSON_BYTES:-128000}"
       SPUR_OCR_ENDPOINT: ${SPUR_OCR_ENDPOINT:?Set the SPUR chat completions URL}
       SPUR_OCR_MODEL: ${SPUR_OCR_MODEL:?Set the SPUR vision model ID}
-      SPUR_API_KEY: ${SPUR_API_KEY:?Set the private SPUR API key}
+      SPUR_API_KEY: ${SPUR_VISION_API_KEY:-${SPUR_API_KEY:?Set the private SPUR API key}}
     read_only: true
     tmpfs:
       - /tmp

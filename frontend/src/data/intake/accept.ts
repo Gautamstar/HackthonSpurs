@@ -27,7 +27,7 @@ export function valuesOf(item: ReviewItem, key: FieldKey, decisions: Decisions, 
 }
 
 export const sourceOf = (item: ReviewItem, field: ExtractedField): SourceRef =>
-  ({ file: item.file, where: field.where, documentId: item.documentId });
+  ({ file: item.file, where: field.where, documentId: item.documentId, quote: field.quote });
 
 /** Documents whose dates say whether something is still in force. */
 export const DATED_TYPES = new Set(["ISO 9001 certificate", "CUSMA certification", "Origin declaration",
