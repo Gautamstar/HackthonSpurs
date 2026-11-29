@@ -53,6 +53,7 @@ class ProductProof(unittest.TestCase):
         for i, (doc, row) in enumerate(zip(docs, rows)):
             review_row(page, self.base, doc, row, "7326.91" if i else None)
         page.goto(self.base + "/#/products")
+        page.get_by_role("link", name="Product lines", exact=True).click()
         page.get_by_role("button", name="Create a baseline").click()
         page.get_by_role("combobox", name=re.compile("Baseline source")).select_option("manual")
         for label, value in [("Product identifier", "PROD-42"), ("Line identifier", "LINE-1"),
@@ -87,6 +88,7 @@ class ProductProof(unittest.TestCase):
         self.assertTrue(cited["latestDecision"]["actorId"] and cited["latestDecision"]["decidedAt"])
         # Products is reached without a receipt deep link or browser bookmarks.
         page.goto(self.base + "/#/products")
+        page.get_by_role("link", name="Product lines", exact=True).click()
         page.locator(f'a[href="#/products/line/{line["id"]}"]').click()
         expect(page.get_by_text("7326.91", exact=False).first).to_be_visible()
         reader = login(self.base, reader=True)
@@ -127,6 +129,7 @@ class ProductProof(unittest.TestCase):
         page2 = signed_page(self.browser, self.base, reader)
         self.addCleanup(page2.context.close)
         page2.goto(self.base + "/#/products")
+        page2.get_by_role("link", name="Product lines", exact=True).click()
         page2.locator(f'a[href="#/products/line/{line["id"]}"]').click()
         expect(page2.get_by_text(decision["reason"], exact=False).first).to_be_visible()
         self.admin = login(self.base)

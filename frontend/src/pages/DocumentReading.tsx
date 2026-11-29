@@ -5,6 +5,8 @@ import { api, ApiError, apiMode, describeProblem, type PublishedReading } from "
 import { getKnownBackendMessage } from "../api/backendMessages.generated";
 import { getLanguage } from "../i18n/locale";
 import { locationText, readingHref, type ReceiptLocator } from "../data/receiptRoutes";
+import { containsCoordinate } from "../data/technicalCoordinate";
+import { TechnicalCitation } from "./fiche/TechnicalCitation";
 import { WorkbookReading } from "./WorkbookReading";
 import { DocumentInspector } from "./DocumentInspector";
 import { DocumentIndex } from "./DocumentIndex";
@@ -87,15 +89,14 @@ export function DocumentReading({ id, locator, canReindex, onVerified }: {
   const result = published?.reading;
   const sourceJson = published?.sourceJson;
   const page = locator?.kind === "page" ? locator.page : undefined;
-  const missingLocator = result && locator && !result.fragments.some(({ locator: actual }) =>
-    locator.kind === "page" ? actual.kind === "page" && actual.page === locator.page
-      : actual.kind === "cells" && actual.sheet === locator.sheet && actual.range === locator.range);
+  const missingLocator = result && locator && !containsCoordinate(result, locator);
+  const qualified = new URLSearchParams(window.location.hash.split("?")[1]).has("fragment");
   useEffect(() => {
-    if (!page || !result) return;
+    if (!page || !result || qualified) return;
     const target = document.getElementById("ocr-transcript-page-" + page) ??
       document.getElementById("reading-page-" + page);
     target?.focus();
-  }, [page, result]);
+  }, [page, qualified, result]);
 
   return (
     <section className="panel">
@@ -106,6 +107,7 @@ export function DocumentReading({ id, locator, canReindex, onVerified }: {
         {status?.state === "Failed" && <p>{describeProblem(status.failureCode ?? "processing_failed")} ({status.failureCode})</p>}
         {notice && <p>{notice}</p>}
       </div>
+      {result && locator && !missingLocator && <TechnicalCitation id={id} locator={locator} result={result} />}
       {apiMode === "http" && <><DocumentIndex key={revision} id={id} />
         <button type="button" className="btn" aria-expanded={inspect} onClick={() => setInspect(!inspect)}>{msg("documentReading.inspectIndexExcerpts")}</button>
         {inspect && <DocumentInspector id={id} canReindex={canReindex} onClose={() => setInspect(false)}

@@ -221,6 +221,8 @@ a decision. See [Product proof](../product-proof.md).
 
 ### Inspect the private business result
 
+The private web workspace opens a receipt at its business details first. Follow a named row to its literal fields, source coordinates and separately labeled recorded links or possible matches; no review is required. From an exact citation return to its pinned row or the originating directory. A native sheet cell, a CSV coordinate (including an explicit blank), and a PDF transcript line or visual band are not interchangeable. The technical reading and policy-permitted original remain separate from this provisional view.
+
 `GET /api/documents/{id}/observations` returns the technical reading state and the provisional publication status separately. A worker may still be preparing rows after the reader finishes. A partial publication can have usable fields; a missing normalization is not a zero. No review, processing request, or proof link is created by this GET.
 
 Rows carry the exact physical locator, original literal, normalization (if defensible), unit, source status, citation excerpts and issue codes. The read model reports the published row/field totals independently of the current page. Use `limit` and the returned `nextCursor` to inspect rows in physical order. To reopen one exact row use its URL-encoded `rowKey` instead of a cursor; unknown rows return 404, not all rows. A cursor from another receipt or projection version is invalid. `originalDownloadAllowed` reports policy, not file availability: when false, do not offer an original download. Use the existing authenticated reading/result route for technical details.

@@ -1,8 +1,9 @@
 import { type MessageKey } from "../i18n/messages";
 import type { ComponentType, SVGProps } from "react";
+import type { DirectoryCollection } from "../api/evidenceDirectory";
 import { AlertIcon, BoxIcon, CheckListIcon, FileIcon, KeyIcon, MoneyIcon, QrIcon, SearchIcon, SettingsIcon } from "./icons";
 
-export type RouteId = "workspace" | "problems" | "money" | "products" | "review" | "documents" | "search" | "passports" | "access" | "users" | "settings";
+export type RouteId = DirectoryCollection | "workspace" | "problems" | "money" | "review" | "search" | "passports" | "access" | "users" | "settings";
 
 export interface NavItem {
   id: RouteId;
@@ -22,13 +23,29 @@ export const mainNav: NavItem[] = [
   { id: "search", label: "documentsSearch.search", icon: SearchIcon },
   { id: "passports", label: "nav.passports", icon: QrIcon },
   { id: "access", label: "buyerAccess.buyerAccess", icon: KeyIcon },
+  { id: "results", label: "directory.results", icon: FileIcon },
+  { id: "materials", label: "directory.materials", icon: BoxIcon },
+  { id: "suppliers", label: "directory.suppliers", icon: CheckListIcon },
+  { id: "certificates", label: "directory.certificates", icon: FileIcon },
+  { id: "exceptions", label: "directory.exceptions", icon: AlertIcon },
 ];
 
 /** The sidebar groups the main sections by job: building the evidence, then sharing it. */
 export const navGroups: { label: MessageKey; items: NavItem[] }[] = [
   { label: "costLedger.evidence", items: mainNav.slice(0, 4) },
   { label: "hybrid.investigate", items: mainNav.slice(4, 7) },
-  { label: "nav.sharing", items: mainNav.slice(7) },
+  { label: "nav.sharing", items: mainNav.slice(7, 9) },
+];
+
+/** Order private navigation by evidence work without carrying synthetic fixtures into new tables. */
+function businessItems(...ids: RouteId[]) {
+  return ids.flatMap(id => mainNav.filter(item => item.id === id));
+}
+
+export const businessNavGroups: typeof navGroups = [
+  { label: "directory.nav.documents", items: businessItems("documents", "results", "certificates") },
+  { label: "directory.nav.products", items: businessItems("products", "materials", "suppliers") },
+  { label: "directory.nav.work", items: businessItems("exceptions", "review", "workspace") },
 ];
 
 export const secondaryNav: NavItem[] = [

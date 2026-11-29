@@ -1,0 +1,57 @@
+import { applicabilityUrl, type ApplicabilityView, type RelatedRow } from "../../api/applicability";
+import type { RowSelection } from "../../api/observations";
+import { ficheHref, receiptHref } from "../../data/receiptRoutes";
+import { trackerHref, type TrackerSelection } from "../../data/trackerAddress";
+import { sourceLabel } from "../../data/ficheSource";
+import { getLanguage } from "../../i18n/locale";
+import { t } from "../../i18n/messages";
+import { EvidenceList, Reasons } from "./FicheEvidence";
+import { term } from "./labels";
+import { ReadProblem } from "./ReadProblem";
+import { usePrivateRead } from "./usePrivateRead";
+
+/** Link only a server-resolved scope to the exact BOM revision without reopening the picker. */
+export function ScopeLink({ scope }: { scope: TrackerSelection }) {
+  return <a href={trackerHref(scope)}>{t("fiche.tracker", scope.productKey, scope.revision)}</a>;
+}
+
+/** Name and open the counterpart row at the exact receipt and projection returned by the API. */
+function Counterpart({ target }: { target: RelatedRow }) {
+  return <a href={ficheHref(target.documentId, target.rowKey, target.projectionVersion)}>
+    {target.label || term(target.kind)} · {sourceLabel(target.locator)}</a>;
+}
+
+/** Distinguish actual recorded use and historical authority from unapproved identity comparisons for selection. */
+export function FicheRelations({ selection }: { selection: RowSelection }) {
+  const request = usePrivateRead<ApplicabilityView>(applicabilityUrl(selection));
+  const view = request.data;
+  if (request.error) return <ReadProblem code={request.error} retry={request.retry} />;
+  if (!view) return <p role="status">{t("fiche.lookup")}</p>;
+  return <section className="fiche-relations" aria-label={t("fiche.used")}>
+    {view.source.trackerScope && <p><ScopeLink scope={view.source.trackerScope} /></p>}
+    <h2>{t("fiche.used")}</h2><p>{t("fiche.asOf", view.asOf)}</p>
+    {!view.recordedUses.length && <p>{t("fiche.noUse")}</p>}
+    <ul>{view.recordedUses.map(use => <li key={use.linkId}>
+      <strong>{term(use.state)}</strong> · {use.target ? <Counterpart target={use.target} /> :
+        <>{[use.targetIdentity.productId, use.targetIdentity.lineId, use.targetIdentity.partId].filter(Boolean).join(" · ")}
+          <p>{t("fiche.history")}</p></>}
+      <Reasons codes={use.reasons} />{use.trackerScope && <ScopeLink scope={use.trackerScope} />}
+      <details><summary>{t("fiche.saved", new Date(use.recordedAt).toLocaleDateString(getLanguage()))}</summary>
+        <ul>{use.sourceAssertions.map(a => <li key={a.assertionId}><a href={receiptHref("review", use.evidenceDocumentId, a.assertionId)}>
+          {t("fiche.stored", a.version)}</a></li>)}</ul></details>
+    </li>)}</ul>
+    <h2>{t("fiche.ideas")}</h2><p>{t("fiche.neverProof")}</p>
+    {view.lookupState === "insufficient_identity" || view.lookupState === "unsupported_kind" ?
+      <p>{term(view.lookupState)}</p> : !view.suggestions.length && !view.truncated && <p>{t("fiche.noIdeas")}</p>}
+    {view.truncated && <p role="note">{t("fiche.limited")}</p>}
+    <ul>{view.suggestions.map(s => <li key={s.target.documentId + "/" + s.target.rowKey}>
+      <strong>{term(s.state)}</strong> · <Counterpart target={s.target} />
+      <Reasons codes={s.reasons} />
+      <details><summary>{t("fiche.why")}</summary>{s.checks.map((c, i) => <section key={i}>
+        <h3>{term(c.field)} · {t(c.equal ? "fiche.match" : "fiche.different")}</h3>
+        <p>{t("fiche.this")}</p><EvidenceList selection={selection} evidence={c.source} />
+        <p>{t("fiche.other")}</p><EvidenceList selection={s.target} evidence={c.target} />
+      </section>)}</details>
+    </li>)}</ul>
+  </section>;
+}

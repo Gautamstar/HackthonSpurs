@@ -79,6 +79,7 @@ class DocumentBrowser(WorkspaceBrowser):
         page.locator("#document-file").set_input_files(
             str(ROOT / "backend/Testing/HackthonSpurs.Reader.Fixture/worker-demo.csv"))
         page.get_by_role("button", name="Upload document locally", exact=True).click()
+        page.get_by_role("link", name="Technical reading", exact=True).click()
         expect(self.receipt_status(page)).to_have_text("Completed · Attempt 1", timeout=20000)
         expect(page.get_by_role("heading", name="Reading · synthetic-fixture/1")).to_be_visible()
         expect(page.get_by_text("Row 2, column 1")).to_be_visible()
@@ -131,9 +132,11 @@ class DocumentBrowser(WorkspaceBrowser):
         upload.click()
         expect(page.get_by_role("alert")).to_contain_text("Retry this submission")
         upload.click()
-        expect(self.receipt_status(page)).to_have_text("Queued · Attempt 0")
+        expect(page.get_by_text("Waiting for reading", exact=True)).to_be_visible()
         doc = str(uuid.UUID(accepted["id"]))
-        self.assertTrue(page.url.endswith("/documents/" + doc))
+        self.assertTrue(page.url.endswith("/documents/" + doc + "/fiche"))
+        page.get_by_role("link", name="Technical reading", exact=True).click()
+        expect(self.receipt_status(page)).to_have_text("Queued · Attempt 0")
         key = str(uuid.UUID(accepted["key"]))
         self.assertEqual(sql(f"""SELECT "Id" FROM document_jobs WHERE "OperationKey"='{key}';"""), doc)
         page.reload()
@@ -145,7 +148,7 @@ class DocumentBrowser(WorkspaceBrowser):
             "ResultJson"=$fixture${json.dumps(result)}$fixture$ WHERE "Id"='{doc}';""")
         expect(page.get_by_role("heading", name="Reading warnings")).to_be_visible(timeout=10000)
         expect(page.get_by_text(result["warnings"][0]["message"], exact=False)).to_be_visible()
-        page.goto(self.url + "/" + str(uuid.uuid4()))
+        page.goto(self.url + "/" + str(uuid.uuid4()) + "/reading")
         expect(self.receipt_status(page)).to_contain_text("unknown")
 
 

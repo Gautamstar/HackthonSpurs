@@ -2,6 +2,7 @@ import { t as msg } from "./i18n/messages";
 import { useEffect, useState } from "react";
 import type { WorkspaceUser } from "./api/auth";
 import { apiMode } from "./api/client";
+import { isDirectoryCollection } from "./api/evidenceDirectory";
 import { AppShell } from "./components/AppShell";
 import { allNav } from "./components/nav";
 import { PassportView } from "./components/PassportView";
@@ -12,10 +13,12 @@ import { shortName, useIntake } from "./data/intake/useIntake";
 import { sampleData } from "./data/sample";
 import { setActor } from "./data/settings";
 import { useReceiptLinks } from "./data/useReceiptLinks";
+import { createDirectoryNavigation, directoryHref } from "./data/directoryNavigation";
 import { isReceiptId } from "./data/receiptRoutes";
 import { BuyerAccess } from "./pages/BuyerAccess";
 import { DocumentsSearch } from "./pages/DocumentsSearch";
 import { Documents } from "./pages/Documents";
+import { EvidenceDirectory } from "./pages/directory/EvidenceDirectory";
 import { Passports } from "./pages/Passports";
 import { Problems } from "./pages/Problems";
 import { ProductEvidence } from "./pages/ProductEvidence";
@@ -29,7 +32,7 @@ import { RealPassports } from "./pages/RealPassports";
 import { RealProblems } from "./pages/RealProblems";
 import { ReceiptReviewQueue } from "./pages/ReceiptReviewQueue";
 import { Settings } from "./pages/Settings";
-import type { TrackerSelection } from "./data/trackerAddress";
+import { trackerHref, type TrackerSelection } from "./data/trackerAddress";
 import { WorkspaceOverview } from "./pages/WorkspaceOverview";
 import { Users } from "./pages/Users";
 import type { WorkspaceRoute } from "./WorkspaceGate";
@@ -46,6 +49,7 @@ interface WorkspaceProps {
 /** Render the authorized route, keeping persisted receipt data apart from synthetic fixture screens. */
 export function Workspace({ route, user, accountChanged, onSignOut, signingOut, signOutProblem }: WorkspaceProps) {
   const [lastScope, setLastScope] = useState<TrackerSelection>();
+  const [directory] = useState(createDirectoryNavigation);
   const demo = useDemoData();
   const { id } = route;
   const item = allNav.find((n) => n.id === id);
@@ -56,6 +60,7 @@ export function Workspace({ route, user, accountChanged, onSignOut, signingOut, 
   const links = useReceiptLinks(user.id, real);
   const hs = useConfirmedHsCodes();
   const canManage = user.role === "admin";
+  const scope = route.directoryScope;
 
   // The sample company is invented, so claims in real receipts are never checked against its name.
   const scanName = demo.passport === sampleData.passport ? "" : shortName(demo.passport.manufacturer);
@@ -89,8 +94,19 @@ export function Workspace({ route, user, accountChanged, onSignOut, signingOut, 
         canManage ? <Money real={real} receipts={links.ids} manufacturer={scanName} uploads={intake.money} />
           : <p role="alert">{msg("money.adminOnly")}</p>
       ) : id === "documents" ? (
-        <Documents documentId={route.documentId} locator={route.documentLocator} canUpload={canManage}
-          rememberReceipt={links.remember} />
+        <Documents documentId={route.documentId} address={route.documentAddress} addressKey={route.addressKey}
+          scope={scope} navigation={directory} canUpload={canManage} rememberReceipt={links.remember} />
+      ) : real && isDirectoryCollection(id) && !route.documentId ? (
+        scope === false ? <section className="directory"><h1>{msg(`directory.${id}`)}</h1>
+          <p role="alert">{msg("directory.invalidScope")}</p><a href={directoryHref(id)}>{msg("directory.clearScope")}</a>
+        </section> : <>
+          <EvidenceDirectory key={directoryHref(id, scope)} collection={id} scope={scope} navigation={directory} />
+          {id === "products" && <nav className="directory__product-tools" aria-label={msg("directory.productTools")}>
+            <a href="#/products/lines">{msg("privateProduct.title")}</a>
+            <a href={trackerHref(lastScope)}>{lastScope ? msg("hybrid.resume", lastScope.productKey, lastScope.revision) : msg("tracker.open")}</a>
+            <a href="#/products/demo">{msg("tracker.openDemoProduct")}</a>
+          </nav>}
+        </>
       ) : id === "search" ? (
         <DocumentsSearch key={route.documentId} documentId={route.documentId} />
       ) : id === "products" ? (

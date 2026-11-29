@@ -1,0 +1,121 @@
+"""Test exceptional UI states in the real production bundle with exclusively synthetic, intercepted HTTP responses."""
+import json
+import mimetypes
+import os
+from pathlib import Path
+import unittest
+from urllib.parse import urlsplit
+
+from playwright.sync_api import expect, sync_playwright
+
+DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+DOC = "53f246d2-09db-487c-b961-09c1dfe3fd47"
+BASE = "http://127.0.0.1:19161"
+LOC = {"kind": "csvCell", "row": 2, "column": 1}
+ROW = {"kind": "material", "label": "Invented spacer", "rowKey": "csv/2", "scopeKey": None, "locator": LOC,
+       "issues": ["missing_fields"], "fields": [{"field": "quantity", "literal": None, "normalized": None, "unit": None,
+       "status": "missing", "evidence": [{"excerpt": "", "locator": LOC, "cellSource": None}]}]}
+
+
+class FicheStates(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        """Use Chromium with the already-built app; refuse a missing distribution instead of passing vacuously."""
+        assert (DIST / "index.html").is_file(), "Run the frontend production build first."
+        driver = sync_playwright().start()
+        cls.addClassCleanup(driver.stop)
+        cls.browser = driver.chromium.launch(channel=os.environ.get("SPURS_BROWSER_CHANNEL"))
+        cls.addClassCleanup(cls.browser.close)
+
+    def open_fixture(self, path, pending=False, lookup="insufficient_identity"):
+        """Serve static assets and synthetic endpoint responses entirely in the test browser context."""
+        context = self.browser.new_context(locale="en-US", viewport={"width": 390, "height": 844}, color_scheme="dark",
+                                           service_workers="block")
+        self.addCleanup(context.close)
+        page = context.new_page()
+        calls = []
+        reads = 0
+
+        def respond(route):
+            """Validate local origin and only answer the small GET surface this source view legitimately uses."""
+            nonlocal reads
+            url = urlsplit(route.request.url)
+            if url.netloc != urlsplit(BASE).netloc:
+                return route.abort()
+            if not url.path.startswith("/api/"):
+                file = (DIST / (url.path.lstrip("/") or "index.html")).resolve()
+                if not file.is_relative_to(DIST.resolve()) or not file.is_file():
+                    return route.fulfill(status=404)
+                return route.fulfill(body=file.read_bytes(), content_type=mimetypes.guess_type(file)[0] or "text/plain")
+            calls.append((route.request.method, url.path))
+            status = 200
+            if url.path == "/api/auth/me":
+                body = dict(id=DOC, username="invented", displayName="Synthetic reader", active=True, role="reader")
+            elif url.path.endswith("/observations"):
+                reads += 1
+                waiting = pending and reads == 1
+                body = dict(documentId=DOC, readingState="Completed", status="awaiting_projection" if waiting else "partial",
+                            failureCode=None, mediaType="text/csv", sendToOcr=False, originalDownloadAllowed=False,
+                            createdAt="2026-11-01T12:00:00Z", projectionVersion=1, sourceFingerprint=None,
+                            readerVersion="synthetic", issues=[] if waiting else ["missing_fields"],
+                            rowCount=0 if waiting else 1, observedRows=0 if waiting else 1, fieldCount=0 if waiting else 1,
+                            items=[] if waiting else [ROW], nextCursor=None)
+                if "projectionVersion=99" in url.query:
+                    status, body = 409, {"code": "observation_version_changed"}
+            elif url.path.endswith("/applicability"):
+                body = dict(source=dict(documentId=DOC, rowKey=ROW["rowKey"], projectionVersion=1, trackerScope=None),
+                            asOf="2026-11-29", recordedUses=[], suggestions=[], lookupState=lookup, truncated=lookup=="limited")
+            elif url.path == "/api/workspace/evidence/documents":
+                body = dict(items=[dict(documentId=DOC, label="Invented packing slip", kind="document")], nextCursor=None)
+            elif url.path == "/api/documents/" + DOC:
+                body = dict(id=DOC, state="Completed", attempt=1)
+            elif url.path.endswith("/result"):
+                body = dict(documentId=DOC, version="1", readerVersion="csv/1", fragments=[], warnings=[],
+                            csv={"rowCount": 2, "blankCells": [LOC]})
+            else:
+                status, body = 404, {"code": "unknown_error"}
+            route.fulfill(status=status, body=json.dumps(body), content_type="application/json",
+                          headers={"Cache-Control": "no-store"})
+
+        page.route("**/*", respond)
+        page.goto(BASE + "/#/documents/" + DOC + path)
+        return page, calls
+
+    def test_pending_partial_and_explicit_blank(self):
+        """Pending must not claim zero results; terminal partial keeps a named row and its actual blank CSV citation."""
+        page, calls = self.open_fixture("/fiche", pending=True)
+        fiche = page.locator("article.fiche")
+        expect(fiche.get_by_text("This view updates automatically.", exact=False)).to_be_visible()
+        expect(fiche.get_by_text("No structured rows were published.")).to_have_count(0)
+        fiche.get_by_role("link", name="Invented spacer", exact=True).click(timeout=10000)
+        first_field = fiche.get_by_role("rowheader", name="Quantity")
+        expect(first_field).to_be_visible()
+        table = fiche.get_by_role("table")
+        self.assertLess(first_field.bounding_box()["y"] - table.bounding_box()["y"], 80)
+        expect(fiche.get_by_role("cell", name="Not supplied", exact=False)).to_be_visible()
+        expect(fiche.get_by_text("Not enough identifiers to search for matches.")).to_be_visible()
+        expect(fiche.get_by_text("No unlinked matches found", exact=False)).to_have_count(0)
+        expect(fiche.get_by_role("link", name="Download original")).to_have_count(0)
+        fiche.locator("table a[href*='/csv/2?']").click()
+        expect(page.locator(".fiche-source-target")).to_be_focused()
+        expect(page.locator(".fiche-source-target")).to_contain_text("Explicit blank cell")
+        self.assertFalse(any(method != "GET" for method, _ in calls))
+
+    def test_stale_pinned_row_cannot_show_sibling(self):
+        """A stale generation must show a recoverable refusal rather than quietly reopening the first available row."""
+        page, _ = self.open_fixture("/fiche?rowKey=csv%2F2&projectionVersion=99")
+        expect(page.get_by_text("The requested view could not be opened.")).to_be_visible()
+        expect(page.get_by_role("table")).to_have_count(0)
+        page.get_by_role("link", name="Open the current document").click()
+        expect(page.get_by_role("link", name="Invented spacer", exact=True)).to_be_visible()
+        expect(page.get_by_role("link", name="Download original")).to_have_count(0)
+
+    def test_partial_relation_window_never_claims_exhaustion(self):
+        """A truncated window must disclose that it cannot support a complete negative finding."""
+        page, _ = self.open_fixture("/fiche?rowKey=csv%2F2&projectionVersion=1", lookup="limited")
+        expect(page.get_by_text("Only part of the result is shown.", exact=False)).to_be_visible()
+        expect(page.get_by_text("No unlinked matches found", exact=False)).to_have_count(0)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

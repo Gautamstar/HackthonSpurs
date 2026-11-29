@@ -1,4 +1,5 @@
 import { t as msg } from "../i18n/messages";
+import { apiMode } from "../api/client";
 import { useEffect, useRef } from "react";
 import { LockIcon, LogoIcon, MenuIcon, SearchIcon } from "./icons";
 import { startTour } from "../data/tourSteps";
@@ -42,7 +43,7 @@ export function TopBar({ onToggleSidebar, sidebarOpen }: TopBarProps) {
         <MenuIcon />
       </button>
 
-      <a href="#/products" className="brand">
+      <a href={apiMode === "http" ? "#/documents" : "#/products"} className="brand">
         <LogoIcon size={20} className="brand__mark" />
         <span className="brand__name">Origin Vault</span>
       </a>

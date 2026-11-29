@@ -81,7 +81,7 @@ class WorkspaceTour(unittest.TestCase):
         """Keep the first landing usable without help and preserve keyboard help when requested."""
         page = self.context(viewport={"width": 1280, "height": 800}).new_page()
         sign_in(page, self.base + "/")
-        expect(page.get_by_role("heading", name="Workspace", exact=True)).to_be_visible()
+        expect(page.get_by_role("heading", name="Documents", exact=True)).to_be_visible()
         expect(page.get_by_role("dialog")).to_have_count(0)
         expect(page).to_have_url(self.base + "/")
         length = page.evaluate("history.length")

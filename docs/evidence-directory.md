@@ -68,3 +68,39 @@ To compare runtime payloads with the published OpenAPI response schemas, run
 local Docker available. It exercises all seven collections, four provisional publications,
 both directions of an explicit relationship before/after linking, and the private product
 detail. A schema match does not certify the business values, coverage arithmetic or UX.
+
+## Use the directory in the workspace
+
+With no explicit start-page preference or incoming address, a private account
+opens **Documents**. All seven side navigation links use this API in HTTP mode.
+They sort and filter the full authorized collection; only the current page is
+shown. Document titles are observed labels or a format-based fallback, not the
+original filename. Use **Add document** if authorized; one submission opens its
+own provisional business reading while processing continues. The separate
+external OCR action still requires a deliberate choice.
+
+Open an item to see the provisional document or exact physical row. Scope
+directories can be addressed as `#/products?documentId=…` or
+`#/materials?documentId=…&scopeKey=…`, where the scope key belongs to that
+receipt. The directory never joins documents by filename, display label or
+printed line number alone. **Product lines** remains the existing authorized
+registered-line view at `#/products/lines`.
+
+Browser Back or the named **Back to** link can restore filters, cursor and row
+focus within the same signed-in tab. Private query text and cursor history
+remain in bounded memory; they are not saved in the URL or browser storage.
+If a previously visited cursor is no longer valid, return to the first page
+without losing the filters. Direct visits without a navigation origin use the
+safe Documents list. This is not durable cross-browser task continuation.
+
+The bare private receipt and `/fiche` open the business result. The explicit
+`/reading`, `/page/{page}`, `/cell?sheet=…&range=…` and
+`/csv/{row}?column=…` addresses show source reading. A row opened from a
+directory or a technical citation carries the exact projection and row key;
+it does not authorize proof or treatment of a value as current.
+
+Run `python -B tests/integration/test_workspace_business_directory.py -v`
+for the real isolated Playwright journey. It uses only invented CSV and XLSX
+sources and the local demo reader and administrator. The checks exercise
+server filtering, cursor navigation, exact cited return, a receipt-specific BOM
+scope and upload-to-result without writing proof or using a provider.
