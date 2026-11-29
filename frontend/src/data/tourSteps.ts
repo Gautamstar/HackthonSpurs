@@ -11,7 +11,7 @@ export interface TourStep {
 
 /** The guided tour, in the order a first-time visitor would use the workspace. */
 export const TOUR_STEPS: TourStep[] = [
-  { route: "#/workspace", targets: [".kpi", ".private-proof header"], title: "tour.kpis.title", body: "tour.kpis.body" },
+  { route: "#/workspace", targets: ["#workspace-automation-title", ".private-proof header"], title: "tour.kpis.title", body: "tour.kpis.body" },
   { route: "#/workspace", targets: [".hybrid-more > summary", ".topbar__menu"], title: "tour.more.title", body: "tour.more.body" },
   { route: "#/documents", targets: [".docs__dropzone", "#document-file"], title: "tour.upload.title", body: "tour.upload.body" },
   { route: "#/documents", targets: ["#hybrid-inventory", ".docs__metrics"], title: "tour.inventory.title", body: "tour.inventory.body" },

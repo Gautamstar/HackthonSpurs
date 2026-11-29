@@ -4,10 +4,8 @@ import { getDocumentInventory } from "../api/documentInventory";
 import { canApprove } from "../data/dpp/items";
 import { useDpp } from "../data/dpp/useDpp";
 import { GROUP_LABEL, groupFindings } from "../data/findingGroups";
-import type { MoneyItem } from "../data/intake/money";
 import { useReceiptScan } from "../data/intake/useReceiptScan";
 import { usePrivateQuery } from "../data/usePrivateQuery";
-import { decimal } from "../i18n/number";
 import { t as msg } from "../i18n/messages";
 import "./KpiStrip.css";
 
@@ -21,13 +19,6 @@ interface Kpi {
   note?: string;
   href?: string;
   visual?: ReactNode;
-}
-
-/** Add up possible recoveries per currency, so amounts in different currencies are never mixed. */
-function totals(items: MoneyItem[]) {
-  const sums = new Map<string, number>();
-  for (const m of items) sums.set(m.currency, (sums.get(m.currency) ?? 0) + m.amount);
-  return [...sums].map(([currency, amount]) => `${currency} ${decimal(amount, 2)}`);
 }
 
 /** A thin bar split into coloured parts, with a key underneath. */
@@ -45,10 +36,10 @@ function Split({ parts }: { parts: { id: string; count: number; label: string }[
   );
 }
 
-/** Only the first inventory page is read, as on the rest of the Workspace page. */
+/** Read only the first inventory page for these optional diagnostics. */
 const readInventory = (signal: AbortSignal) => getDocumentInventory(undefined, signal);
 
-/** Headline numbers for the shared workspace, each one linking to the page that explains it. */
+/** Show first-page diagnostic leads, each linked to its investigation area. */
 export function KpiStrip({ manufacturer }: { manufacturer: string }) {
   const { state } = usePrivateQuery(readInventory);
   const items = useMemo(() => state.kind === "ready" ? state.data.items : [], [state]);
@@ -60,6 +51,7 @@ export function KpiStrip({ manufacturer }: { manufacturer: string }) {
     failed={items.filter((i) => i.state === "Failed").length} />;
 }
 
+/** Collect first-page leads from completed receipt IDs and keep other inventory states separate. */
 function Strip({ ids, manufacturer, reading, failed }: { ids: string[]; manufacturer: string; reading: number; failed: number }) {
   const scan = useReceiptScan(ids, manufacturer);
   const dpp = useDpp(ids);
@@ -67,7 +59,9 @@ function Strip({ ids, manufacturer, reading, failed }: { ids: string[]; manufact
   const answered = items.filter(canApprove).length;
   const groups = groupFindings(scan.findings);
   const high = groups[0].findings.length;
-  const amounts = totals(scan.money);
+  if (scan.read + scan.failed < ids.length || dpp.read + dpp.failed < ids.length) {
+    return <p role="status">{msg("automation.legacyScan")}</p>;
+  }
   const total = ids.length + reading + failed;
 
   const kpis: Kpi[] = [
@@ -78,7 +72,8 @@ function Strip({ ids, manufacturer, reading, failed }: { ids: string[]; manufact
       href: "#/documents",
       visual: <Split parts={[
         { id: "ok", count: scan.read, label: msg("kpi.read") },
-        { id: "wait", count: total - scan.read - failed, label: msg("kpi.waiting") },
+        { id: "wait", count: reading, label: msg("kpi.waiting") },
+        { id: "info", count: scan.failed, label: msg("automation.unavailableDocuments") },
         { id: "high", count: failed, label: msg("kpi.failed") },
       ].filter((p) => p.id === "ok" || p.count)} />,
     },
@@ -95,9 +90,8 @@ function Strip({ ids, manufacturer, reading, failed }: { ids: string[]; manufact
     },
     {
       id: "money", tone: "plain",
-      label: msg("money.found"),
-      value: amounts[0] ?? msg("kpi.none"),
-      note: amounts.length > 1 ? amounts.slice(1).join(", ") : msg("kpi.leads", scan.money.length),
+      label: msg("automation.legacyRecovery"),
+      value: String(scan.money.length),
       href: "#/money",
     },
     {
@@ -114,7 +108,7 @@ function Strip({ ids, manufacturer, reading, failed }: { ids: string[]; manufact
   ];
 
   return (
-    <section aria-label={msg("kpi.heading")}>
+    <section aria-label={msg("automation.legacyTitle")}>
       <ul className="kpi">
         {kpis.map((k) => {
           const body = (
