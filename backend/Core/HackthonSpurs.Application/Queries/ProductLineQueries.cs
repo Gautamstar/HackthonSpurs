@@ -40,12 +40,14 @@ public sealed class ProductLineQueries(IProductLineReads reads, ProductReviewRow
         var baseline = !baselineActive ? [] : baselineRow is not null ? BaselineValues(baselineRow) : line.Values;
 
         var uniquePart = links.Any(link => link.UniquePartHsOnly) && await reads.UniquePartAsync(line.Identity.PartId, ct);
+        var today = DateOnly.FromDateTime((asOf ?? clock.GetUtcNow()).UtcDateTime);
         List<ProductLinkedRow> current = [];
         foreach (var link in links)
         {
             var row = await CurrentRowAsync(link.Source, ct);
             bool active = baselineActive && row is not null && row.Location == link.Location &&
-                (link.UniquePartHsOnly ? uniquePart && PartOnlyClassification.Allows(line.Identity, row, link.Source)
+                (link.ReviewedBlanketSupplier ? BlanketSupplierLink.Allows(line, baselineRow, row, link.Source, today, pinVersions: false)
+                    : link.UniquePartHsOnly ? uniquePart && PartOnlyClassification.Allows(line.Identity, row, link.Source)
                     : ProductProofRules.Links(line.Identity, row));
             var metadata = row is null ? new(null, null, null, false) : ProductSourceQualifications.Metadata(row);
             current.Add(new(link with
@@ -55,7 +57,6 @@ public sealed class ProductLineQueries(IProductLineReads reads, ProductReviewRow
             }, row, metadata));
         }
 
-        var today = DateOnly.FromDateTime((asOf ?? clock.GetUtcNow()).UtcDateTime);
         return new(new(line, baselineActive, current.Select(item => item.Link with
             { Certificate = ProductSourceQualifications.Certificate(item.Metadata, today, item.Link.Active) }).ToArray(),
             ProductProofRules.Fields.Select(field => ProductComparisons.Build(field, today, line.Identity, baselineActive, baseline,

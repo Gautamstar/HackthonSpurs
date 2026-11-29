@@ -1,6 +1,4 @@
-using System.Globalization;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using HackthonSpurs.Resources;
 
 namespace HackthonSpurs.Application.Queries;
@@ -8,56 +6,17 @@ namespace HackthonSpurs.Application.Queries;
 /// <summary>Apply an explicit native BOM header to actual cells in each independent component row.</summary>
 internal static class WorkbookCandidateRules
 {
-    private static readonly Regex Address = new(CandidateLexicon.CellAddress, RegexOptions.NonBacktracking);
-    private static readonly Regex Number = new(WorkbookFormat.NumberPattern, RegexOptions.NonBacktracking);
-
     /// <summary>Extract only from declared visible sheets and real, bounded single-cell native fragments.</summary>
     internal static CandidateProjection Project(Guid id, JsonElement root, JsonElement fragments, CancellationToken ct)
     {
-        var sheets = new Dictionary<string, List<WorkbookCandidateCell>>(StringComparer.Ordinal);
-        foreach (var sheet in root.GetProperty(CandidateLexicon.Workbook).GetProperty(WorkbookFormat.Sheets).EnumerateArray())
-            if (sheet.GetProperty(CandidateLexicon.Visibility).GetString() == WorkbookFormat.Visible &&
-                sheet.GetProperty(WorkbookFormat.Name).GetString() is { Length: > 0 and <= Policy.MaxWorkbookSheetName } name)
-                sheets.Add(name, []);
-        foreach (var fragment in fragments.EnumerateArray())
-        {
-            ct.ThrowIfCancellationRequested();
-            if (fragment.GetProperty(WireFields.Method).GetString() != Wire.Native) continue;
-            var locator = fragment.GetProperty(WireFields.Locator);
-            if (locator.GetProperty(WireFields.Kind).GetString() == Wire.Cells &&
-                locator.GetProperty(Wire.Sheet).GetString() is { } sheet && sheets.TryGetValue(sheet, out var cells) &&
-                ReadCell(fragment, locator, sheet) is { } cell)
-                cells.Add(cell);
-        }
-
+        var sheets = WorkbookPublishedCells.Read(root, fragments, ct);
         CandidateProjectionBuffer buffer = new();
         List<CandidateWorkbookRowContext> contexts = [];
         foreach (var (name, sheet) in sheets)
             ReadRows(name, sheet.Where(cell => cell.Kind != WorkbookFormat.Date), buffer, contexts, metadata: false, ct);
-        bool omitted = !WorkbookCandidateMetadata.Append(sheets, buffer, contexts, ct);
+        bool omitted = !WorkbookCandidateMetadata.Append(sheets, buffer, contexts, ct) ||
+            !WorkbookBomProductCandidates.Append(id, sheets, buffer, contexts, ct);
         return new(id, CandidateLexicon.Version, buffer.Assertions) { WorkbookRows = contexts, ExtensionOmitted = omitted };
-    }
-
-    /// <summary>Read a stored scalar and its provenance; explicit date cells are reserved for the metadata extension.</summary>
-    private static WorkbookCandidateCell? ReadCell(JsonElement fragment, JsonElement locator, string sheet)
-    {
-        var raw = fragment.GetProperty(WireFields.Text).GetString();
-        var address = locator.GetProperty(CandidateLexicon.Range).GetString();
-        var metadata = fragment.GetProperty(CandidateLexicon.CellMetadata);
-        var kind = metadata.GetProperty(WireFields.Kind).GetString();
-        var source = metadata.GetProperty(CandidateLexicon.Source).GetString();
-        if (raw is not { Length: > 0 and <= Policy.MaxWorkbookCellText } || string.IsNullOrWhiteSpace(raw) ||
-            address is null || kind is not (WorkbookFormat.Text or WorkbookFormat.Number or WorkbookFormat.Date) ||
-            source is not (WorkbookFormat.Literal or WorkbookFormat.FormulaCache) ||
-            (kind == WorkbookFormat.Number && !Number.IsMatch(raw))) return null;
-
-        var match = Address.Match(address);
-        if (!match.Success) return null;
-        int column = 0;
-        foreach (char character in match.Groups[1].ValueSpan) column = column * 26 + character - 'A' + 1;
-        var row = int.Parse(match.Groups[2].ValueSpan, CultureInfo.InvariantCulture);
-        if (column > Policy.MaxWorkbookColumns || row > Policy.MaxWorkbookRows) return null;
-        return new(row, column, raw, kind, new(new(Wire.Cells, Sheet: sheet, Range: address), raw, source));
     }
 
     /// <summary>Read rows in original order, recording the exact header block while keeping version-one fields as an intact prefix.</summary>

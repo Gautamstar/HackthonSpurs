@@ -102,9 +102,45 @@ In HTTP mode, follow **Review this receipt** from Documents or enter its ID in *
 
 The workspace keeps an uncertain decision request in memory while its form remains open. If it has closed or the account changed, reopen the assertion and check its current decision and history before deciding again. The UI confirms a write against a new GET; it does not apply a successful POST body optimistically. The source pane keeps verbatim text, original locator and formula-cache provenance separate from the reviewed value.
 
-The private tracker reads all pages of current review heads. Its native lines group only same-receipt, same-sheet, same-row citations with headings verified in a contiguous text block in the persisted reading. When that relationship cannot be established, it shows independent assertions (including OCR assertions even if they share a page). The unit/extended/declared cost counts describe projected assertions and reviewed values by distinct currency; no sums, exchange rates, legal origin, tariff determination, or attachment to the synthetic BOM are implied. The private Problems section shows located gaps and conflicts without substituting values. Reading links target the persisted page or exact native cell; no original-file download or private buyer publication is added.
+The receipt view reads all pages of current review heads. Its native lines group only same-receipt, same-sheet, same-row citations with headings verified in a contiguous text block in the persisted reading. When that relationship cannot be established, it shows independent assertions (including OCR assertions even if they share a page). The unit/extended/declared cost counts describe projected assertions and reviewed values by distinct currency; no sums, exchange rates, legal origin, tariff determination, or attachment to the synthetic BOM are implied in the receipt view. The private Problems section shows located gaps and conflicts without substituting values. Reading links target the persisted page or exact native cell; no original-file download or private buyer publication is added.
 
 See the [OpenAPI examples](openapi.json) for each action, response and machine-readable problem. See [review migration and rollback](../ARCHITECTURE.md#candidate-review-migration-and-rollback) before deploying.
+
+## Private value tracker
+
+An authenticated administrator or reader explicitly selects a native BOM receipt from the
+private inventory. `GET /api/product-lines/tracker/scopes?bomReceiptId=…` returns cited
+product/revision choices, or an empty list when a scope cannot be established. Then send
+`GET /api/product-lines/tracker?productKey=…&revision=…&bomReceiptId=…`; optionally add
+`costingReceiptId=…` for a separately selected costing source. These reads do not save the
+selection, open original files, or enqueue any processing. A missing receipt is a 404;
+a pending or failed receipt is a 409. A published receipt that does not prove the
+requested scope yields an empty or incomplete view with explicit issue codes; it does not
+fall back to another product, revision or receipt.
+
+Each line distinguishes native workbook values from qualifying, current, linked Product
+proof. Origin follows the workbook baseline for the exact selected receipt and physical
+input row. Manual references, another revision or receipt, supplier addresses, HS codes,
+undated or otherwise unqualified origin statements, and withdrawn review decisions do not
+support origin. In-force independent origin sources may disagree; a current applicable
+Product reliance decision can resolve a conflict, not a superseded decision. The
+product-proof ledger remains keyed by product and line; a second receipt with the same
+line does not inherit the original receipt's evidence. A per-line `suggestedHs` is a
+native workbook quote with its cell and heading, not a reviewed classification or
+an origin operand.
+
+The material basis is the sum of like-for-like, cited extended material costs per finished
+unit, without currency conversion. `knownValue` and its regional (Canada, Mexico or
+United States), non-regional and unknown-origin buckets may be a subtotal if costs are
+missing. Multiple currencies yield no combined amounts. `totalValue` is non-null only
+when the scoped material denominator is complete; `evidenceCoveragePercent` is
+`100 × (regionalValue + nonRegionalValue) / totalValue` for a positive complete
+denominator. `regionalEvidencePercent` uses only `regionalValue` as the numerator.
+Both are null with an incomplete or zero denominator and labeled separately.
+Separately reported standard finished-unit cost, even if its revision
+matches, is not the material denominator or a net-cost determination. These are private
+documentary evidence metrics, **not** a regional-value-content percentage, origin
+certification or eligibility decision.
 
 ## Index → search (optional SPUR overlay)
 

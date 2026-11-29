@@ -32,16 +32,19 @@ public sealed class LinkProductSource(IProductLineReads reads, ProductReviewRows
         if (replay is not null) return await queries.AssembleAsync(id, ct);
         if (links.Count >= Policy.MaxProductLinks) return new(Error: Errors.ProductLinkLimit);
 
+        ProductReviewedRow? origin = null;
         if (line.Source is { } reference)
         {
-            var origin = (await rows.GetAsync(reference, false, ct)).Value;
+            origin = (await rows.GetAsync(reference, false, ct)).Value;
             if (origin is null || origin.Location != line.Location || ProductProofRules.WorkbookIdentity(origin) != line.Identity)
                 return new(Error: Errors.ProductSourceUnconfirmed);
         }
         var lookup = await rows.GetAsync(input.Source, true, ct);
         if (lookup.Value is not { } row) return new(Error: lookup.Error);
         if (input.UniquePartHsOnly) await writer.LockPartAsync(line.Identity.PartId, ct);
-        bool matches = input.UniquePartHsOnly
+        bool matches = input.ReviewedBlanketSupplier
+            ? !input.UniquePartHsOnly && BlanketSupplierLink.Allows(line, origin, row, input.Source, DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime))
+            : input.UniquePartHsOnly
             ? PartOnlyClassification.Allows(line.Identity, row, input.Source) && await reads.UniquePartAsync(line.Identity.PartId, ct)
             : ProductProofRules.Links(line.Identity, row) && ProductProofRules.CoversIdentity(line.Identity, row, input.Source, workbook: false);
         if (!matches)
@@ -52,7 +55,8 @@ public sealed class LinkProductSource(IProductLineReads reads, ProductReviewRows
             return new(Error: Errors.ProductLinkConflict);
 
         var link = new ProductLink(Guid.NewGuid(), input.OperationId, input.Reason, actor, clock.GetUtcNow(),
-            ProductProofRules.WithIdentityEvidence(input.Source, row), Location: row.Location, UniquePartHsOnly: input.UniquePartHsOnly);
+            ProductProofRules.WithIdentityEvidence(input.Source, row), Location: row.Location, UniquePartHsOnly: input.UniquePartHsOnly,
+            ReviewedBlanketSupplier: input.ReviewedBlanketSupplier);
         if (!await writer.InsertLinkAsync(id, link, hash, ProductProofDigest.Of(row.Location), fingerprint, ct))
             return new(Error: Errors.ProductLinkConflict);
         return await queries.AssembleAsync(id, ct);

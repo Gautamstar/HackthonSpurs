@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { allNav, type RouteId } from "./components/nav";
 import { sampleData } from "./data/sample";
 import { parseReadingLocator } from "./data/receiptRoutes";
+import { parseTrackerAddress } from "./data/trackerAddress";
 import { useApplyAppearance, useSettings } from "./data/settings";
 import { PublicPassport } from "./pages/PublicPassport";
 import { WorkspaceGate, type WorkspaceRoute } from "./WorkspaceGate";
@@ -43,6 +44,7 @@ function parseHash(hash: string, startPage: RouteId): Route {
     documentLocator: id === "documents" ? parseReadingLocator(parts[2], parts[3] ?? "", query) : undefined,
     assertionId: id === "review" && parts[2] === "assertion" ? parts[3] ?? "" : undefined,
     productLineId: id === "products" && parts[1] === "line" ? parts[2] ?? "" : undefined,
+    tracker: id === "products" && path === "products/tracker" ? parseTrackerAddress(query) : undefined,
   };
 }
 

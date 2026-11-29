@@ -12,6 +12,10 @@ public interface IProductLineReads
     /// <summary>Find the immutable baseline for id, or return null.</summary>
     Task<ProductLine?> GetAsync(Guid id, CancellationToken ct);
 
+    /// <summary>Find selected private lines anchored to bomReceiptId for productKey and the bounded, observed lineIds.</summary>
+    Task<IReadOnlyList<ProductLine>> ForBomAsync(string productKey, Guid bomReceiptId,
+        IReadOnlyList<string> lineIds, CancellationToken ct);
+
     /// <summary>Check that partId names exactly one private reference, including case variants.</summary>
     Task<bool> UniquePartAsync(string partId, CancellationToken ct);
 

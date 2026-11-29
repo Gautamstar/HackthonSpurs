@@ -70,10 +70,14 @@ export function ProductSourcePicker({ workbookOnly, onSource }: {
       <button type="button" className="btn" onClick={() => switchReceipt()}>{t("receiptReview.anotherReceipt")}</button>
       {selected ? <>
         <p role="status">{t("privateProduct.rowSelected", rowLabel(selected))}</p>
+        {!workbookOnly && selected.coordinate.kind === "page" && selected.coordinate.geometry &&
+          ["supplier", "declaredOrigin", "partId", "validFrom", "validTo", "documentType"].every((name) =>
+            selected.fields.some((item) => item.source.field === name)) &&
+          <label><input type="checkbox" name="reviewedBlanketSupplier" /> {t("privateProduct.blanketSupplier")}</label>}
         {!workbookOnly && selected.coordinate.kind === "page" &&
           selected.fields.some((item) => item.source.field === "partId") &&
           selected.fields.some((item) => item.source.field === "suggestedHs") &&
-          !selected.fields.some((item) => ["lotId", "supplierId", "productId", "lineId"].includes(item.source.field)) &&
+          !selected.fields.some((item) => ["lotId", "supplierId", "productId", "lineId", "supplier"].includes(item.source.field)) &&
           <label><input type="checkbox" name="uniquePartHsOnly" required /> {t("privateProduct.uniquePartHsOnly")}</label>}
         <button type="button" className="btn" onClick={() => switchReceipt(receipt)}>{t("privateProduct.anotherRow")}</button>
       </> : <ReviewedRows receipt={receipt.id} workbookOnly={workbookOnly} select={(row) => {

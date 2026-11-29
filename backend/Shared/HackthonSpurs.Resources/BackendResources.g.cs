@@ -389,6 +389,31 @@ public static class ProductWire
     public const string IsoDate = "yyyy-MM-dd";
 }
 
+public static class TrackerWire
+{
+    public const string Route = "/tracker";
+    public const string Scopes = "/tracker/scopes";
+    public const string ProductKey = "productKey";
+    public const string Revision = "revision";
+    public const string BomReceiptId = "bomReceiptId";
+    public const string CostingReceiptId = "costingReceiptId";
+    public const string Regional = "regional";
+    public const string NonRegional = "non_regional";
+    public const string Unknown = "unknown";
+    public const string Canada = "CA";
+    public const string Mexico = "MX";
+    public const string UnitedStates = "US";
+    public const string OriginUnlinked = "origin_unlinked";
+    public const string OriginProofUnavailable = "origin_proof_unavailable";
+    public const string OriginConflict = "origin_conflict";
+    public const string OriginUnresolved = "origin_unresolved";
+    public const string MaterialCurrencyMismatch = "material_currency_mismatch";
+    public const string MaterialZeroDenominator = "material_zero_denominator";
+    public const string MaterialValueOutOfBounds = "material_value_out_of_bounds";
+    public const int PercentScale = 100;
+    public const int PercentDecimals = 2;
+}
+
 public static class Wire
 {
     public const string Documents = "/api/documents";
@@ -613,6 +638,45 @@ public static class WireFields
     public const string ImageUrl = "image_url";
 }
 
+public static class ValueTrackerWire
+{
+    public const string NotSelected = "not_selected";
+    public const string Unavailable = "unavailable";
+    public const string RevisionUnconfirmed = "revision_unconfirmed";
+    public const string RevisionMismatch = "revision_mismatch";
+    public const string RevisionMatched = "revision_matched";
+    public const string PerInputUnit = "per_input_unit";
+    public const string MaterialPerFinishedUnit = "material_per_finished_unit";
+    public const string StandardCostPerFinishedUnit = "standard_cost_per_finished_unit";
+    public const string BomScopeUnconfirmed = "bom_scope_unconfirmed";
+    public const string BomInputsIncomplete = "bom_inputs_incomplete";
+    public const string BomInputCostUnavailable = "bom_input_cost_unavailable";
+    public const string CostingUnavailable = "costing_unavailable";
+    public const string CostingRevisionUnconfirmed = "costing_revision_unconfirmed";
+    public const string CostingRevisionMismatch = "costing_revision_mismatch";
+}
+
+public static class ValueTrackerWorkbookText
+{
+    public const string BomDrawingPrefix = "Drawing ";
+    public const string BomStatusPrefix = "Status:";
+    public const string SuggestedHsHeading = "\\A(?:suggested hs(?: code)?|hs(?: code)? \\(suggested\\))\\z";
+    public const string BomTitle = "\\A([\\p{L}\\p{N}][\\p{L}\\p{N}._/-]*)\\s+(?:.*?\\s+)?[-\\u2013\\u2014]\\s*Engineering BOM\\z";
+    public const string BomDrawing = "\\ADrawing\\s+([\\p{L}\\p{N}][\\p{L}\\p{N}._/-]*)\\s+Rev\\s+([A-Z0-9][A-Z0-9._/-]*)\\z";
+    public const string BomStatus = "\\AStatus:\\s*(Released)(?:\\s*[-\\u2013\\u2014]\\s*Drawing\\s+Rev\\s+([A-Z0-9][A-Z0-9._/-]*)(?:\\s+\\([0-9]{4}-[0-9]{2}-[0-9]{2}\\))?)?\\z";
+    public const string BomFooter = "\\A(?:total(?:\\s+material\\s+cost)?|material\\s+sub\\s*total|sub\\s*total|grand\\s+total)\\z|\\A(?:notes?:|(?:all\\s+)?costs\\s+(?:in\\s+)?[A-Z]{3}\\s+per\\s+|hs\\s+codes\\s+are\\s+)";
+    public const string FinishedUnitNote = "\\A(?:All\\s+costs(?:\\s+in)?|Costs\\s+in)\\s+([A-Z]{3})\\s+per\\s+(?:finished\\s+)?unit\\z";
+    public const string StandardCostingTitle = "\\A(?:.+\\s+[-\\u2013\\u2014]\\s+)?Standard Costing(?:\\s+[0-9]{4})?\\z";
+    public const string MaterialCostHeading = "\\AMaterial(?:\\s+cost)?\\s+([A-Z]{3})\\z";
+    public const string ConversionCostHeading = "\\AConversion(?:\\s+cost)?\\s+([A-Z]{3})\\z";
+    public const string FinishedUnitCostHeading = "\\A(?:Finished\\s+)?Unit Cost\\s+([A-Z]{3})\\z";
+    public const string CostingPartHeading = "Part no.";
+    public const string CostingRevisionHeading = "Revision";
+    public const string MaterialField = "materialCost";
+    public const string ConversionField = "conversionCost";
+    public const string RevisionField = "revision";
+}
+
 public static class WorkbookFormat
 {
     public const string RelationshipsPart = "xl/_rels/workbook.xml.rels";
@@ -647,6 +711,7 @@ public static class WorkbookFormat
     public const string Hidden = "hidden";
     public const string VeryHidden = "veryHidden";
     public const string Blank = "blank";
+    public const string NonValueCells = "nonValueCells";
     public const string FormulaUnavailable = "formulaUnavailable";
     public const string FormulaCachedEmptyText = "formulaCachedEmptyText";
     public const string Literal = "literal";
@@ -750,6 +815,19 @@ public static class CandidateLexicon
     public const string OriginCertificateTitleSuffix = "(?: [—–�-] [A-Z0-9][A-Z0-9._/-]* [—–�-] [0-9]{4}-[0-9]{2}-[0-9]{2})?";
     public const string OriginCertificateDraftPrefix = "(?:draft|projet de|brouillon de) ";
     public const string OriginCertificateDraftSuffix = " \\((?:draft|projet|brouillon)\\)";
+    public const string BlanketDesignation = "CUSMA / USMCA / T-MEC Blanket Certification of Origin";
+    public const string BlanketTypeLine = "Certification Type Blanket Certification of Origin";
+    public const string BlanketIssuerStart = "1. Certifier Details";
+    public const string BlanketIssuerEnd = "2. Exporter & Producer Details Same as Certifier (";
+    public const string BlanketImporterStart = "3. Importer Details";
+    public const string BlanketGoods = "Covered Originating Goods";
+    public const string BlanketRole = "Certifier Role Exporter and Producer";
+    public const string BlanketCompanyPattern = "^[^\\p{L}\\p{N}]{0,4}Company:\\s*(.+)$";
+    public const string BlanketCoveragePattern = "^4\\. Blanket Period Covered From (\\d{4}-\\d{2}-\\d{2}) to (\\d{4}-\\d{2}-\\d{2}) inclusive\\.$";
+    public const string BlanketFrom = "Blanket Period From ";
+    public const string BlanketTo = "Blanket Period To ";
+    public const string BlanketScopeExclusions = "\\b(?:draft|brouillon|revoked|cancelled|canceled|except|excluding|limited to|lot|replacement|amended)\\b";
+    public const string BlanketTypeLiteral = "Certification of Origin";
     public const string BlanketPeriodHeading = "(?:[0-9]{1,2}[.)] )?blanket period[:]?";
     public const string BlanketValidityPeriod = "(?:[0-9]{1,2}[.)] )?blanket period[:]? from (.+?) (?:to|through) (.+)";
     public const string DocumentTypes = "bill_of_materials=bill of materials|nomenclature des matériaux|bill_of_materials;supplier_invoice=invoice|supplier invoice|facture|facture fournisseur|supplier_invoice;supplier_label=supplier label|product label|étiquette fournisseur|étiquette produit|supplier_label;origin_certificate=origin certificate|certificate of origin|certificat d'origine|certificat d’origine|origin_certificate;supplier_declaration=supplier declaration|déclaration du fournisseur|supplier_declaration";
