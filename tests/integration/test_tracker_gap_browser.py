@@ -1,4 +1,5 @@
 """Walk Task E from private business discovery through an actual source and back against a synthetic full stack."""
+from datetime import datetime, timezone
 import os
 import re
 import unittest
@@ -44,12 +45,18 @@ class TrackerGapBrowser(unittest.TestCase):
         sign_in(page, self.base + "/", reader=True)
         docs = page.get_by_role("table", name="Documents", exact=True)
         docs.get_by_role("link", name="SYNTH-ROTOR-01 Invented rotor - Engineering BOM", exact=True).press("Enter")
+        started = datetime.now(timezone.utc).date().isoformat()
         page.get_by_role("link", name=re.compile(re.escape(product) + ".*" + revision)).press("Enter")
         expect(page.get_by_role("heading", name=product + " · Rev " + revision, exact=True)).to_be_visible()
         params = parse_qs(urlsplit(urlsplit(page.url).fragment).query)
         self.assertEqual((params["bomReceiptId"], params["productKey"], params["revision"]),
                          ([self.bom], [product], [revision]))
         expect(page.get_by_role("button", name="Run value tracker")).to_have_count(0)
+        expect(page.locator("time[datetime='2026-11-01']").first).to_be_visible()
+        days = {started, datetime.now(timezone.utc).date().isoformat()}
+        expect(page.locator(",".join(f"time[datetime='{day}']" for day in days)).first).to_be_visible()
+        basis_cell = "A12" if product == R1 else "A6"
+        expect(page.get_by_role("link", name=re.compile(basis_cell + "$")).first).to_be_visible()
         return page
 
     def inspect_gap(self, page, product, count, line, part, row, priority=True, native_back=False):
