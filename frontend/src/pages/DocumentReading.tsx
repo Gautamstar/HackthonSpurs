@@ -10,6 +10,7 @@ import { DocumentInspector } from "./DocumentInspector";
 import { DocumentIndex } from "./DocumentIndex";
 import type { DocumentStatus, ReadWarning } from "../api/types";
 import { FailureText } from "../components/FailureReason";
+import { CitedQuote, Highlighted } from "./CitedQuote";
 
 const STATE_KEYS = { Queued: "receipt.stateQueued", Processing: "receipt.stateProcessing",
   Failed: "receipt.stateFailed", Completed: "receipt.stateCompleted" } as const;
@@ -37,9 +38,10 @@ function ReadingWarning({ warning }: { warning: ReadWarning }) {
  * @param props.id - Document receipt identifier.
  * @param props.canReindex - Whether the account can request new embeddings.
  * @param props.locator - Optional original page or exact native cell linked from evidence.
+ * @param props.quote - Optional text cited by a finding, pointed out on the reading.
  */
-export function DocumentReading({ id, locator, canReindex, onVerified }: {
-  id: string; locator?: ReceiptLocator; canReindex: boolean; onVerified?: (id: string) => void;
+export function DocumentReading({ id, locator, quote, canReindex, onVerified }: {
+  id: string; locator?: ReceiptLocator; quote?: string; canReindex: boolean; onVerified?: (id: string) => void;
 }) {
   const [status, setStatus] = useState<DocumentStatus>();
   const [published, setPublished] = useState<PublishedReading>();
@@ -128,6 +130,7 @@ export function DocumentReading({ id, locator, canReindex, onVerified }: {
           <ReadingWarning key={i} warning={w} />)}</ul></>}
         {!result.fragments.length && <p>{msg("documentReading.noReadableFragmentsWereReturned")}</p>}
         {missingLocator && <p role="alert">{msg("receiptReview.locatorMissing", locationText(locator))}</p>}
+        {quote && !result.workbook && <CitedQuote quote={quote} result={result} page={page} />}
         {result.workbook ? <WorkbookReading sheets={result.workbook.sheets} fragments={result.fragments}
           target={locator?.kind === "cells" ? locator : undefined} /> : result.fragments.map((f, i) => result.readerVersion.startsWith("spur/1:") && f.method === "ocr"
           ? <div key={i}>
@@ -137,7 +140,7 @@ export function DocumentReading({ id, locator, canReindex, onVerified }: {
           </div>
           : <p key={i} id={f.locator.kind === "page" ? "reading-page-" + f.locator.page : undefined}
             tabIndex={f.locator.kind === "page" ? -1 : undefined}>
-            <strong>{locationText(f.locator)}</strong> ({f.method}): {f.text}
+            <strong>{locationText(f.locator)}</strong> ({f.method}): <Highlighted text={f.text} quote={quote} />
           </p>)}
       </>}
     </section>

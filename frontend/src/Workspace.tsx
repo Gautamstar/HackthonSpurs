@@ -90,7 +90,7 @@ export function Workspace({ route, user, accountChanged, onSignOut, signingOut, 
         canManage ? <Money real={real} receipts={links.ids} manufacturer={scanName} uploads={intake.money} />
           : <p role="alert">{msg("money.adminOnly")}</p>
       ) : id === "documents" ? (
-        <Documents documentId={route.documentId} locator={route.documentLocator} canUpload={canManage}
+        <Documents documentId={route.documentId} locator={route.documentLocator} quote={route.documentQuote} canUpload={canManage}
           rememberReceipt={links.remember} saved={links.ids} forgetReceipt={links.forget} />
       ) : id === "search" ? (
         <DocumentsSearch key={route.documentId} documentId={route.documentId} />

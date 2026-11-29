@@ -14,6 +14,8 @@ export interface WorkspaceRoute {
   id: RouteId;
   documentId: string;
   documentLocator?: ReceiptLocator;
+  /** Text cited by a finding, pointed out on the reading. */
+  documentQuote?: string;
   assertionId?: string;
   productLineId?: string;
   tracker?: TrackerAddress;

@@ -16,6 +16,8 @@ import "./Documents.css";
 interface DocumentsProps {
   documentId: string;
   locator?: ReceiptLocator;
+  /** Text cited by a finding, pointed out on the reading. */
+  quote?: string;
   canUpload: boolean;
   rememberReceipt: (receipt: string) => void;
   /** Receipts this browser feeds into Open problems and the KPIs. */
@@ -24,7 +26,7 @@ interface DocumentsProps {
 }
 
 /** Show the indexed document workspace, optional receipt/locator, and upload and storage controls for an authorized administrator. */
-export function Documents({ documentId, locator, canUpload, rememberReceipt, saved, forgetReceipt }: DocumentsProps) {
+export function Documents({ documentId, locator, quote, canUpload, rememberReceipt, saved, forgetReceipt }: DocumentsProps) {
   const [stats, setStats] = useState<SearchStats>();
   const [statsError, setStatsError] = useState(false);
   const [refresh, setRefresh] = useState(0);
@@ -70,7 +72,7 @@ export function Documents({ documentId, locator, canUpload, rememberReceipt, sav
       {documentId && (isReceiptId(documentId)
         ? <>
           <p><a href={receiptHref("review", documentId)}>{t(real ? "receiptReview.openReview" : "intake.reviewYourUploads")}</a></p>
-          <DocumentReading key={documentId} id={documentId} locator={locator} canReindex={canUpload}
+          <DocumentReading key={documentId} id={documentId} locator={locator} quote={quote} canReindex={canUpload}
             onVerified={real ? rememberReceipt : undefined} />
         </>
         : <p className="docs__alert docs__alert--error" role="alert">{t("documents.invalidDocumentLink")}</p>)}
