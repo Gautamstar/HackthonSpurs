@@ -133,6 +133,7 @@
   "directory.field.to": "Printed end date",
   "directory.field.origin": "Declared origin",
   "directory.costUnitMissing": "Currency not identified for this value",
+  "fiche.term.ocr_record_boundaries_unverified": "The reader could not verify where individual records begin or end.",
   "fiche.heading": "Document details",
   "fiche.about": "What we read",
   "fiche.guide": "These values come from the source. They can be inspected before review and do not establish origin or compliance.",

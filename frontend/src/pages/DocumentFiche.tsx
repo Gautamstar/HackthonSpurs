@@ -1,4 +1,5 @@
-import { useEffect, useRef } from "react";
+import { ficheCursor, followFicheLink } from "../data/ficheNavigation";
+import { useFicheFocus } from "./fiche/useFicheFocus";
 import type { ObservationPage, RowSelection } from "../api/observations";
 import { observationsUrl } from "../api/observations";
 import { ficheHref } from "../data/receiptRoutes";
@@ -18,11 +19,6 @@ function isPending(page: ObservationPage) {
   return ["awaiting_reading", "awaiting_projection", "queued", "processing"].includes(page.status);
 }
 
-/** A cursor is not an authority; pass a bounded token to the server for receipt and generation validation. */
-function cursorValue(value: unknown): string | undefined {
-  return typeof value === "string" && /^[A-Za-z0-9_-]{32}$/.test(value) ? value : undefined;
-}
-
 /** Address a document's physical row page without saving private labels, user input or drafts. */
 function pageHref(id: string, cursor?: string) {
   return ficheHref(id) + (cursor ? "?after=" + encodeURIComponent(cursor) : "");
@@ -31,23 +27,22 @@ function pageHref(id: string, cursor?: string) {
 /** Present published results before approval, or inspect one exact row and its two distinct relationship windows. */
 export function DocumentFiche({ documentId, rowKey, projectionVersion }: FicheProps) {
   const query = new URLSearchParams(window.location.hash.split("?")[1]);
-  const cursor = cursorValue(query.get("after"));
+  const cursor = ficheCursor(query.get("after"));
   const base = pageHref(documentId, cursor);
   const request = usePrivateRead<ObservationPage>(observationsUrl(documentId, projectionVersion, rowKey, cursor), isPending);
   const doc = request.data;
-  const title = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { if (rowKey && doc) title.current?.focus(); }, [rowKey, doc]);
+  const { panel, heading } = useFicheFocus(window.location.hash, !!doc, rowKey);
   if (request.error) return <section className="panel fiche"><ReadProblem code={request.error} retry={request.retry} />
     {(rowKey || cursor) && <a href={ficheHref(documentId)}>{t("fiche.openCurrent")}</a>}</section>;
   if (!doc) return <p role="status">{t("fiche.loading")}</p>;
   const selected = rowKey ? doc.items.find(row => row.rowKey === rowKey) : undefined;
   const selection: RowSelection | undefined = selected && { documentId, rowKey: selected.rowKey, projectionVersion: doc.projectionVersion };
-  const previous = history.state?.fichePage?.doc === documentId ? cursorValue(history.state.fichePage.previous) : undefined;
-  return <article className="panel fiche">
+  const previous = history.state?.fichePage?.doc === documentId ? ficheCursor(history.state.fichePage.previous) : undefined;
+  return <article ref={panel} onClick={followFicheLink} className="panel fiche">
     {selection && selected ? <>
-      <a href={base}>{t("fiche.doc")}</a>
+      <a href={base} data-fiche-return>{t("fiche.doc")}</a>
       <p className="fiche-eyebrow">{t("fiche.selected")} · {term(selected.kind)}</p>
-      <h1 ref={title} tabIndex={-1}>{selected.label || term(selected.kind)}</h1>
+      <h1 ref={heading} tabIndex={-1}>{selected.label || term(selected.kind)}</h1>
       <p>{t("fiche.version", selection.projectionVersion)} · <SourceLink selection={selection} locator={selected.locator} /></p>
       {selected.issues.length > 0 && <aside><h2>{t("fiche.issues")}</h2><Reasons codes={selected.issues} /></aside>}
       <FicheFields selection={selection} fields={selected.fields} />

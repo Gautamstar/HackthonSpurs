@@ -1,3 +1,4 @@
+import { backToBusinessHref, followFicheLink } from "../data/ficheNavigation";
 import { useEffect, useRef } from "react";
 import { apiMode } from "../api/client";
 import type { DirectoryScope } from "../api/evidenceDirectory";
@@ -43,8 +44,8 @@ function DocumentDetail({ documentId, address, addressKey, navigation, canUpload
 
   if (!real || isReading)
     return <section className="docs">
-      <nav className="directory__back" aria-label={t("directory.navigation")}>
-        <a ref={back} href={real ? ficheHref(documentId, address?.rowKey, address?.projectionVersion) : returnList}>
+      <nav onClick={followFicheLink} className="directory__back" aria-label={t("directory.navigation")}>
+        <a ref={back} data-fiche-return href={real ? backToBusinessHref(documentId, address?.rowKey, address?.projectionVersion) : returnList}>
           {real ? t("directory.backToReading") : t("directory.return", t("directory.documents"))}
         </a>
         {real && origin && <a href={returnList}>{t("directory.return", t(`directory.${origin.collection}`))}</a>}
@@ -56,7 +57,7 @@ function DocumentDetail({ documentId, address, addressKey, navigation, canUpload
     </section>;
 
   return <section className="docs">
-    <nav className="directory__back" aria-label={t("directory.navigation")}>
+    <nav onClick={followFicheLink} className="directory__back" aria-label={t("directory.navigation")}>
       <a ref={back} href={returnList}>{t("directory.return", t(`directory.${origin?.collection ?? "documents"}`))}</a>
     </nav>
     <DocumentFiche key={addressKey ?? documentId} documentId={documentId}

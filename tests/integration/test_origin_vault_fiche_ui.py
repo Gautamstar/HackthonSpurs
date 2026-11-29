@@ -56,15 +56,20 @@ class BusinessFicheBrowser(WorkspaceBrowser):
         expect(page).to_have_url(re.compile(r"after="))
         page_url = page.url
         row = fiche.locator(".fiche-rows > li > a").first
+        row_name = row.inner_text()
         row.click()
         expect(fiche.get_by_role("table")).to_be_visible()
         target = fiche.locator("table a[href*='/cell?']").first
+        target_href = target.get_attribute("href")
         target.click()
         expect(page.locator("[data-reading-cell]:focus")).to_be_visible()
-        page.go_back()
+        page.get_by_role("link", name="Back to business reading").click()
         expect(fiche.get_by_role("table")).to_be_visible()
+        expect(target).to_be_focused()
+        self.assertEqual(target.get_attribute("href"), target_href)
         fiche.get_by_role("link", name="Back to document details").click()
         expect(page).to_have_url(page_url)
+        expect(fiche.locator(".fiche-rows > li > a").filter(has_text=row_name).first).to_be_focused()
         self.assertEqual(authority_counts(), before)
 
     def test_recorded_and_possible_links_remain_distinct(self):
@@ -87,9 +92,12 @@ class BusinessFicheBrowser(WorkspaceBrowser):
         page.reload()
         use = fiche.locator(".fiche-relations > ul").first
         expect(use.get_by_text("Currently usable", exact=True)).to_be_visible()
-        use.locator("a[href*='/fiche?']").click()
+        counterpart = use.locator("a[href*='/fiche?']")
+        counterpart.click()
         expect(page).to_have_url(re.compile(self.docs[BOM] + r"/fiche\?"))
         expect(fiche.locator(".fiche-relations > ul").first.get_by_text("Currently usable", exact=True)).to_be_visible()
+        page.go_back()
+        expect(counterpart).to_be_focused()
         self.assertEqual(authority_counts(), before)
 
     def test_scanned_row_is_not_a_transcript_line(self):
