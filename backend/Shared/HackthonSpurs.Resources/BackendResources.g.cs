@@ -1047,6 +1047,9 @@ public static class InvoiceObservation
     public const string ItemKeySuffix = "/invoice-item";
     public const int MaxLines = 64;
     public const int MaxComparisonDigits = 12;
+    public const string SupplierHeading = "Proveedor";
+    public const string BuyerHeading = "Comprador";
+    public const string SinglePageMark = "1/1";
     public const string Titles = "factura de materiales|materials invoice|supplier invoice|invoice|facture de matériaux|facture fournisseur";
     public const string Sections = "detalle del suministro|supply details|material details|item details|détail de la fourniture|détail des articles";
     public const string HeaderLabels = "invoiceNumber=factura|número de factura|invoice number|invoice no.|numéro de facture;supplier=proveedor|supplier|fournisseur;documentDate=fecha|fecha de factura|invoice date|date de la facture";

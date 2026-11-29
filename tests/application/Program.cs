@@ -12,6 +12,7 @@ await CandidateChecks.RunAsync();
 ObservationChecks.Run();
 PublishedTextObservationChecks.Run();
 StoredInvoiceObservationChecks.Run();
+NativeInvoiceChecks.Run();
 ObservedUnavailableLabelChecks.Run();
 CsvObservationBandsChecks.Run();
 NativeTabularSchemaChecks.Run();

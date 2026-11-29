@@ -43,7 +43,10 @@ internal static class PublishedInvoiceObservations
         var locator = source.GetProperty(WireFields.Locator);
         if (locator.GetProperty(WireFields.Kind).GetString() != Wire.Page) return;
         var text = source.GetProperty(WireFields.Text).GetString();
-        if (string.IsNullOrWhiteSpace(text) || ReadFields(text, ct) is not { } match) return;
+        if (string.IsNullOrWhiteSpace(text)) return;
+        var pairs = publication.GetProperty(WireFields.ReaderVersion).GetString() == Wire.LocalPdfVersion ?
+            InvoiceGeometryPairs.Read(source, text, ct) : [];
+        if (ReadFields(text, pairs, ct) is not { } match) return;
         var part = match.Single(field => field.Field == CandidateFields.PartId);
         var line = part.Evidence[0].Locator;
         var local = new List<string>();
@@ -58,7 +61,7 @@ internal static class PublishedInvoiceObservations
     }
 
     /// <summary>Gather unique same-line pairs under one named section; never borrow adjacent, repeated or foreign labels from text.</summary>
-    private static List<ObservationField>? ReadFields(string text, CancellationToken ct)
+    private static List<ObservationField>? ReadFields(string text, Dictionary<int, (string Label, string Value)> pairs, CancellationToken ct)
     {
         List<ObservationField> fields = [];
         ObservationField? total = null;
@@ -74,6 +77,11 @@ internal static class PublishedInvoiceObservations
             if (line.Length == 0) continue;
             var place = new ObservationLocator(Wire.Page, Page: 1, Fragment: 1, Line: number);
             var isPair = TryPair(line, out var label, out var value);
+            if (!isPair && pairs.TryGetValue(number, out var located))
+            {
+                (label, value) = located;
+                isPair = true;
+            }
             if (Titles.Contains(line))
             {
                 if (title is not null || inside) return null;

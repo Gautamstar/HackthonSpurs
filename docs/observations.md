@@ -89,6 +89,8 @@ Read [the private inspection contract](api/README.md#inspect-the-private-busines
 
 For a stored one-page, single-fragment invoice, an explicit invoice title and number plus a named supply section can identify **one provisional material**. Label/value pairs must be printed together with supported delimiters. Every value retains its literal and its own physical line citation. The lot can be absent. A printed invoice total is attributable to this item only with matching currency and an exact quantity-times-unit-cost reconciliation. Duplicated or ambiguous item boundaries and multipage inputs do not trigger this rule. A declared country is not a certificate or an approved origin relationship.
 
+For native PDF invoices with supplier and buyer columns, stored word boxes must reproduce the transcript in order and separate both parties and the item values. Unknown or misaligned body lines are not joined by proximity. The same arithmetic, currency and citation checks apply.
+
 New projections use the usual database-only observation worker. For a previously terminal **unclassified** receipt or the exact same already recovered **partial** invoice, an operator can run the updated Worker image once with the command below, using its existing PostgreSQL runtime credentials on the private database network. The command is not an HTTP API: supply **no** storage mount, model credentials, document bytes or OCR endpoint. Do not rerun admission or the technical reading.
 
 ```text
