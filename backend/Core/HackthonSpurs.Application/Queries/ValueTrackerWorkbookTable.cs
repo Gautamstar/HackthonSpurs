@@ -31,7 +31,7 @@ internal static class ValueTrackerWorkbookTable
                         !fields.TryAdd(field, new(cell, field, unit))) ambiguous = true;
                 }
                 if (!ambiguous && required.All(fields.ContainsKey))
-                    yield return new(row[0].Row, row[begin].Column, fields);
+                    yield return new(row[0].Row, row[begin].Column, row[end - 1].Column, fields);
                 begin = end;
             }
         }
@@ -87,13 +87,19 @@ internal static class ValueTrackerWorkbookTable
     }
 
     /// <summary>Require exactly one source note declaring the finished-unit currency in the allowed area.</summary>
-    internal static WorkbookCandidateCell? CostBasis(IEnumerable<WorkbookCandidateCell> notes, string currency)
+    internal static WorkbookCandidateCell? CostBasis(IEnumerable<WorkbookCandidateCell> notes, string currency) =>
+        Basis(notes) is { } match && string.Equals(match.Currency, currency, StringComparison.OrdinalIgnoreCase) ? match.Cell : null;
+
+    /// <summary>Identify the one literal cost-basis note even when inputs are unpriced or zero.</summary>
+    internal static WorkbookCandidateCell? CostBasisNote(IEnumerable<WorkbookCandidateCell> notes) => Basis(notes)?.Cell;
+
+    /// <summary>Read exactly one explicit finished-unit currency statement from notes in the same native block.</summary>
+    private static (WorkbookCandidateCell Cell, string Currency)? Basis(IEnumerable<WorkbookCandidateCell> notes)
     {
         var matched = notes.Where(LiteralText).SelectMany(cell => cell.Text.Split('.', StringSplitOptions.TrimEntries)
             .Select(clause => (Cell: cell, Match: BasisNote.Match(clause))))
             .Where(note => note.Match.Success).Take(2).ToArray();
-        return matched is [{ Cell: { } cell, Match: { } match }] &&
-            string.Equals(match.Groups[1].Value, currency, StringComparison.OrdinalIgnoreCase) ? cell : null;
+        return matched is [{ Cell: { } cell, Match: { } match }] ? (cell, match.Groups[1].Value) : null;
     }
 
     /// <summary>Build exact single-cell addresses in citation order within a known selected sheet.</summary>

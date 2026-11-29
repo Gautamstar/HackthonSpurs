@@ -26,7 +26,7 @@ internal sealed class ScopedOriginIntegrityChecks
         var reviewSources = new ReviewSources(new ExtractEvidenceCandidates(originals));
         var rows = new ProductReviewRows(reviewSources, originals);
         products = new(ledger, rows, clock);
-        tracker = new(new NativeBomProjection(originals), ledger, products, clock);
+        tracker = new(new NativeBomProjection(originals), ledger, products, clock, TrackerObservationFixture.None);
         create = new(rows, ledger, clock);
         link = new(ledger, rows, products, ledger, clock);
         review = new(reviewSources, originals);

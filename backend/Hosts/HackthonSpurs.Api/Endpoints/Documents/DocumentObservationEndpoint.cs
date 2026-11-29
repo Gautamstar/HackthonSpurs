@@ -25,7 +25,8 @@ internal static class DocumentObservationEndpoint
         var query = request.Query;
         int limit = ObservationDetail.DefaultLimit, after = 0;
         if (query.Any(k => k.Value.Count != 1 || k.Key is not
-            (Wire.InventoryLimit or Wire.InventoryCursor or ObservationDetail.RowKey or ObservationDetail.Version))) return ApiProblems.Error(Errors.InvalidObservationQuery);
+            (Wire.InventoryLimit or Wire.InventoryCursor or ObservationDetail.RowKey or ObservationDetail.Version
+             or ObservationDetail.SourceFingerprint))) return ApiProblems.Error(Errors.InvalidObservationQuery);
         if (query.TryGetValue(Wire.InventoryLimit, out var size) &&
             (!int.TryParse(size[0], NumberStyles.None, CultureInfo.InvariantCulture, out limit)
             || limit is < 1 or > ObservationDetail.MaxLimit)) return ApiProblems.Error(Errors.InvalidObservationQuery);
@@ -35,12 +36,18 @@ internal static class DocumentObservationEndpoint
         if (query.TryGetValue(Wire.InventoryCursor, out var cursor) &&
             (rowKey is not null || !Decode(cursor[0], key, out after))) return ApiProblems.Error(Errors.InvalidObservationQuery);
         int pinned = ObservationQueue.Version;
-        if (query.TryGetValue(ObservationDetail.Version, out var version) &&
+        bool hasVersion = query.TryGetValue(ObservationDetail.Version, out var version);
+        if (hasVersion &&
             (!int.TryParse(version[0], NumberStyles.None, CultureInfo.InvariantCulture, out pinned) || pinned < 1))
             return ApiProblems.Error(Errors.InvalidObservationQuery);
-        var page = await reads.ReadAsync(key, after, limit, rowKey, ct);
+        bool hasFingerprint = query.TryGetValue(ObservationDetail.SourceFingerprint, out var fingerprintValues);
+        string? fingerprint = fingerprintValues.FirstOrDefault();
+        if (hasFingerprint && (fingerprint is null || rowKey is null || !hasVersion || !ValidFingerprint(fingerprint)))
+            return ApiProblems.Error(Errors.InvalidObservationQuery);
+        var page = await reads.ReadAsync(key, after, limit, rowKey, ct, fingerprint);
         if (page is null) return ApiProblems.NotFound();
-        if (page.ProjectionVersion != pinned) return ApiProblems.Error(Errors.ObservationVersionChanged);
+        if (page.ProjectionVersion != pinned || !page.FingerprintMatches)
+            return ApiProblems.Error(Errors.ObservationVersionChanged);
         if (rowKey is not null && page.Items.Length == 0) return ApiProblems.Error(Errors.ObservationRowNotFound);
         return Results.Ok(new { page.DocumentId, page.ReadingState, page.Status, page.FailureCode, page.MediaType,
             page.SendToOcr, OriginalDownloadAllowed = !configuration.GetValue<bool>(SettingNames.ObjectStoreEnabled),
@@ -48,6 +55,10 @@ internal static class DocumentObservationEndpoint
             page.Issues, page.ObservedRows, page.RowCount, page.FieldCount, page.Items,
             NextCursor = page.NextOrdinal is { } ordinal ? Encode(key, ordinal) : null });
     }
+
+    /// <summary>Validate an exact lowercase SHA-256 publication fingerprint before reading any rows.</summary>
+    private static bool ValidFingerprint(string value) => value.Length == Policy.ReviewDigestLength &&
+        value.All(c => c is >= '0' and <= '9' or >= 'a' and <= 'f');
 
     /// <summary>Encode receipt id, current version and the last published ordinal as one URL-safe cursor.</summary>
     private static string Encode(Guid id, int ordinal)

@@ -684,6 +684,8 @@ public static class WireFields
 
 public static class ValueTrackerWire
 {
+    public const string ObservationUnavailable = "observation_unavailable";
+    public const string ObservationAmbiguous = "observation_ambiguous";
     public const string NotSelected = "not_selected";
     public const string Unavailable = "unavailable";
     public const string RevisionUnconfirmed = "revision_unconfirmed";
@@ -1022,6 +1024,7 @@ public static class ObservationWire
 
 public static class ObservationDetail
 {
+    public const string SourceFingerprint = "sourceFingerprint";
     public const string Route = "/{id}/observations";
     public const string RowKey = "rowKey";
     public const int DefaultLimit = 10;

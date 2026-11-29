@@ -16,6 +16,7 @@ await ReviewChecks.RunAsync();
 await ProductProofChecks.RunAsync();
 await ProductCertificateChecks.RunAsync();
 await TrackerOriginChecks.RunAsync();
+await TrackerReadProvenanceChecks.RunAsync();
 await TrackerOriginAuthorityChecks.RunAsync();
 await ScopedOriginIntegrityChecks.RunAsync();
 await BlanketSupplierChecks.RunAsync();

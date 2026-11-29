@@ -36,7 +36,14 @@ internal sealed class ProductProofTestLedger : IProductLineReads, IProductLineWr
 
 
     /// <inheritdoc />
-    public Task<T> ReadSnapshotAsync<T>(Func<CancellationToken, Task<T>> read, CancellationToken ct) => read(ct);
+    public async Task<T> ReadSnapshotAsync<T>(Func<CancellationToken, Task<T>> read, CancellationToken ct)
+    {
+        ReadingSnapshot = true;
+        try { return await read(ct); }
+        finally { ReadingSnapshot = false; }
+    }
+
+    internal bool ReadingSnapshot { get; private set; }
 
     /// <inheritdoc />
     public Task<IReadOnlyList<ProductLine>> ListAsync(int offset, int limit, CancellationToken ct) =>

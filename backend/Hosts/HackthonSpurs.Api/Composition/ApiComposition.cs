@@ -75,6 +75,7 @@ internal static class ApiComposition
         builder.Services.AddScoped<ProofCaseReliance>();
         builder.Services.AddScoped<SaveProofCaseAction>();
         builder.Services.AddScoped<NativeBomProjection>();
+        builder.Services.AddScoped<ITrackerObservationReads, PostgresTrackerObservationReads>();
         builder.Services.AddScoped<PrivateValueTrackerQueries>();
         builder.Services.AddScoped<CreateProductLine>();
         builder.Services.AddScoped<LinkProductSource>();

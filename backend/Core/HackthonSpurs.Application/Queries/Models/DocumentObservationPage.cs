@@ -6,4 +6,4 @@ namespace HackthonSpurs.Application.Queries;
 public sealed record DocumentObservationPage(Guid DocumentId, string ReadingState, string Status, string? FailureCode,
     string MediaType, bool SendToOcr, DateTimeOffset CreatedAt, int ProjectionVersion, string? SourceFingerprint,
     string? ReaderVersion, string[] Issues, int ObservedRows, int RowCount, int FieldCount,
-    ObservationRow[] Items, int? NextOrdinal);
+    ObservationRow[] Items, int? NextOrdinal, bool FingerprintMatches = true);

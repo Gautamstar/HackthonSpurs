@@ -171,6 +171,25 @@ a pending or failed receipt is a 409. A published receipt that does not prove th
 requested scope yields an empty or incomplete view with explicit issue codes; it does not
 fall back to another product, revision or receipt.
 
+The view includes `asOf`, the UTC calendar date actually used to qualify evidence.
+`costBasisDate`, when present, identifies a uniquely printed ISO date and its exact
+native cell in the selected BOM. It must be grouped in the same native note area
+as the unique statement of the material cost basis; visual spacing is acceptable.
+Several annotations, malformed text or an unbound date yield null. Neither the
+optional costing receipt, receipt date nor evaluation date substitutes for it.
+A missing or zero cost on another input does not erase a clearly cited printed date.
+
+Each row retains its native cell citation. An optional `observation` supplies the
+receipt, current projection version, stored opaque row key and source fingerprint
+verified together in one read-only batch in the same snapshot. The reader compares
+the same physical workbook sheet, row, header and column block; sharing a part or
+row number does not select another band. If unavailable or ambiguous, `observation`
+is null and `observationIssue` is `observation_unavailable` or
+`observation_ambiguous`; a verified address has a null issue. Neither state alters
+inputs, original citations, prices, or proof. To open it without accidentally
+reading a changed publication, include its `rowKey`, `projectionVersion` and
+`sourceFingerprint` on the [exact observation read](#inspect-the-private-business-result).
+
 Each line distinguishes native workbook values from qualifying, current, linked Product
 proof. Origin follows the workbook baseline for the exact selected receipt and physical
 input row. Manual references, another revision or receipt, supplier addresses, HS codes,
@@ -190,6 +209,10 @@ when the scoped material denominator is complete; `evidenceCoveragePercent` is
 `100 × (regionalValue + nonRegionalValue) / totalValue` for a positive complete
 denominator. `regionalEvidencePercent` uses only `regionalValue` as the numerator.
 Both are null with an incomplete or zero denominator and labeled separately.
+`priorityIndex` is the zero-based physical index into the returned `lines` for the
+largest strictly positive comparable cost with unknown documentary origin. Ties
+retain source order. It is null for incomplete or zero denominators, incomparable
+amounts, or no positive unknown value. A missing cost and genuine zero are distinct.
 Separately reported standard finished-unit cost, even if its revision
 matches, is not the material denominator or a net-cost determination. These are private
 documentary evidence metrics, **not** a regional-value-content percentage, origin
@@ -273,6 +296,13 @@ and posting `keep_baseline` returns HTTP 409 (`product_reliance_unavailable`) wi
 a decision. See [Product proof](../product-proof.md).
 
 ### Inspect the private business result
+
+For an exact tracker or other saved row address, pass `sourceFingerprint` only
+with both `rowKey` and an explicit `projectionVersion`. It is 64 lowercase
+hexadecimal characters. With the optional pin, a changed observation run or
+technical publication returns `409 observation_version_changed`, without rows.
+Unpinned reads retain their existing receipt, pagination and pending behavior.
+
 
 The private web workspace opens a receipt at its business details first. Follow a named row to its literal fields, source coordinates and separately labeled recorded links or possible matches; no review is required. From an exact citation return to its pinned row or the originating directory. A native sheet cell, a CSV coordinate (including an explicit blank), and a PDF transcript line or visual band are not interchangeable. The technical reading and policy-permitted original remain separate from this provisional view.
 

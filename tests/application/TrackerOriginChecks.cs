@@ -24,7 +24,7 @@ internal sealed class TrackerOriginChecks
     {
         var rows = new ProductReviewRows(new ReviewSources(new ExtractEvidenceCandidates(originals)), originals);
         var products = new ProductLineQueries(ledger, rows, clock);
-        tracker = new(new NativeBomProjection(originals), ledger, products, clock);
+        tracker = new(new NativeBomProjection(originals), ledger, products, clock, TrackerObservationFixture.None);
         create = new(rows, ledger, clock);
         link = new(ledger, rows, products, ledger, clock);
         rely = new(ledger, products, ledger, clock);

@@ -53,7 +53,7 @@ internal static class BlanketSupplierChecks
         var baselineSource = new ProductSourceRef(bom, (await query.ListAsync(bom,0,50,default)).Value!.Items
             .Where(i => i.WorkbookRow?.Row == 4 && i.Source.Field is "productId" or "lineId" or "partId" or "supplier")
             .Select(i => new ProductAssertionRef(i.AssertionId, i.Version)).ToArray());
-        var tracker = new PrivateValueTrackerQueries(new NativeBomProjection(pubs), ledger, products, clock);
+        var tracker = new PrivateValueTrackerQueries(new NativeBomProjection(pubs), ledger, products, clock, TrackerObservationFixture.None);
         // Read the same native scope before approval, after approval, and after an explicit link.
         async Task Coverage(decimal regional, decimal percent)
         {

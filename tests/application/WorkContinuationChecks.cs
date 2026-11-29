@@ -109,7 +109,7 @@ internal static class WorkContinuationChecks
         }
 
         /// <inheritdoc />
-        public async Task<DocumentObservationPage?> ReadAsync(Guid id, int after, int limit, string? rowKey, CancellationToken ct)
+        public async Task<DocumentObservationPage?> ReadAsync(Guid id, int after, int limit, string? rowKey, CancellationToken ct, string? fingerprint = null)
         {
             if (rowKey is null || await RowAsync(id, rowKey, ct) is not { } source) return null;
             var row = new ObservationRow(rowKey, source.Reference.Kind, source.ScopeKey, null, source.Reference.Locator,

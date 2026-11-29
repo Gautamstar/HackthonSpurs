@@ -33,8 +33,12 @@ public sealed class NativeBomProjection(IDocumentReads documents)
         if (inputs.Any(row => row.ExtendedCost is null)) issues.Add(ValueTrackerWire.BomInputCostUnavailable);
         var bomRevision = bom is null ? null : new ValueTrackerRevision(bom.Scope.Revision,
             bom.Scope.DrawingId, bom.Scope.Status, bom.Scope.Source);
-        if (costingDocumentId is not { } costingId)
-            return new(new(bomRevision, inputs, null, ValueTrackerWire.NotSelected, issues, inputsComplete));
+        var result = new NativeBomProjectionResult(bomRevision, inputs, null, ValueTrackerWire.NotSelected, issues, inputsComplete)
+        {
+            CostBasisDate = bom is not null ? TrackerPrintedBasis.Date(bom, cells!) : null,
+            ObservationBatch = bom is not null && inputs.Length > 0 ? ObservationBatch(bom, inputs) : null
+        };
+        if (costingDocumentId is not { } costingId) return new(result);
 
         var costing = await ReadAsync(costingId, ct);
         if (costing.Error is not null) return new(Error: costing.Error);
@@ -44,7 +48,20 @@ public sealed class NativeBomProjection(IDocumentReads documents)
             : costRevision != revision ? (ValueTrackerWire.RevisionMismatch, ValueTrackerWire.CostingRevisionMismatch)
             : (ValueTrackerWire.RevisionMatched, null);
         if (issue is not null) issues.Add(issue);
-        return new(new(bomRevision, inputs, amount, compatibility, issues, inputsComplete));
+        return new(result with { FinishedUnitCost = amount, CostCompatibility = compatibility });
+    }
+
+    /// <summary>Capture exactly the selected BOM block's header anchors and the first real data cell in each physical input.</summary>
+    private static TrackerObservationBatch ObservationBatch(ValueTrackerBomSheet bom, IReadOnlyList<ValueTrackerInput> inputs)
+    {
+        var header = bom.Header;
+        var scope = bom.Scope;
+        var rows = inputs.Select((input, index) => new TrackerObservationAnchor(input.Row, bom.Rows[index]
+            .FirstOrDefault(cell => cell.Column >= header.FirstColumn && cell.Column <= header.LastColumn)?.Column,
+            input.LineId, input.PartId)).ToArray();
+        return new(scope.Source.DocumentId, scope.Source.Sheet, scope.ProductKey, scope.Revision, header.Row,
+            header.FirstColumn, header.LastColumn, header.Fields[CandidateFields.LineId].Cell.Column,
+            header.Fields[CandidateFields.PartId].Cell.Column, rows);
     }
 
     /// <summary>Preserve receipt availability and decode only matching published native receipts; invalid source shapes yield no cells.</summary>

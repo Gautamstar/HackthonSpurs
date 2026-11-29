@@ -13,10 +13,17 @@ public sealed class PostgresDocumentObservationReads(DocumentsDb db) : IDocument
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private const string Sql = """
-        WITH selected AS MATERIALIZED (
+        WITH guard AS MATERIALIZED (
+            SELECT @fingerprint IS NULL OR EXISTS (
+                SELECT 1 FROM document_observation_runs run JOIN document_jobs job ON job."Id" = run.document_id
+                WHERE run.document_id = @id AND run.projection_version = @version AND run.queue_state = 'terminal'
+                  AND job."State" = 'Completed' AND run.source_fingerprint = @fingerprint
+                  AND run.source_fingerprint = encode(sha256(convert_to(job."ResultJson"::text, 'UTF8')), 'hex')
+            ) AS matched
+        ), selected AS MATERIALIZED (
             SELECT * FROM document_observation_rows
             WHERE document_id = @id AND projection_version = @version AND ordinal > @after
-              AND (@key IS NULL OR row_key = @key)
+              AND (@key IS NULL OR row_key = @key) AND (SELECT matched FROM guard)
             ORDER BY ordinal LIMIT @probe
         ), page AS MATERIALIZED (SELECT * FROM selected ORDER BY ordinal LIMIT @take)
         SELECT json_build_object(
@@ -25,7 +32,7 @@ public sealed class PostgresDocumentObservationReads(DocumentsDb db) : IDocument
             'status', coalesce(o.outcome, o.queue_state, CASE j."State"
                 WHEN 'Failed' THEN 'unavailable' WHEN 'Completed' THEN 'awaiting_projection' ELSE 'awaiting_reading' END),
             'projectionVersion', @version, 'sourceFingerprint', o.source_fingerprint, 'readerVersion', o.reader_version,
-            'issues', coalesce(o.issues,'[]'), 'observedRows', coalesce(o.observed_rows,0),
+            'fingerprintMatches', (SELECT matched FROM guard), 'issues', coalesce(o.issues,'[]'), 'observedRows', coalesce(o.observed_rows,0),
             'rowCount', coalesce(o.row_count,0), 'fieldCount', coalesce(o.field_count,0),
             'items', coalesce((SELECT json_agg(json_build_object(
                 'rowKey', p.row_key, 'kind', p.kind, 'label', p.label, 'scopeKey', p.scope_key,
@@ -42,7 +49,7 @@ public sealed class PostgresDocumentObservationReads(DocumentsDb db) : IDocument
         """;
 
     /// <inheritdoc />
-    public async Task<DocumentObservationPage?> ReadAsync(Guid id, int after, int limit, string? rowKey, CancellationToken ct)
+    public async Task<DocumentObservationPage?> ReadAsync(Guid id, int after, int limit, string? rowKey, CancellationToken ct, string? fingerprint = null)
     {
         var version = ObservationQueue.Version;
         var take = limit;
@@ -52,7 +59,8 @@ public sealed class PostgresDocumentObservationReads(DocumentsDb db) : IDocument
             new NpgsqlParameter(nameof(id), id), new NpgsqlParameter(nameof(version), version),
             new NpgsqlParameter(nameof(after), after), new NpgsqlParameter(nameof(take), take),
             new NpgsqlParameter(nameof(probe), probe),
-            new NpgsqlParameter(nameof(key), NpgsqlDbType.Text) { Value = (object?)key ?? DBNull.Value }).ToListAsync(ct);
+            new NpgsqlParameter(nameof(key), NpgsqlDbType.Text) { Value = (object?)key ?? DBNull.Value },
+            new NpgsqlParameter(nameof(fingerprint), NpgsqlDbType.Text) { Value = (object?)fingerprint ?? DBNull.Value }).ToListAsync(ct);
         return rows.Count == 0 ? null : JsonSerializer.Deserialize<DocumentObservationPage>(rows[0], Json);
     }
 }

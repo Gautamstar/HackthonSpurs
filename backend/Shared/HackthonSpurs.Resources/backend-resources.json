@@ -916,6 +916,8 @@
     "ImageUrl": "image_url"
   },
   "ValueTrackerWire": {
+    "ObservationUnavailable": "observation_unavailable",
+    "ObservationAmbiguous": "observation_ambiguous",
     "NotSelected": "not_selected",
     "Unavailable": "unavailable",
     "RevisionUnconfirmed": "revision_unconfirmed",
@@ -1236,6 +1238,7 @@
     "RowCount": "rowCount"
   },
   "ObservationDetail": {
+    "SourceFingerprint": "sourceFingerprint",
     "Route": "/{id}/observations",
     "RowKey": "rowKey",
     "DefaultLimit": 10,

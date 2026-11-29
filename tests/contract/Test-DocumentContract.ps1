@@ -120,6 +120,7 @@ foreach ($op in @($tracker, $trackerScopes)) {
 $partialTracker = $tracker.responses['200'].content['application/json'].examples.allOriginUnknown.value.Clone()
 $partialTracker.denominatorComplete = $false
 $partialTracker.totalValue = $null
+$partialTracker.priorityIndex = $null
 $partialTracker.evidenceCoveragePercent = $null
 $partialTracker.regionalEvidencePercent = $null
 Require (Matches-Schema $spec.components.schemas.PrivateValueTracker $partialTracker) 'Incomplete tracker should allow a compatible known subtotal without a percentage.'
@@ -128,6 +129,19 @@ Require (-not (Matches-Schema $spec.components.schemas.PrivateValueTracker $part
 $partialTracker.evidenceCoveragePercent = $null
 $partialTracker.regionalEvidencePercent = 20
 Require (-not (Matches-Schema $spec.components.schemas.PrivateValueTracker $partialTracker)) 'Incomplete tracker must not claim demonstrated regional percentage.'
+$partialTracker.regionalEvidencePercent = $null
+$partialTracker.priorityIndex = 0
+Require (-not (Matches-Schema $spec.components.schemas.PrivateValueTracker $partialTracker)) 'Incomplete tracker must not rank a material by value.'
+$trackerLine = $tracker.responses['200'].content['application/json'].examples.allOriginUnknown.value.lines[0].Clone()
+$pointer = $trackerLine.observation.Clone()
+$pointer.Remove('sourceFingerprint')
+Require (-not (Matches-Schema $spec.components.schemas.TrackerObservation $pointer)) 'A navigation pointer must bind its publication fingerprint.'
+$trackerLine.observation = $null
+Require (-not (Matches-Schema $spec.components.schemas.TrackerInput $trackerLine)) 'Unavailable tracker navigation needs an explanatory reason.'
+$trackerLine.observationIssue = 'observation_ambiguous'
+Require (Matches-Schema $spec.components.schemas.TrackerInput $trackerLine) 'Ambiguous tracker navigation preserves the native cited row.'
+$pin = $observations.parameters | Where-Object name -CEQ 'sourceFingerprint'
+Require ($pin -and (Matches-Schema $pin.schema ('a' * 64)) -and !(Matches-Schema $pin.schema ('A' * 64))) 'An optional observation fingerprint must be lowercase and complete.'
 Require (-not (Matches-Schema $spec.components.schemas.TrackerHsHint @{value='8479.90'})) 'A documentary HS hint requires the exact source citation.'
 foreach ($op in @($caseRoute.get, $caseRoute.post, $continuation.get, $continuation.post, $applicability, $directory, $observations, $upload, $status, $result, $candidates, $reviews, $reviewDetail, $reviewSave, $index, $search, $stats, $chunks, $reindex)) {
     foreach ($entry in $op.responses.GetEnumerator()) {
