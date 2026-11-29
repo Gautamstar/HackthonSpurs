@@ -7,6 +7,14 @@ individual receipt review endpoints to accept, correct or reject a specific
 assertion version. A corrected approved value is reported separately from its
 original literal and citation.
 
+In the case, **Review** opens one editor next to the exact cited assertion,
+including when the claim list is long. The editor receives focus once its read
+resolves. Escape, **Close review**, or **Cancel** during a correction returns
+to the same claim without saving. A confirmed review refreshes the case and
+returns to that claim at its current version. An uncertain save keeps the
+editor and its exact retry until the outcome can be checked. Reviewing never
+links a source.
+
 ## Operands and intent
 
 `GET /api/documents/{id}/proof-case?projectionVersion=<version>&rowKey=<key>`

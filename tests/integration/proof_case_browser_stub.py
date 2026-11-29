@@ -90,6 +90,7 @@ class CaseBrowserStub:
         self.journal = {}
         self.generation = 1
         self.review_version = 1
+        self.review_head = None
         self.lose_next_ack = False
         self.wrong_source = False
         self.identical_details = False
@@ -158,9 +159,11 @@ class CaseBrowserStub:
             self.review_posts.append(route.request.post_data_json)
             self.review_version += 1
             self.generation += 1
-            return route.fulfill(json=self.review_posts[-1] | {"version": self.review_version})
+            self.review_head = self.review_posts[-1] | {"version": self.review_version}
+            return route.fulfill(json=self.review_head)
         return route.fulfill(json=dict(documentId=MATERIAL, assertionId=assertion, projectionVersion=1,
-                                       source=claim["assertion"], version=self.review_version, latestDecision=None, history=[]))
+                                       source=claim["assertion"], version=self.review_version,
+                                       latestDecision=self.review_head, history=[]))
 
     def case_request(self, route, query, method):
         """Store an exact committed payload before losing its first acknowledgement if requested."""
