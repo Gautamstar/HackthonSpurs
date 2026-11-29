@@ -52,7 +52,11 @@ class WorkContinuationUi(unittest.TestCase):
     def test_fresh_resume_exact_exception_and_account_isolation(self):
         """Save a real row issue, take a detour, and resume it by keyboard in a new browser."""
         owner = account(self.base, self.bootstrap)
-        first = self.view(owner, row_address(self.exception_row))
+        first = self.view(owner)
+        nav = first.get_by_role("navigation", name="Main", exact=True)
+        nav.get_by_role("link", name="Exceptions", exact=True).click()
+        matches = first.get_by_role("table", name="Exceptions").get_by_role("row").filter(has_text="Nomenclature")
+        matches.get_by_role("link", name="SYN-PIN", exact=True).press("Enter")
         form = first.get_by_role("region", name="Continue later", exact=True)
         save = form.get_by_role("button", name="Save for later", exact=True)
         expect(save).to_be_enabled()
@@ -116,10 +120,19 @@ class WorkContinuationUi(unittest.TestCase):
         assertion = target["assertionId"]
         expect(page).to_have_url(f"{self.base}/#/review/{self.bom}/assertion/{assertion}")
         expect(page.locator(f"section[data-assertion-id='{assertion}']")).to_be_visible()
+        page.go_back()
+        expect(banner.get_by_role("button", name="Continue", exact=True)).to_be_visible()
+        original_url = page.url
         status, _, _ = api_json(self.base, f"/api/documents/{self.bom}/reviews/{assertion}/decisions",
                                 dict(operationId=operation(0, None)["operationId"], expectedVersion=0,
                                      action="accept", reason="Invented verified field"), cookie)
         self.assertIn(status, {200, 201})
+        banner.get_by_role("button", name="Continue", exact=True).press("Enter")
+        expect(banner.get_by_role("status")).to_contain_text("The saved task is no longer available")
+        expect(banner.get_by_role("link", name="Browse exceptions")).to_be_focused()
+        expect(page).to_have_url(original_url)
+        expect(banner).not_to_contain_text(assertion)
+        self.assertEqual(self.head(page), dict(state="unavailable", version=1, target=None))
         fresh = self.view(owner)
         current = fresh.get_by_role("region", name="Continue work", exact=True)
         expect(current).to_contain_text("The saved task is no longer available")
