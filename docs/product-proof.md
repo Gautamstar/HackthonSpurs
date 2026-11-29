@@ -47,7 +47,9 @@ basis as a component rather than assigning a finished-goods classification.
 4. Optionally select **Choose a saved website capture**. Upload a dated, attributable PDF capture or explicitly
    labelled excerpt with separate printed lines `Source URL: https://…` and `Captured: YYYY-MM-DD` on the cited
    page. Select the literal claim to include its receipt/line coordinate in this private tracker link. The URL and
-   date are shown as transcribed, not fetched or independently authenticated. Website selections are link-specific,
+   date are shown as transcribed, not fetched or independently authenticated. A saved fragment needs exactly one
+   source and one valid calendar date; contradictory or malformed extra markers are not selectable as quotes.
+   Distinguish equal quotes by their capture date, host, page, excerpt and line. Website selections are link-specific,
    not product decisions; marketing claims never enter either numerator. Do not put quotes or client names into the URL.
 
 Tracker coverage additionally checks the exact assertion IDs and review versions recorded with each
