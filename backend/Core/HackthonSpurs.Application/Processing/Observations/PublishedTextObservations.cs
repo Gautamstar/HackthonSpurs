@@ -117,6 +117,8 @@ internal static class PublishedTextObservations
 
     /// <summary>Key by physical page, fragment and either transcript line or visual band, never by content.</summary>
     private static string Key(ObservationLocator locator) => locator.Kind == Wire.CsvCell
-        ? FormattableString.Invariant($"{locator.Kind}/{locator.Row}")
+        ? locator.Column is { } column
+            ? FormattableString.Invariant($"{locator.Kind}/{locator.Row}/{column}")
+            : FormattableString.Invariant($"{locator.Kind}/{locator.Row}")
         : FormattableString.Invariant($"{locator.Kind}/{locator.Page}/{locator.Fragment}/{locator.Line}/{locator.Row}");
 }

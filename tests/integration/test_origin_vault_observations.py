@@ -27,6 +27,8 @@ class OriginVaultObservations(unittest.TestCase):
             ("COST-PART", 15, None, "kg", "USD"),
         )),)))
         sources["position.csv"] = ("text/csv", b"Part,Qty,Unit\r\nSYN-ONE,,EA\r\nSYN-TWO,2,EA")
+        sources["separated.csv"] = ("text/csv",
+            b'Part,Qty,,Unit,Supplier\r\n"WIDE,PART",2,,kg,Separate vendor\r\nVALID-2,4,,EA,Another vendor')
         cls.docs = {name: str(UUID(admit(name, mime, data, reader))) for name, (mime, data) in sources.items()}
         cls.oracle = load_oracle()
         for _ in range(120):
@@ -111,6 +113,18 @@ class OriginVaultObservations(unittest.TestCase):
         missing, = [f for f in row["fields"] if f["key"] == "quantity"]
         self.assertEqual((missing["status"], missing["normalized"]), ("missing", None))
         self.assertTrue(any(e["locator"]["row"] == 2 and e["locator"]["column"] == 2 for e in missing["evidence"]))
+
+    def test_csv_record_recovery_without_crossing_blocks(self):
+        """An uncertain identifier does not end the CSV table or grant a unit or supplier from another block."""
+        rows = self.rows("separated.csv")
+        for number in (2, 3):
+            matching = [row for row in rows if row["locator"]["row"] == number]
+            typed, = [r for r in matching if any(f["key"] == "quantity" for f in r["fields"])]
+            measure, = [f for f in typed["fields"] if f["key"] == "quantity"]
+            self.assertIsNone(measure["normalized"])
+            self.assertTrue(all(e["locator"]["column"] <= 2 for f in typed["fields"] for e in f["evidence"]))
+            self.assertTrue(any(f["literal"] in ("Separate vendor", "Another vendor")
+                                for r in matching if r != typed for f in r["fields"]))
 
 
 if __name__ == "__main__":

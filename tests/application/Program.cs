@@ -9,6 +9,7 @@ await MirrorChecks.RunAsync();
 await CandidateChecks.RunAsync();
 ObservationChecks.Run();
 PublishedTextObservationChecks.Run();
+CsvObservationBandsChecks.Run();
 await NativeBomProjectionChecks.RunAsync();
 await ReviewChecks.RunAsync();
 await ProductProofChecks.RunAsync();
