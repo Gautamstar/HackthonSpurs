@@ -87,7 +87,11 @@ class TrackerGapBrowser(unittest.TestCase):
             page.go_back()
         else:
             page.get_by_role("link", name=f"{product} · G{row}", exact=True).first.press("Enter")
-            expect(page.get_by_role("rowheader", name=f"G{row}", exact=True)).to_be_focused()
+            sheet = page.locator("summary").filter(has_text=product).locator("..")
+            cell = sheet.get_by_role("rowheader", name=f"G{row}", exact=True)
+            expect(cell).to_be_focused()
+            literal = "120" if product == R2 else "689.8" if row == 4 else "80"
+            expect(cell.locator("..").get_by_role("cell", name=literal, exact=True)).to_be_visible()
             page.get_by_role("link", name="Back to business reading", exact=True).press("Enter")
             return_link.press("Enter")
         expect(action).to_be_focused()
