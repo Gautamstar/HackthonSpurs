@@ -70,7 +70,7 @@ export function ProductSourcePicker({ workbookOnly, onSource }: {
       <button type="button" className="btn" onClick={() => switchReceipt()}>{t("receiptReview.anotherReceipt")}</button>
       {selected ? <>
         <p role="status">{t("privateProduct.rowSelected", rowLabel(selected))}</p>
-        {!workbookOnly && selected.coordinate.kind === "page" && selected.coordinate.geometry &&
+        {!workbookOnly && selected.coordinate.kind === "page" &&
           ["supplier", "declaredOrigin", "partId", "validFrom", "validTo", "documentType"].every((name) =>
             selected.fields.some((item) => item.source.field === name)) &&
           <label><input type="checkbox" name="reviewedBlanketSupplier" /> {t("privateProduct.blanketSupplier")}</label>}

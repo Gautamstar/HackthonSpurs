@@ -32,6 +32,14 @@ internal static class BlanketSupplierChecks
             Form.Select(l => l.Replace("+ Company:", "Unknown:")) })
             Check.Require((await CandidateChecks.ProjectAsync(id,Pdf(id,form))).Assertions.Count == 2,
                 "Ambiguous issuer, coverage or scope must not project blanket proof.");
+        var structured = await SpurBlanketChecks.VerifyProjectionAsync(id);
+        await VerifyLinkAsync(id, structured);
+        await VerifyLinkAsync(id, publication);
+    }
+
+    /// <summary>Exercise both reader representations through reviewed supplier matching, pinned links and expiry.</summary>
+    private static async Task VerifyLinkAsync(Guid id, string publication)
+    {
         var pubs = new ProductProofPublications();
         var ledger = new ProductProofTestLedger();
         var rows = new ProductReviewRows(new ReviewSources(new ExtractEvidenceCandidates(pubs)),pubs);
@@ -40,23 +48,41 @@ internal static class BlanketSupplierChecks
         var link = new LinkProductSource(ledger,rows,products,ledger,clock);
         var create = new CreateProductLine(rows,ledger,clock);
         var bom = Guid.NewGuid();
-        var baselineSource = await pubs.ApproveAsync(bom, Workbook(bom));
+        await pubs.ApproveAsync(bom, Workbook(bom));
+        var query = new CandidateReviewQueries(new ReviewSources(new ExtractEvidenceCandidates(pubs)),pubs);
+        var baselineSource = new ProductSourceRef(bom, (await query.ListAsync(bom,0,50,default)).Value!.Items
+            .Where(i => i.WorkbookRow?.Row == 4 && i.Source.Field is "productId" or "lineId" or "partId" or "supplier")
+            .Select(i => new ProductAssertionRef(i.AssertionId, i.Version)).ToArray());
+        var tracker = new PrivateValueTrackerQueries(new NativeBomProjection(pubs), ledger, products, clock);
+        // Read the same native scope before approval, after approval, and after an explicit link.
+        async Task Coverage(decimal regional, decimal percent)
+        {
+            var result = (await tracker.ReadAsync(new("SYN-100", "A", bom, null), default)).Value!;
+            Check.Require(result.Lines.Count == 7 && result.TotalValue == 56.83m && result.RegionalValue == regional &&
+                result.UnknownOriginValue == 56.83m - regional && result.RegionalEvidencePercent == percent &&
+                result.EvidenceCoveragePercent == percent, "Only the independently linked row contributes material value.");
+        }
+        await Coverage(0m, 0m);
         ledger.ReceiptHashes[bom]=bom.ToString(); ledger.ReceiptHashes[id]=id.ToString();
         var baseline = (await create.ExecuteAsync(new(Guid.NewGuid(),"Reviewed synthetic workbook.",null,null,baselineSource),ProductProofPublications.Actor,default)).Value!;
         var source = await pubs.ApproveAsync(id,publication);
         Task<ReviewResult<ProductLineDetail>> Link(ProductSourceRef chosen) => link.ExecuteAsync(baseline.Id,
             new(Guid.NewGuid(),"Explicit exporter/producer scope.",chosen,ReviewedBlanketSupplier:true),ProductProofPublications.Actor,default);
         Check.Require((await Link(source)).Error is not null,"An unresolved issuer alias must not create a link.");
-        var query = new CandidateReviewQueries(new ReviewSources(new ExtractEvidenceCandidates(pubs)),pubs);
         var issuer = (await query.ListAsync(id,0,50,default)).Value!.Items.Single(i => i.Source.Field == "supplier");
         pubs.Review(id,issuer.AssertionId,"correct","Amaranth");
         source = source with { Assertions=source.Assertions.Select(r => r.AssertionId == issuer.AssertionId ? r with { Version=2 } : r).ToArray() };
         Check.Require((await Link(source with { Assertions=source.Assertions.Skip(1).ToArray() })).Error is not null,
             "Skipped row evidence must not qualify a certificate.");
+        Check.Require((await products.DetailAsync(baseline.Id,default)).Value!.Links.Count == 0,
+            "Approval alone must never establish an origin link.");
+        await Coverage(0m, 0m);
         var detail = (await Link(source)).Value!;
+        await Coverage(39.20m, 68.98m);
         Check.Require(detail.Links.Single().Active && detail.Comparisons.Single(c => c.Field == "declaredOrigin").Sources.Single().EligibleForReliance,
             "A current, reviewed, explicitly linked certificate qualifies only its covered declared origin.");
         clock.Now = clock.Now.AddDays(1);
+        await Coverage(0m, 0m);
         Check.Require(!(await products.DetailAsync(baseline.Id,default)).Value!.Links.Single().Active,
             "The day after inclusive expiry no certificate contribution may remain.");
     }
@@ -75,11 +101,18 @@ internal static class BlanketSupplierChecks
     /// <summary>Publish a synthetic table with independent literal BOM and supplier identity.</summary>
     private static string Workbook(Guid id)
     {
-        string[][] table = [["Product","Line","Part","Supplier"],["SYN-100","10",Part,"Amaranth"]];
+        List<string[]> table = [["SYN-100 Fixture assembly - Engineering BOM"], ["Drawing TEST-01 Rev A | Status: Released"],
+            ["Line", "Input P/N", "Description", "Qty", "UoM", "Unit cost CAD", "Ext cost CAD", "Product", "Supplier"]];
+        string[] costs = ["39.20", "1", "2", "3", "4", "5", "2.63"];
+        for (int i = 0; i < costs.Length; i++)
+            table.Add([((i+1)*10).ToString(), i == 0 ? Part : $"SYN-X{i}", "Fixture", "1", "EA", costs[i], costs[i],
+                "SYN-100", i == 0 ? "Amaranth" : "Unverified"]);
+        table.Add(["Costs in CAD per unit."]);
         var fragments = table.SelectMany((row,r) => row.Select((v,c) => new {method="native",text=v,
-            locator=new {kind="cells",sheet="BOM",range=$"{(char)('A'+c)}{r+1}"},cell=new {kind="text",source="literal"}}));
+            locator=new {kind="cells",sheet="SYN-100",range=$"{(char)('A'+c)}{r+1}"},
+            cell=new {kind=r >= 3 && r < 10 && c is 0 or 3 or 5 or 6 ? "number" : "text",source="literal"}}));
         return JsonSerializer.Serialize(new { documentId=id, version="1", readerVersion=Wire.WorkbookVersion, fragments,
-            workbook=new { sheets=new[]{ new {name="BOM",visibility="visible"} } } });
+            workbook=new { sheets=new[]{ new {name="SYN-100",visibility="visible"} } } });
     }
 
     /// <summary>Set the current test instant at the inclusive endpoint.</summary>
