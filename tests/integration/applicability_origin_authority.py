@@ -15,7 +15,7 @@ def verify_authority(case, path, material, counter, expired, context):
     base_fields = review_row(request, case.reader, bom, product, 4)
     claim_fields = review_row(request, case.reader, certificate, sheet, 2)
     base = decisions(request, case.admin, bom, base_fields, IDENTITY)
-    claims = decisions(request, case.admin, certificate, claim_fields, (*DECLARATION, "validFrom"))
+    claims = decisions(request, case.admin, certificate, claim_fields, DECLARATION)
     line = request(case.admin, "/api/product-lines",
                    dict(operationId=operation(), source=base, reason="Exact invented baseline with separately unreviewed origin"))
     product_path = f'/api/product-lines/{line["id"]}'
@@ -24,7 +24,7 @@ def verify_authority(case, path, material, counter, expired, context):
 
     expired_id, _ = expired
     expired_claims = decisions(request, case.admin, expired_id, review_row(request, case.reader, expired_id, sheet, 2),
-                               (*DECLARATION, "validFrom"))
+                               DECLARATION)
     expired_link = associate(case, product_path, expired_claims)
     verify_saved(case, path, material, expired, expired_link, "restricted", "source_expired")
     coverage(case, selection, 0)
