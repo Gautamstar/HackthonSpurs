@@ -9,7 +9,7 @@ internal static class BlanketSupplierLink
     internal static bool Allows(ProductLine line, ProductReviewedRow? baseline, ProductReviewedRow row, ProductSourceRef selection, DateOnly today, bool pinVersions = true)
     {
         if (line.Source is null || baseline is null || baseline.Location.Sheet is null || line.Identity.LotId is not null || line.Identity.SupplierId is not null ||
-            row.Location.Geometry != true || row.Location.Page != 1) return false;
+            row.Location.Page != 1) return false;
         var expected = One(baseline, CandidateFields.Supplier);
         var issuer = One(row, CandidateFields.Supplier);
         var part = One(row, CandidateFields.PartId);
@@ -21,7 +21,9 @@ internal static class BlanketSupplierLink
             country?.Source is null || from is null || to is null || row.Claims.Any(c =>
                 c.Source.Assertion.Field is CandidateFields.LotId or CandidateFields.ProductId or CandidateFields.LineId or CandidateFields.SupplierId)) return false;
         if (type.Source.Evidence.FirstOrDefault()?.Excerpt != CandidateLexicon.BlanketDesignation ||
-            !issuer.Source.Evidence.Any(e => e.Excerpt == CandidateLexicon.BlanketRole) ||
+            !issuer.Source.Evidence.Any(e => row.Location.Geometry == true ? e.Excerpt == CandidateLexicon.BlanketRole :
+                issuer.Source.RowContext is { Geometry: false } && type.Source.RowContext == issuer.Source.RowContext &&
+                BlanketTablePreamble.IsRolePair(e.Excerpt)) ||
             type.Value != ProductWire.OriginCertificate || ProductSourceQualifications.Certificate(ProductSourceQualifications.Metadata(row), today, true)
                 is not { EligibleForReliance: true }) return false;
         // A review can reconcile a printed supplier short name with its legal name, never substitute an unrelated issuer or part.

@@ -188,6 +188,8 @@ Authenticated readers and administrators can call `GET /api/documents/{id}/chunk
 
 ### Reviewed certificate period
 
+A structured SPUR reading of a single-page exporter/producer blanket form can append cited type, issuer and validity candidates to its single covered goods row. The printed issuer and both period endpoints must agree across sections. Existing review targets are unchanged; approval alone does not change material coverage. An explicit reviewed blanket-supplier link is required for this association.
+
 A private Product link can return `validFrom`, `validTo` and a `certificate` assessment.
 When present, `certificate.reviewedProofs` contains reviewed metadata values, assertion IDs,
 versions and the original cited assertions. Reopen the assertion in the receipt's Review view

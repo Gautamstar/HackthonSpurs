@@ -821,6 +821,10 @@ public static class CandidateLexicon
     public const string BlanketIssuerEnd = "2. Exporter & Producer Details Same as Certifier (";
     public const string BlanketImporterStart = "3. Importer Details";
     public const string BlanketGoods = "Covered Originating Goods";
+    public const string BlanketExporter = "Exporter";
+    public const string BlanketProducer = "Producer";
+    public const string BlanketRoleLabel = "Certifier Role";
+    public const string BlanketTypeLabel = "Certification Type";
     public const string BlanketRole = "Certifier Role Exporter and Producer";
     public const string BlanketCompanyPattern = "^[^\\p{L}\\p{N}]{0,4}Company:\\s*(.+)$";
     public const string BlanketCoveragePattern = "^4\\. Blanket Period Covered From (\\d{4}-\\d{2}-\\d{2}) to (\\d{4}-\\d{2}-\\d{2}) inclusive\\.$";
