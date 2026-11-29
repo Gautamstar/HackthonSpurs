@@ -99,7 +99,8 @@ def coverage(case, selection, percent, issue=None):
         query = urlencode(dict(rowKey=pin["rowKey"], projectionVersion=pin["projectionVersion"],
                                sourceFingerprint=pin["sourceFingerprint"]))
         evidence = request(case.reader, f'/api/documents/{pin["documentId"]}/observations?{query}')
-        observed, = evidence["rows"]
+        observed, = evidence["items"]
+        case.assertEqual(observed["rowKey"], pin["rowKey"])
         country, = [field for field in observed["fields"] if field["field"] == "declaredOrigin"]
         case.assertEqual(country["literal"], "Canada")
 
