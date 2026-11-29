@@ -1454,6 +1454,7 @@
   "audit.kind.missing_evidence": "missing evidence",
   "audit.kind.mismatch": "mismatch",
   "audit.kind.stale": "stale",
+  "audit.productClaim": "What evidence supports or contradicts Canadian origin for the materials in part {1} of product {0}?",
   "pp.hsPrivate": "Internal only. These confirmations do not appear on buyer links.",
   "pp.hsCodeFor": "HS code ({0})",
   "search.oneResultFor": "1 result for",

@@ -1454,6 +1454,7 @@
   "audit.kind.missing_evidence": "evidencia faltante",
   "audit.kind.mismatch": "incoherencia",
   "audit.kind.stale": "obsoleto",
+  "audit.productClaim": "¿Qué evidencia respalda o contradice el origen canadiense de los materiales de la pieza {1} del producto {0}?",
   "pp.hsPrivate": "Solo para uso interno. Estas confirmaciones no se muestran en los enlaces para compradores.",
   "pp.hsCodeFor": "Código SA ({0})",
   "search.oneResultFor": "1 resultado para",
