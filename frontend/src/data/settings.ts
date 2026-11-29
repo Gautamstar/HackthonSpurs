@@ -60,7 +60,7 @@ const DEFAULTS: Settings = {
   defaultAccessDays: 90,
   theme: legacyTheme(),
   density: "comfortable",
-  startPage: "products",
+  startPage: "workspace",
 };
 
 function load(): State {

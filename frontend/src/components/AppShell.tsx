@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { WorkspaceUser } from "../api/auth";
 import { Sidebar, type NavBadges } from "./Sidebar";
 import { TopBar } from "./TopBar";
+import { Tour } from "./Tour";
 import type { RouteId } from "./nav";
 import "./AppShell.css";
 
@@ -54,6 +55,7 @@ export function AppShell({ active, badges, user, onSignOut, signingOut, children
           {children}
         </main>
       </div>
+      <Tour userId={user.id} />
     </div>
   );
 }

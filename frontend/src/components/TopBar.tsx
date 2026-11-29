@@ -1,6 +1,7 @@
 import { t as msg } from "../i18n/messages";
 import { useEffect, useRef } from "react";
 import { LockIcon, LogoIcon, MenuIcon, SearchIcon } from "./icons";
+import { startTour } from "../data/tourSteps";
 import { LangToggle } from "./LangToggle";
 import { ThemeToggle } from "./ThemeToggle";
 
@@ -57,6 +58,9 @@ export function TopBar({ onToggleSidebar, sidebarOpen }: TopBarProps) {
           <LockIcon size={14} />
           <span className="vault-status__text">{msg("topBar.localVault")}</span>
         </span>
+        <button type="button" className="btn btn--sm tour-start" onClick={startTour} aria-label={msg("tour.start")}>
+          <span aria-hidden="true">?</span> <span className="tour-start__label">{msg("tour.startShort")}</span>
+        </button>
         <LangToggle />
         <ThemeToggle />
 
