@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { getDirectoryPage, type DirectoryPage } from "../../api/evidenceDirectory";
+import { getDirectoryPage, type DirectoryEntry, type DirectoryPage } from "../../api/evidenceDirectory";
 import type { ObservationPage, ObservedField, ObservedLocation, RowSelection } from "../../api/observations";
 import { validCaseRow } from "../../api/proofCases";
 import { DEFAULT_DIRECTORY_FILTERS } from "../../data/directoryNavigation";
@@ -7,6 +7,7 @@ import { receiptLocation } from "../../data/ficheSource";
 import { usePrivateQuery } from "../../data/usePrivateQuery";
 
 export interface FicheInvoice {
+  item: DirectoryEntry;
   number: string;
   citation: ObservedLocation;
   selection: RowSelection;
@@ -31,7 +32,7 @@ function publishedInvoice(page: DirectoryPage, doc: ObservationPage): FicheInvoi
   if (!validCaseRow(selection) || identity(row.fields, "documentType")?.normalized !== "supplier_invoice") return;
   const number = identity(row.fields, "invoiceNumber");
   if (!number?.literal) return;
-  return { number: number.literal, citation: number.evidence[0].locator, selection };
+  return { item: row, number: number.literal, citation: number.evidence[0].locator, selection };
 }
 
 /** Inspect at most two materials for one terminal image or PDF overview; leave other titles and routes alone. */
@@ -44,5 +45,6 @@ export function useFicheInvoice(doc?: ObservationPage) {
     getDirectoryPage("materials", DEFAULT_DIRECTORY_FILTERS, { documentId }, undefined, signal, 2) :
     Promise.resolve(undefined), [documentId, version]);
   const { state } = usePrivateQuery(read);
-  return active && state.kind === "ready" && state.data ? publishedInvoice(state.data, doc) : undefined;
+  return { loading: !!active && state.kind === "loading",
+    invoice: active && state.kind === "ready" && state.data ? publishedInvoice(state.data, doc) : undefined };
 }

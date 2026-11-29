@@ -100,6 +100,8 @@ Exit 0 means a single cited item was appended to an exact original prefix, or th
 Tests: `dotnet run --project tests/application -c Release` exercises the format and negative cases. Set `INVOICE_TEST_POSTGRES_CONTAINER` to an authorized local PostgreSQL test container and run `python -B -m unittest discover -s tests/integration -p test_invoice_refresh_guards.py` for atomic/idempotent guard checks (temporary tables only, rolled back). Verify the real receipt through its authenticated materials directory and fiche; the reading attempt counter and immutable result fingerprint must stay the same.
 
 
+For a recognized single-item invoice, the fiche shows the one published material in its article table. Raw transcript lines and physical observation counts are not additional articles; the original reading and individual field citations remain accessible. Other document types keep their paged results.
+
 ### Source-only headers and tabular registers
 
 For native single-page PDFs without an earlier business record, a unique supported heading plus an explicitly labeled reference or ISO date in the same header yields a cited source row. This includes invoices, orders, packing slips, quotations and selected technical certificates or engineering forms. Conflicting identifiers or headings, bare mentions and unrecognized layouts cannot label an item. A typed header is partial and creates neither a material nor proof of origin.

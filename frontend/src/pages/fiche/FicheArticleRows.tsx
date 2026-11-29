@@ -41,7 +41,7 @@ export function ArticlePassport({ href, canManage, onOpen, showUnavailable = fal
 
 /** Render the bounded, document-scoped results with exact row and source actions. */
 export function FicheArticleRows({ entries, canManage, onPassport }: {
-  entries: DirectoryEntry[]; canManage: boolean; onPassport: (href: string) => void;
+  entries: DirectoryEntry[]; canManage: boolean; onPassport?: (href: string) => void;
 }) {
   return <div className="article-results__scroll" tabIndex={0} role="region" aria-label={t("demoArticles.tableRegion")}>
     <table className="article-results__table">
@@ -67,7 +67,7 @@ export function FicheArticleRows({ entries, canManage, onPassport }: {
             <span className="article-results__type">{term(entry.kind)}</span>
             {identifiers.map(value => <span key={value}>{value}</span>)}
             {lots.map(lot => <span key={lot}>{t("directory.field.lot")}: {lot}</span>)}
-            <ArticlePassport href={passport} canManage={canManage} showUnavailable onOpen={passport ? () => onPassport(passport) : undefined} />
+            <ArticlePassport href={passport} canManage={canManage} showUnavailable onOpen={passport ? () => onPassport?.(passport) : undefined} />
           </th>
           <td><Values values={literals(entry.fields, ["description"])} /></td>
           <td><Values values={literals(entry.fields, ["supplier", "supplierId", "supplierName"])} /></td>

@@ -10,7 +10,7 @@ import { ficheHref } from "../data/receiptRoutes";
 import { matchesTrackerObservation, withTrackerOrigin, type TrackerOrigin } from "../data/trackerNavigation";
 import { t } from "../i18n/messages";
 import { FicheArticleResults } from "./fiche/FicheArticleResults";
-import { ArticlePassport } from "./fiche/FicheArticleRows";
+import { ArticlePassport, FicheArticleRows } from "./fiche/FicheArticleRows";
 import { articlePassportHref } from "./fiche/articlePassport";
 import { FicheHeader } from "./fiche/FicheHeader";
 import { FicheFields, SourceLink, Reasons } from "./fiche/FicheEvidence";
@@ -46,7 +46,7 @@ export function DocumentFiche({ documentId, rowKey, projectionVersion, canManage
     observationsUrl(documentId, projectionVersion, rowKey, cursor, tracker?.focus.pin.sourceFingerprint) : null,
   tracker ? undefined : isPending);
   const doc = request.data;
-  const invoice = useFicheInvoice(!rowKey && !cursor && doc?.documentId === documentId ? doc : undefined);
+  const { invoice, loading: checkingInvoice } = useFicheInvoice(!rowKey && !cursor && doc?.documentId === documentId ? doc : undefined);
   const { panel, heading } = useFicheFocus(window.location.hash, !!doc, rowKey);
   if (!valid) return <article className="panel fiche"><h1>{t("proof.title")}</h1>
     <p role="alert">{t("proof.invalid")}</p><a href={base}>{t("fiche.openCurrent")}</a></article>;
@@ -101,12 +101,17 @@ export function DocumentFiche({ documentId, rowKey, projectionVersion, canManage
       <FicheRelations selection={selection} workIssue={workIssue} tracker={tracker} />
     </> : <>
       <FicheHeader key={documentId + doc.status} doc={doc} pending={isPending(doc)} invoice={invoice} />
-      {!cursor && !isPending(doc) && doc.rowCount > 0 && (doc.status === "available" || doc.status === "partial") ?
-        <FicheArticleResults key={doc.projectionVersion} doc={doc} navigation={navigation} canManage={canManage}
-          refreshPublication={request.retry} invoiceRowKey={invoice?.selection.rowKey}>{physical}</FicheArticleResults> : <>
-          {!isPending(doc) && <p><a href={directoryHref("exceptions", { documentId })}>{t("demoArticles.exceptions")}</a></p>}
-          {physical}
-        </>}
+      {checkingInvoice ? <p role="status">{t("fiche.loading")}</p> : invoice ?
+        <section className="article-results" aria-labelledby="invoice-articles">
+          <div className="article-results__heading"><h2 id="invoice-articles">{t("demoArticles.title")}</h2>
+            <a href={directoryHref("exceptions", { documentId })}>{t("demoArticles.exceptions")}</a></div>
+          <FicheArticleRows entries={[invoice.item]} canManage={canManage} />
+        </section> : !cursor && !isPending(doc) && doc.rowCount > 0 && (doc.status === "available" || doc.status === "partial") ?
+          <FicheArticleResults key={doc.projectionVersion} doc={doc} navigation={navigation} canManage={canManage}
+            refreshPublication={request.retry}>{physical}</FicheArticleResults> : <>
+            {!isPending(doc) && <p><a href={directoryHref("exceptions", { documentId })}>{t("demoArticles.exceptions")}</a></p>}
+            {physical}
+          </>}
     </>}
   </article>;
 }

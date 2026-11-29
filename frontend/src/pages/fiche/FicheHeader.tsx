@@ -49,7 +49,7 @@ export function FicheHeader({ doc, pending, invoice }: { doc: ObservationPage; p
     {identity.error && <ReadProblem code={identity.error} retry={identity.retry} />}
     <h2>{t("fiche.about")}</h2>
     <p><strong className={readyInvoice ? "fiche-ready" : undefined}>
-      {readyInvoice ? t("fiche.processingComplete") : term(doc.status)}</strong>{!pending && <> · {t("fiche.counts", doc.rowCount, doc.fieldCount)}</>}</p>
+      {readyInvoice ? t("fiche.processingComplete") : term(doc.status)}</strong>{!pending && !invoice && <> · {t("fiche.counts", doc.rowCount, doc.fieldCount)}</>}</p>
     <p>{pending ? t("fiche.pending") : t("fiche.guide")}</p>
     {doc.failureCode && <p role="alert">{describeProblem(doc.failureCode)}</p>}
     {problems.length > 0 && <aside><h2>{t("fiche.issues")}</h2><Reasons codes={problems} /></aside>}

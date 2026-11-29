@@ -133,7 +133,7 @@ class FicheArticlesUi(unittest.TestCase):
 
 
 
-    def test_invoice_title_and_first_business_row_use_one_bounded_typed_material(self):
+    def test_invoice_shows_only_its_single_verified_business_row(self):
         """Identify the invoice from its own located values, not a transcript label or provider state."""
         stub = InvoiceArticleFixture()
         page = self.page(stub)
@@ -146,10 +146,9 @@ class FicheArticlesUi(unittest.TestCase):
         expect(first.get_by_role("link", name="PART-294", exact=True)).to_be_visible()
         expect(first.get_by_text("CAD 25.00", exact=True)).to_be_visible()
         expect(first.get_by_text("CAD 25.00 · CAD", exact=True)).to_have_count(0)
-        expect(table.get_by_role("row")).to_have_count(20)
-        page.locator('select[name="sort"]').select_option("name-desc")
-        page.get_by_role("button", name="Apply filters").click()
-        expect(table.get_by_role("row").nth(1).get_by_role("link", name="RAW 1", exact=True)).to_be_visible()
+        expect(table.locator("tbody tr")).to_have_count(1)
+        expect(page.get_by_role("link", name="RAW 1", exact=True)).to_have_count(0)
+        self.assertFalse(any(path == RESULTS for _, path, _ in stub.requests))
         self.assertEqual(sum(path == "/api/workspace/evidence/materials" for _, path, _ in stub.requests), 1)
 
     def test_invoice_identity_fails_closed_for_duplicates_stale_or_non_exhaustive_materials(self):

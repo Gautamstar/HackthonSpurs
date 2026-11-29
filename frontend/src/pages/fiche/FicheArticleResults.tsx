@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { getDirectoryPage, type DirectoryEntry, type DirectoryFilters } from "../../api/evidenceDirectory";
+import { getDirectoryPage, type DirectoryFilters } from "../../api/evidenceDirectory";
 import type { ObservationPage } from "../../api/observations";
 import { validCaseRow } from "../../api/proofCases";
-import { CURSOR_HISTORY_LIMIT, DEFAULT_DIRECTORY_FILTERS, directoryHref, type DirectoryNavigation, type DirectoryView } from "../../data/directoryNavigation";
+import { CURSOR_HISTORY_LIMIT, directoryHref, type DirectoryNavigation, type DirectoryView } from "../../data/directoryNavigation";
 import { ficheHref } from "../../data/receiptRoutes";
 import { usePrivateQuery } from "../../data/usePrivateQuery";
 import { t } from "../../i18n/messages";
@@ -10,16 +10,10 @@ import { DirectoryControls } from "../directory/DirectoryControls";
 import { FicheArticleRows } from "./FicheArticleRows";
 import "./FicheArticleResults.css";
 
-/** Surface the recognized invoice item on the untouched first page without changing its cursor or any explicit order. */
-function invoiceFirst(entries: DirectoryEntry[], rowKey?: string) {
-  const index = rowKey ? entries.findIndex(row => row.rowKey === rowKey && row.kind === "material") : -1;
-  return index > 0 ? [entries[index], ...entries.slice(0, index), ...entries.slice(index + 1)] : entries;
-}
-
 /** Search and page a whole receipt through the published Results collection, without reading each row again. */
-export function FicheArticleResults({ doc, canManage, navigation, refreshPublication, invoiceRowKey, children }: {
+export function FicheArticleResults({ doc, canManage, navigation, refreshPublication, children }: {
   doc: ObservationPage; canManage: boolean; navigation: DirectoryNavigation;
-  refreshPublication: () => void; invoiceRowKey?: string; children?: ReactNode;
+  refreshPublication: () => void; children?: ReactNode;
 }) {
   const { documentId, projectionVersion } = doc;
   const key = ficheHref(documentId) + "|articles|" + projectionVersion;
@@ -35,8 +29,6 @@ export function FicheArticleResults({ doc, canManage, navigation, refreshPublica
   const ready = state.kind === "ready" ? state.data : undefined;
   const changed = !!ready?.items.some(row => row.documentId !== documentId || row.projectionVersion !== projectionVersion ||
     !row.rowKey || !validCaseRow({ documentId, rowKey: row.rowKey, projectionVersion }));
-  const defaultView = page === 1 && !cursor && !filters.q && !filters.kind && !filters.status &&
-    filters.sort === DEFAULT_DIRECTORY_FILTERS.sort;
   const staleCursor = !!cursor && state.kind === "error" && state.code === "invalid_evidence_directory_request";
 
   /** Retain filters and the bounded cursor trail only in the current authorized workspace. */
@@ -80,7 +72,7 @@ export function FicheArticleResults({ doc, canManage, navigation, refreshPublica
     {ready && !changed && <>
       {ready.items.length ? <>
         <p className="article-results__mobile-hint">{t("demoArticles.scroll")}</p>
-        <FicheArticleRows entries={invoiceFirst(ready.items, defaultView ? invoiceRowKey : undefined)} canManage={canManage}
+        <FicheArticleRows entries={ready.items} canManage={canManage}
           onPassport={href => navigation.save(key, { ...view, focusId: href })} />
       </> : <p role="status">{t(page > 1 ? "directory.emptyPage" : filters.q || filters.kind || filters.status ?
         "directory.noMatches" : "demoArticles.empty")}</p>}
