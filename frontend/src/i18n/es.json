@@ -1473,6 +1473,7 @@
   "dpp.item.evidence": "Documentos de respaldo",
   "tracker.openDemoProduct": "Abrir el producto de ejemplo",
   "tracker.title": "Seguimiento de valor del producto",
+  "tracker.originBoundary": "Evidencia de origen, no una decisión de cumplimiento.",
   "tracker.evaluatedOn": "Evidencia de origen evaluada el (UTC)",
   "tracker.evaluationUnknown": "No se informó la fecha de evaluación",
   "tracker.costBasisDate": "Fecha de la base de costes de materiales de la BOM",

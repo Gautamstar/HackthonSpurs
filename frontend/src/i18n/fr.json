@@ -1473,6 +1473,7 @@
   "dpp.item.evidence": "Documents à l'appui",
   "tracker.openDemoProduct": "Ouvrir le produit fictif",
   "tracker.title": "Suivi de la valeur du produit",
+  "tracker.originBoundary": "Preuves d’origine, pas de décision de conformité.",
   "tracker.evaluatedOn": "Preuves d’origine évaluées le (UTC)",
   "tracker.evaluationUnknown": "Date d’évaluation non indiquée",
   "tracker.costBasisDate": "Date de référence du coût des matières de la nomenclature",

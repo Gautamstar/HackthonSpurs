@@ -1473,6 +1473,7 @@
   "dpp.item.evidence": "Supporting documents",
   "tracker.openDemoProduct": "Open the sample product",
   "tracker.title": "Product value tracker",
+  "tracker.originBoundary": "Origin evidence, not a compliance decision.",
   "tracker.evaluatedOn": "Origin evidence evaluated on (UTC)",
   "tracker.evaluationUnknown": "Evaluation date not reported",
   "tracker.costBasisDate": "BOM material cost-basis date",
