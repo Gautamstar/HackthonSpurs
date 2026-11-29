@@ -223,6 +223,7 @@ public static class ServiceDefaults
 
 public static class ObservationQueue
 {
+    public const string RefreshInvoiceCommand = "refresh-invoice";
     public const int Version = 1;
     public const int BatchSize = 64;
     public const int SweepSeconds = 300;
@@ -1038,6 +1039,23 @@ public static class ObservationHeaders
 {
     public const string Aliases = "article=partId|ligne=lineId|référence=partId|reference=partId|quantité=quantity|unité=quantityUnit|coût unitaire=unitCost|coût étendu=extendedCost|devise=currency|révision=revision|revision=revision|origine=declaredOrigin|fournisseur=supplier|nº de lot=lotId";
     public const string BasisDatePrefix = "Cost basis date:";
+}
+
+public static class InvoiceObservation
+{
+    public const string DocumentType = "supplier_invoice";
+    public const string ItemKeySuffix = "/invoice-item";
+    public const int MaxLines = 64;
+    public const int MaxComparisonDigits = 12;
+    public const string Titles = "factura de materiales|materials invoice|supplier invoice|invoice|facture de matériaux|facture fournisseur";
+    public const string Sections = "detalle del suministro|supply details|material details|item details|détail de la fourniture|détail des articles";
+    public const string HeaderLabels = "invoiceNumber=factura|número de factura|invoice number|invoice no.|numéro de facture;supplier=proveedor|supplier|fournisseur;documentDate=fecha|fecha de factura|invoice date|date de la facture";
+    public const string ItemLabels = "partId=código de pieza|part number|part code|numéro de pièce;description=descripción|description|désignation;lotId=lote|lot|lot number|batch|numéro de lot;declaredOrigin=país de origen declarado|declared country of origin|pays d’origine déclaré|pays d'origine déclaré;quantity=cantidad|quantity|quantité;unitCost=precio unitario|unit price|unit cost|prix unitaire";
+    public const string Totals = "total facturado|invoice total|total invoiced|total facturé|total de la facture";
+    public const string SpanishUnits = "unidades";
+    public const string QuantityUnits = "units";
+    public const string SpanishCanada = "Canadá";
+    public const string SpanishDateFormat = "d 'de' MMMM 'de' yyyy";
 }
 
 public static class WorkspaceAutomationWire

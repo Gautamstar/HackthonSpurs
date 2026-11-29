@@ -13,7 +13,9 @@ function literals(fields: ObservedField[], names: readonly string[], units?: "co
   return [...new Set(fields.flatMap(field => {
     if (!names.includes(field.field) || !field.literal?.trim()) return [];
     const unit = field.unit?.trim();
-    const value = field.literal + (units && unit ? " · " + unit : units === "cost" ? " · " + t("demoArticles.noCurrency") : "");
+    const currencyPrinted = units === "cost" && !!unit && field.literal.trim().split(/\s+/).includes(unit);
+    const value = field.literal + (units && unit && !currencyPrinted ? " · " + unit :
+      units === "cost" && !unit ? " · " + t("demoArticles.noCurrency") : "");
     return [field.status === "candidate" ? value : value + " · " + term(field.status)];
   }))];
 }
@@ -51,6 +53,7 @@ export function FicheArticleRows({ entries, canManage, onPassport }: {
           projectionVersion: entry.projectionVersion! };
         const title = directoryTitle(entry, "results");
         const identifiers = literals(entry.fields, ["partId", "productId", "revision"]).filter(value => value !== title);
+        const lots = literals(entry.fields, ["lotId"]);
         const hasCost = entry.fields.some(field => ["unitCost", "extendedCost"].includes(field.field) && field.literal?.trim());
         const passport = entry.locator ? articlePassportHref(selection, {
           rowKey: selection.rowKey, label: entry.label, kind: entry.kind, scopeKey: entry.scopeKey,
@@ -63,6 +66,7 @@ export function FicheArticleRows({ entries, canManage, onPassport }: {
             <a href={ficheHref(selection.documentId, selection.rowKey, selection.projectionVersion)}>{title}</a>
             <span className="article-results__type">{term(entry.kind)}</span>
             {identifiers.map(value => <span key={value}>{value}</span>)}
+            {lots.map(lot => <span key={lot}>{t("directory.field.lot")}: {lot}</span>)}
             <ArticlePassport href={passport} canManage={canManage} showUnavailable onOpen={passport ? () => onPassport(passport) : undefined} />
           </th>
           <td><Values values={literals(entry.fields, ["description"])} /></td>

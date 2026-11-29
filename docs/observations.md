@@ -84,3 +84,17 @@ live database or original. Set `SPURS_TEST_SUBNET` to an unused private test
 subnet if the local Docker address pool is exhausted.
 
 Read [the private inspection contract](api/README.md#inspect-the-private-business-result) and the [paired SQL and protected-original recovery rehearsal](operations/origin-vault-s1-recovery.md). Local recovery is not evidence of a hosted restore point.
+
+## Single-item invoice extraction and recovery
+
+For a stored one-page, single-fragment invoice, an explicit invoice title and number plus a named supply section can identify **one provisional material**. Label/value pairs must be printed together with supported delimiters. Every value retains its literal and its own physical line citation. The lot can be absent. A printed invoice total is attributable to this item only with matching currency and an exact quantity-times-unit-cost reconciliation. Duplicated or ambiguous item boundaries and multipage inputs do not trigger this rule. A declared country is not a certificate or an approved origin relationship.
+
+New projections use the usual database-only observation worker. For a previously terminal **unclassified** receipt, an operator can run the updated Worker image once with the command below, using its existing PostgreSQL runtime credentials on the private database network. The command is not an HTTP API: supply **no** storage mount, model credentials, document bytes or OCR endpoint. Do not rerun admission or the technical reading.
+
+```text
+dotnet HackthonSpurs.Worker.dll refresh-invoice <receipt-uuid>
+```
+
+Exit 0 means one new typed material was appended and the existing result became partial. Exit 3 means not eligible, already recovered, or validation did not agree: no change was made. Exit 2 means an invalid command argument. Database or runtime errors are failures, not evidence of success. The command checks the stored result fingerprint twice, and the same generation, reader, warnings, original ordered rows and cited fields before its single atomic append. Existing row keys, ordinals, source JSON, other receipts, review records and approvals remain untouched. This specific additive repair works only on an existing exact prefix; it is not a general overwrite or a substitute for a new generation when old facts must change.
+
+Tests: `dotnet run --project tests/application -c Release` exercises the format and negative cases. Set `INVOICE_TEST_POSTGRES_CONTAINER` to an authorized local PostgreSQL test container and run `python -B -m unittest discover -s tests/integration -p test_invoice_refresh_guards.py` for atomic/idempotent guard checks (temporary tables only, rolled back). Verify the real receipt through its authenticated materials directory and fiche; the reading attempt counter and immutable result fingerprint must stay the same.

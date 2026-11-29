@@ -7,9 +7,10 @@ import { readingHref } from "../../data/receiptRoutes";
 import { getLanguage } from "../../i18n/locale";
 import { t } from "../../i18n/messages";
 import { ScopeLink } from "./FicheRelations";
-import { Reasons } from "./FicheEvidence";
+import { Reasons, SourceLink } from "./FicheEvidence";
 import { formatLabel, term } from "./labels";
 import { usePrivateRead } from "./usePrivateRead";
+import type { FicheInvoice } from "./useFicheInvoice";
 import { ReadProblem } from "./ReadProblem";
 
 interface Identity { label: string | null; kind: string; documentId: string }
@@ -28,17 +29,20 @@ function FicheScopes({ doc }: { doc: ObservationPage }) {
 }
 
 /** Identify the document from its own private summary, retaining separate processing, original and issue states. */
-export function FicheHeader({ doc, pending }: { doc: ObservationPage; pending: boolean }) {
+export function FicheHeader({ doc, pending, invoice }: { doc: ObservationPage; pending: boolean; invoice?: FicheInvoice }) {
   const identity = usePrivateRead<{ items: Identity[] }>("/api/workspace/evidence/documents?" +
     new URLSearchParams({ documentId: doc.documentId, limit: "1" }));
   const item = identity.data?.items.find(i => i.documentId === doc.documentId);
   const known = item?.kind && !["document", "unknown", "unclassified"].includes(item.kind);
-  const title = item?.label && item.label !== item.kind ? item.label : known ? term(item!.kind) :
-    t("fiche.file", formatLabel(doc.mediaType));
+  const invoiceTitle = invoice && (item?.kind === "supplier_invoice" || !known && (!item?.label || item.label === item.kind));
+  const title = invoiceTitle ? t("privateProduct.type.supplier_invoice") + " · " + invoice.number :
+    item?.label && item.label !== item.kind ? item.label : known ? term(item!.kind) :
+      t("fiche.file", formatLabel(doc.mediaType));
   return <header className="fiche-heading">
     <p className="fiche-eyebrow">{t("fiche.heading")}</p><h1>{title}</h1>
     <p className="fiche-meta">{formatLabel(doc.mediaType)} · {new Date(doc.createdAt).toLocaleDateString(getLanguage())}
-      {known && title !== term(item!.kind) && <> · {term(item!.kind)}</>}</p>
+      {invoiceTitle ? <> · <SourceLink selection={invoice.selection} locator={invoice.citation} /></> :
+        known && title !== term(item!.kind) && <> · {term(item!.kind)}</>}</p>
     {identity.error && <ReadProblem code={identity.error} retry={identity.retry} />}
     <h2>{t("fiche.about")}</h2>
     <p><strong>{term(doc.status)}</strong>{!pending && <> · {t("fiche.counts", doc.rowCount, doc.fieldCount)}</>}</p>

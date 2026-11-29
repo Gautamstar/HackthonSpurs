@@ -11,6 +11,7 @@ await MirrorChecks.RunAsync();
 await CandidateChecks.RunAsync();
 ObservationChecks.Run();
 PublishedTextObservationChecks.Run();
+StoredInvoiceObservationChecks.Run();
 ObservedUnavailableLabelChecks.Run();
 CsvObservationBandsChecks.Run();
 await NativeBomProjectionChecks.RunAsync();

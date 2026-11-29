@@ -19,7 +19,9 @@ def item(i):
               ("description", "Fixture spacer", None), ("supplier", "Invented metal works", None),
               ("quantity", "12", "kg"), ("unitCost", "0", "CAD"), ("extendedCost", "19.5", None),
               ("declaredOrigin", "CA", None)]
-    for col, (name, value, unit) in zip("ABCDEFGH", values):
+    if i == 25:
+        values.append(("lotId", "LOT-2026-029", None))
+    for col, (name, value, unit) in zip("ABCDEFGHI", values):
         field_location = locator | dict(range=f"{col}{row}")
         fields.append(dict(field=name, literal=value, normalized=value, unit=unit, status="candidate",
                            evidence=[dict(locator=field_location, excerpt=value, cellSource="literal")]))
@@ -61,7 +63,7 @@ class FicheArticleFixture(CaseBrowserStub):
                 sendToOcr=False, originalDownloadAllowed=False, createdAt=CREATED,
                 projectionVersion=1, sourceFingerprint="2"*64, readerVersion="synthetic",
                 issues=[], observedRows=0 if waiting else 26, rowCount=0 if waiting else 26,
-                fieldCount=0 if waiting else 208, items=rows, nextCursor=None))
+                fieldCount=0 if waiting else 209, items=rows, nextCursor=None))
         if url.path == RESULTS:
             assert q.get("documentId") == [DOC], f"Missing receipt scope: {q}"
             search = q.get("q", [""])[0].lower()
@@ -84,3 +86,51 @@ class FicheArticleFixture(CaseBrowserStub):
             return route.fulfill(json=dict(source=dict(documentId=DOC, rowKey=key, projectionVersion=1, trackerScope=None),
                                            recordedUses=[], suggestions=[], lookupState="insufficient_identity", truncated=False))
         return super().respond(route)
+
+class InvoiceArticleFixture(FicheArticleFixture):
+    """Model one backend-published invoice material appended after raw transcript rows."""
+
+    def __init__(self, mismatch=None):
+        """Select a conflicting invoice number, stale version, or non-exhaustive material page."""
+        super().__init__("reader")
+        self.mismatch = mismatch
+
+    def invoice_rows(self):
+        """Return the actual row and per-field page citations, independent of the display title."""
+        number = "INV-FX-029"
+        locator = dict(kind="page", page=1, fragment=1, line=8)
+        typed = item(25) | dict(kind="material", rowKey="page/1/1/8//invoice-item", label="PART-294",
+                               locator=locator, mediaType="image/png", scopeKey=None, fields=[])
+        for key, text, norm, line in [("documentType", "Factura de materiales", "supplier_invoice", 1),
+                                      ("invoiceNumber", number, number, 3), ("partId", "PART-294", "PART-294", 8),
+                                      ("unitCost", "CAD 25.00", "25.00", 12)]:
+            typed["fields"].append(dict(field=key, literal=text, normalized=norm, status="candidate",
+                                        unit="CAD" if key == "unitCost" else None,
+                                        evidence=[dict(locator=locator | dict(line=line), excerpt=text, cellSource=None)]))
+        raw = [typed | dict(id=f"{i+1:064x}", rowKey=f"page/1/1/{i+1}", label=f"RAW {i+1}",
+                            kind="unmapped_reading", locator=locator | dict(line=i+1), fields=[]) for i in range(18)]
+        return raw, typed
+
+    def respond(self, route):
+        """Answer the bounded materials query independently of ordinary article search and sort."""
+        url = urlsplit(route.request.url)
+        query = parse_qs(url.query)
+        if url.path not in (OBS, RESULTS, "/api/workspace/evidence/materials", "/api/workspace/evidence/documents"):
+            return super().respond(route)
+        self.requests.append((route.request.method, url.path, query))
+        raw, typed = self.invoice_rows()
+        if url.path == OBS:
+            return route.fulfill(json=dict(documentId=DOC, readingState="Completed", status="partial",
+                failureCode=None, mediaType="image/png", sendToOcr=True, originalDownloadAllowed=False,
+                createdAt=CREATED, projectionVersion=1, sourceFingerprint="2"*64, readerVersion="synthetic",
+                issues=[], observedRows=19, rowCount=19, fieldCount=4, items=raw[:10], nextCursor="x"*32))
+        if url.path == "/api/workspace/evidence/materials":
+            assert query == dict(documentId=[DOC], sort=["newest"], limit=["2"]), query
+            if self.mismatch == "duplicate":
+                typed["fields"].append(typed["fields"][1] | dict(literal="INV-FX-030", normalized="INV-FX-030"))
+            if self.mismatch == "stale":
+                typed["projectionVersion"] = 2
+            return route.fulfill(json=dict(items=[typed], nextCursor=CURSOR if self.mismatch == "cursor" else None))
+        if url.path == RESULTS:
+            return route.fulfill(json=dict(items=raw+[typed], nextCursor=None))
+        return route.fulfill(json=dict(items=[dict(documentId=DOC, kind="document", label=None)], nextCursor=None))

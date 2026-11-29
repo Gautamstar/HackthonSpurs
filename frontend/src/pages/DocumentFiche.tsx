@@ -1,6 +1,7 @@
 import { directoryHref, type DirectoryNavigation } from "../data/directoryNavigation";
 import { changeFichePage, ficheCursor, pageHref, visitedPages } from "../data/fichePaging";
 import { followFicheLink } from "../data/ficheNavigation";
+import { useFicheInvoice } from "./fiche/useFicheInvoice";
 import { useFicheFocus } from "./fiche/useFicheFocus";
 import type { ObservationPage, RowSelection } from "../api/observations";
 import { observationsUrl } from "../api/observations";
@@ -45,6 +46,7 @@ export function DocumentFiche({ documentId, rowKey, projectionVersion, canManage
     observationsUrl(documentId, projectionVersion, rowKey, cursor, tracker?.focus.pin.sourceFingerprint) : null,
   tracker ? undefined : isPending);
   const doc = request.data;
+  const invoice = useFicheInvoice(!rowKey && !cursor && doc?.documentId === documentId ? doc : undefined);
   const { panel, heading } = useFicheFocus(window.location.hash, !!doc, rowKey);
   if (!valid) return <article className="panel fiche"><h1>{t("proof.title")}</h1>
     <p role="alert">{t("proof.invalid")}</p><a href={base}>{t("fiche.openCurrent")}</a></article>;
@@ -98,10 +100,10 @@ export function DocumentFiche({ documentId, rowKey, projectionVersion, canManage
       <FicheFields selection={selection} fields={selected.fields} workIssue={workIssue} tracker={tracker} />
       <FicheRelations selection={selection} workIssue={workIssue} tracker={tracker} />
     </> : <>
-      <FicheHeader key={documentId + doc.status} doc={doc} pending={isPending(doc)} />
+      <FicheHeader key={documentId + doc.status} doc={doc} pending={isPending(doc)} invoice={invoice} />
       {!cursor && !isPending(doc) && doc.rowCount > 0 && (doc.status === "available" || doc.status === "partial") ?
         <FicheArticleResults key={doc.projectionVersion} doc={doc} navigation={navigation} canManage={canManage}
-          refreshPublication={request.retry}>{physical}</FicheArticleResults> : <>
+          refreshPublication={request.retry} invoiceRowKey={invoice?.selection.rowKey}>{physical}</FicheArticleResults> : <>
           {!isPending(doc) && <p><a href={directoryHref("exceptions", { documentId })}>{t("demoArticles.exceptions")}</a></p>}
           {physical}
         </>}

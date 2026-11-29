@@ -473,6 +473,7 @@
     "LegacyBucket": "originals"
   },
   "ObservationQueue": {
+    "RefreshInvoiceCommand": "refresh-invoice",
     "Version": 1,
     "BatchSize": 64,
     "SweepSeconds": 300,
@@ -1250,6 +1251,21 @@
   "ObservationHeaders": {
     "Aliases": "article=partId|ligne=lineId|référence=partId|reference=partId|quantité=quantity|unité=quantityUnit|coût unitaire=unitCost|coût étendu=extendedCost|devise=currency|révision=revision|revision=revision|origine=declaredOrigin|fournisseur=supplier|nº de lot=lotId",
     "BasisDatePrefix": "Cost basis date:"
+  },
+  "InvoiceObservation": {
+    "DocumentType": "supplier_invoice",
+    "ItemKeySuffix": "/invoice-item",
+    "MaxLines": 64,
+    "MaxComparisonDigits": 12,
+    "Titles": "factura de materiales|materials invoice|supplier invoice|invoice|facture de matériaux|facture fournisseur",
+    "Sections": "detalle del suministro|supply details|material details|item details|détail de la fourniture|détail des articles",
+    "HeaderLabels": "invoiceNumber=factura|número de factura|invoice number|invoice no.|numéro de facture;supplier=proveedor|supplier|fournisseur;documentDate=fecha|fecha de factura|invoice date|date de la facture",
+    "ItemLabels": "partId=código de pieza|part number|part code|numéro de pièce;description=descripción|description|désignation;lotId=lote|lot|lot number|batch|numéro de lot;declaredOrigin=país de origen declarado|declared country of origin|pays d’origine déclaré|pays d'origine déclaré;quantity=cantidad|quantity|quantité;unitCost=precio unitario|unit price|unit cost|prix unitaire",
+    "Totals": "total facturado|invoice total|total invoiced|total facturé|total de la facture",
+    "SpanishUnits": "unidades",
+    "QuantityUnits": "units",
+    "SpanishCanada": "Canadá",
+    "SpanishDateFormat": "d 'de' MMMM 'de' yyyy"
   },
   "WorkspaceAutomationWire": {
     "Route": "/api/workspace/automation-summary"

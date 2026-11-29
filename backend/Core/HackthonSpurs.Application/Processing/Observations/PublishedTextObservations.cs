@@ -51,6 +51,7 @@ internal static class PublishedTextObservations
             PublishedTextObservationsCsv.IncludeBlanks(root, cells);
         PublishedTextObservationsCsv.Read(cells, rows, issues, ct);
         ReadUnreadPages(root, seenPages, rows, issues, ct);
+        PublishedInvoiceObservations.Read(root, rows, issues, ct);
     }
 
     /// <summary>Record a physical line or table row with issue codes rather than promising a complete reading.</summary>
@@ -116,7 +117,7 @@ internal static class PublishedTextObservations
     }
 
     /// <summary>Key by physical page, fragment and either transcript line or visual band, never by content.</summary>
-    private static string Key(ObservationLocator locator) => locator.Kind == Wire.CsvCell
+    internal static string Key(ObservationLocator locator) => locator.Kind == Wire.CsvCell
         ? locator.Column is { } column
             ? FormattableString.Invariant($"{locator.Kind}/{locator.Row}/{column}")
             : FormattableString.Invariant($"{locator.Kind}/{locator.Row}")

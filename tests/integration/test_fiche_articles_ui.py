@@ -6,7 +6,7 @@ from urllib.parse import urlencode
 
 from playwright.sync_api import expect, sync_playwright
 
-from fiche_articles_fixture import BASE, CURSOR, DOC, OBS, RESULTS, FicheArticleFixture, item
+from fiche_articles_fixture import BASE, CURSOR, DOC, OBS, RESULTS, FicheArticleFixture, InvoiceArticleFixture, item
 from proof_case_browser_stub import DIST
 
 FICHE = BASE + f"/#/documents/{DOC}/fiche"
@@ -30,7 +30,11 @@ class FicheArticlesUi(unittest.TestCase):
         self.addCleanup(context.close)
         context.route("**/*", stub.respond)
         page = context.new_page()
-        page.goto(route)
+        if isinstance(stub, InvoiceArticleFixture):
+            with page.expect_response(lambda response: "/api/workspace/evidence/materials?" in response.url):
+                page.goto(route)
+        else:
+            page.goto(route)
         return page
 
     def capture(self, page, name):
@@ -67,6 +71,7 @@ class FicheArticlesUi(unittest.TestCase):
         wrong = region.get_by_role("row").filter(has=page.get_by_role("link", name="A-ITEM-00", exact=True))
         expect(wrong.get_by_text("Passport preparation is unavailable for this row")).to_be_visible()
         expect(wrong.get_by_role("link", name="Prepare private passport")).to_have_count(0)
+        expect(wrong.get_by_text("Lot: LOT-2026-029", exact=True)).to_have_count(0)
         first_page_reads = [q for method, path, q in stub.requests if path == RESULTS]
         self.assertEqual(first_page_reads, [dict(documentId=[DOC], sort=["newest"], limit=["25"])])
         self.assertEqual(sum(path == OBS for _, path, _ in stub.requests), 1)
@@ -88,6 +93,7 @@ class FicheArticlesUi(unittest.TestCase):
         for word in ("Fixture spacer", "Invented metal works", "12 · kg", "0 · CAD",
                      "19.5 · Currency not identified", "CA"):
             expect(row.get_by_text(word, exact=True)).to_be_visible()
+        expect(row.get_by_role("rowheader").get_by_text("Lot: LOT-2026-029", exact=True)).to_be_visible()
         expect(row.get_by_role("link", name="Invented workbook · A28")).to_have_attribute(
             "href", f"#/documents/{DOC}/cell?" + urlencode(dict(sheet="Invented workbook", range="A28",
                                                                rowKey=item(25)["rowKey"], projectionVersion=1)))
@@ -98,6 +104,9 @@ class FicheArticlesUi(unittest.TestCase):
         link.press("Enter")
         expect(page).to_have_url(ROW_URL)
         expect(page.get_by_role("heading", name="Z-TAIL-26", exact=True)).to_be_focused()
+        lot_source = page.get_by_role("link", name="Invented workbook · I28", exact=True)
+        expect(lot_source).to_have_attribute("href", f"#/documents/{DOC}/cell?" + urlencode(dict(
+            sheet="Invented workbook", range="I28", rowKey=item(25)["rowKey"], projectionVersion=1)))
         page.get_by_role("link", name="Back to document details").press("Enter")
         expect(link).to_be_focused()
         expect(search).to_have_value("Z-TAIL-26")
@@ -122,6 +131,38 @@ class FicheArticlesUi(unittest.TestCase):
         expect(changed.get_by_role("link", name="Prepare private passport")).to_have_count(0)
         expect(changed.get_by_role("table", name="Articles and products read")).to_have_count(0)
 
+
+
+    def test_invoice_title_and_first_business_row_use_one_bounded_typed_material(self):
+        """Identify the invoice from its own located values, not a transcript label or provider state."""
+        stub = InvoiceArticleFixture()
+        page = self.page(stub)
+        expect(page.get_by_role("heading", name="Supplier invoice · INV-FX-029", exact=True)).to_be_visible()
+        invoice_source = page.locator(".fiche-heading").get_by_role("link", name="Page 1 · fragment 1 · transcript line 3")
+        expect(invoice_source).to_have_attribute("href", f"#/documents/{DOC}/page/1?" + urlencode(dict(
+            rowKey="page/1/1/8//invoice-item", projectionVersion=1, fragment=1, line=3)))
+        table = page.get_by_role("table", name="Articles and products read")
+        first = table.get_by_role("row").nth(1)
+        expect(first.get_by_role("link", name="PART-294", exact=True)).to_be_visible()
+        expect(first.get_by_text("CAD 25.00", exact=True)).to_be_visible()
+        expect(first.get_by_text("CAD 25.00 · CAD", exact=True)).to_have_count(0)
+        expect(table.get_by_role("row")).to_have_count(20)
+        page.locator('select[name="sort"]').select_option("name-desc")
+        page.get_by_role("button", name="Apply filters").click()
+        expect(table.get_by_role("row").nth(1).get_by_role("link", name="RAW 1", exact=True)).to_be_visible()
+        self.assertEqual(sum(path == "/api/workspace/evidence/materials" for _, path, _ in stub.requests), 1)
+
+    def test_invoice_identity_fails_closed_for_duplicates_stale_or_non_exhaustive_materials(self):
+        """Keep the existing generic heading and order when material identity is not unique and current."""
+        for mismatch in ("duplicate", "stale", "cursor"):
+            with self.subTest(mismatch=mismatch):
+                stub = InvoiceArticleFixture(mismatch)
+                page = self.page(stub)
+                table = page.get_by_role("table", name="Articles and products read")
+                expect(table.get_by_role("row")).to_have_count(20)
+                expect(page.get_by_role("heading", name="Untitled image/png document", exact=True)).to_be_visible()
+                expect(page.get_by_role("heading", name="Supplier invoice · INV-FX-029", exact=True)).to_have_count(0)
+                expect(table.get_by_role("row").nth(1).get_by_role("link", name="RAW 1", exact=True)).to_be_visible()
 
 if __name__ == "__main__":
     unittest.main()
