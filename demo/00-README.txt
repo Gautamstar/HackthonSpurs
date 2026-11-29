@@ -3,7 +3,7 @@ Every value and name in these files is made up. There are no customer documents 
 Staging: https://web-staging-bf82b9b8.up.railway.app/
 Use your own authorized access. Do not share sign-in details in the group chat.
 
-RECOMMENDED WALKTHROUGH (3 MINUTES)
+RECOMMENDED WALKTHROUGH (4 MINUTES)
 1. The files to upload are in demo/upload (or unzip the kit if you received it as a ZIP). Do not upload the ZIP or this guide.
 2. In Documents, choose UX-271.xlsx, check that it says it will be read locally, and click "Upload and process".
 3. On the document page, find SYN-UX-PIN-271: 2 EA, supplier Invented Blueworks, declared origin Canada, unit cost CAD 23.50.
@@ -14,6 +14,13 @@ RECOMMENDED WALKTHROUGH (3 MINUTES)
    The answer to compare against: invoice DEMO-1042; supplier Metales Prisma Demo; one line, PL-204, steel plate
    ("Placa de acero"); lot LT-8821, 10 units, CAD 25.00 per unit, CAD 250.00 total, declared origin Canada ("Canadá").
    The invoice itself is in Spanish on purpose.
+6. Ask the audit agent. Upload SYNTH-FRAME-301-B.xlsx (read locally) and wait a minute for it to be indexed for search.
+   In Documents, open the search tools, type a claim under "Audit a claim against indexed evidence" and click "Run audit".
+   Try: "Every part in SYNTH-FRAME-301 revision B has a documented country of origin."
+   The file gives an origin only for SYN-RAIL (United States), so expect a missing-evidence or mismatch finding
+   for SYN-PIN and SYN-CAP, citing the passages it was read from.
+   Also try: "All UX-271 parts are made in Canada." SYN-UX-CAP-271 has no origin, so the claim is not supported.
+   Audit findings are AI suggestions with sources, not decisions. A person checks each one against the cited file.
 
 OPTIONAL TESTS
 - factura-demo-1042.pdf: the same invoice as the PNG, as a PDF. Use it to compare the two formats.
