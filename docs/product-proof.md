@@ -34,6 +34,19 @@ or an incomplete block rules out a complete denominator. The standard finished-u
 substituted for material cost. A printed HS is a purchasing suggestion: inspect the cited header/cell and review its
 basis as a component rather than assigning a finished-goods classification.
 
+From an existing scope, the tracker lists every material in the original BOM order, with its supplier and lot,
+reported extended cost and basis, documentary status, and an exact investigation action. **Inspect material evidence**
+opens the published row and keeps recorded links distinct from possible matches. If the exact row is unavailable
+or more than one published row matches, use **Inspect BOM details** to see the original cells instead. No candidate
+is reviewed or linked by opening it. **Back to value tracker** or browser Back restores the selected BOM/revision,
+optional costing and saved web citation, and the original control when that publication is still available. If the
+priority changes, the previous material's table action is restored, not the new priority.
+
+The date used to evaluate origin validity and the printed/cited BOM material cost date are independent. An unread or
+ambiguous cost date stays unknown. A readable cost subtotal is not documented origin; unavailable comparisons are never
+treated as zero or used to choose a priority. Zero-cost materials with unknown origin remain in the table even when
+all positive material value is documented.
+
 1. Review the BOM product, line, part and supplier, then create a workbook-backed reference for that physical input.
 2. Link independent reviewed source evidence on the product line. For the narrow single-goods blanket certificate
    option the **local PDF reader** must reconstruct a physical part/country row and locate the explicit certificate

@@ -1,9 +1,11 @@
 import { backToBusinessHref, followFicheLink } from "../data/ficheNavigation";
 import { useEffect, useRef } from "react";
 import { apiMode } from "../api/client";
+import { observationsUrl, type ObservationPage } from "../api/observations";
 import type { DirectoryScope } from "../api/evidenceDirectory";
 import { directoryHref, type DirectoryNavigation } from "../data/directoryNavigation";
 import { ficheHref, isReceiptId, readingHref, receiptHref, type DocumentAddress } from "../data/receiptRoutes";
+import { matchesTrackerObservation, trackerOrigin, trackerReturnHref, withTrackerOrigin } from "../data/trackerNavigation";
 import { t } from "../i18n/messages";
 import { EvidenceDirectory } from "./directory/EvidenceDirectory";
 import { DocumentFiche } from "./DocumentFiche";
@@ -12,6 +14,8 @@ import { DocumentUploadPanel } from "./DocumentUploadPanel";
 import { DocumentUtilities } from "./DocumentUtilities";
 import { requestedWorkIssue } from "./work/workTargets";
 import { ResumeWork } from "./work/ResumeWork";
+import { ReadProblem } from "./fiche/ReadProblem";
+import { usePrivateRead } from "./fiche/usePrivateRead";
 import "../styles/ui.css";
 import "./Documents.css";
 
@@ -33,12 +37,16 @@ function DocumentDetail({ documentId, address, addressKey, navigation, canUpload
   const returnList = origin?.href ?? directoryHref("documents");
   const isReading = address?.kind === "reading";
   const workIssue = requestedWorkIssue(new URLSearchParams(window.location.hash.split("?")[1]));
+  const fromTracker = trackerOrigin(documentId, address, window.location.hash.split("?")[1]);
+  const pin = real && isReading && fromTracker ? fromTracker.focus.pin : undefined;
+  const citationPin = usePrivateRead<ObservationPage>(pin ?
+    observationsUrl(pin.documentId, pin.projectionVersion, pin.rowKey, undefined, pin.sourceFingerprint) : null);
   const locator = isReading ? address.locator : undefined;
   useEffect(() => {
     if (!locator) back.current?.focus();
   }, [addressKey, locator]);
 
-  if (!isReceiptId(documentId) || address?.kind === "invalid")
+  if (!isReceiptId(documentId) || address?.kind === "invalid" || fromTracker === false)
     return <section className="docs">
       <h1>{t("directory.documents")}</h1>
       <p role="alert">{t("documents.invalidDocumentLink")}</p>
@@ -48,23 +56,29 @@ function DocumentDetail({ documentId, address, addressKey, navigation, canUpload
   if (!real || isReading)
     return <section className="docs">
       <nav onClick={followFicheLink} className="directory__back" aria-label={t("directory.navigation")}>
-        <a ref={back} data-fiche-return href={real ? backToBusinessHref(documentId, address?.rowKey, address?.projectionVersion, workIssue) : returnList}>
+        <a ref={back} data-fiche-return href={real ?
+          withTrackerOrigin(backToBusinessHref(documentId, address?.rowKey, address?.projectionVersion, workIssue), fromTracker) : returnList}>
           {real ? t("directory.backToReading") : t("directory.return", t("directory.documents"))}
         </a>
         {real && origin && <a href={returnList}>{t("directory.return", t(`directory.${origin.collection}`))}</a>}
-        <a href={receiptHref("review", documentId)}>{t(real ? "receiptReview.openReview" : "intake.reviewYourUploads")}</a>
+        {fromTracker && <a href={trackerReturnHref(fromTracker)}>{t("tracker.backToTracker")}</a>}
+        {!fromTracker && <a href={receiptHref("review", documentId)}>{t(real ? "receiptReview.openReview" : "intake.reviewYourUploads")}</a>}
       </nav>
       <h1>{t(real ? "directory.technicalTitle" : "docs.title")}</h1>
-      <DocumentReading key={addressKey ?? documentId} id={documentId} locator={locator}
-        canReindex={canUpload} onVerified={real ? rememberReceipt : undefined} />
+      {!pin || matchesTrackerObservation(citationPin.data, pin) ?
+        <DocumentReading key={addressKey ?? documentId} id={documentId} locator={locator}
+          canReindex={canUpload} onVerified={real ? rememberReceipt : undefined} /> :
+        citationPin.error ? <ReadProblem code={citationPin.error} retry={citationPin.retry} /> :
+          citationPin.data ? <p role="alert">{t("tracker.materialUnavailableHelp")}</p> : <p role="status">{t("fiche.loading")}</p>}
     </section>;
 
   return <section className="docs">
     <nav onClick={followFicheLink} className="directory__back" aria-label={t("directory.navigation")}>
-      <a ref={back} href={returnList}>{t("directory.return", t(`directory.${origin?.collection ?? "documents"}`))}</a>
+      {fromTracker ? <a ref={back} href={trackerReturnHref(fromTracker)}>{t("tracker.backToTracker")}</a>
+        : <a ref={back} href={returnList}>{t("directory.return", t(`directory.${origin?.collection ?? "documents"}`))}</a>}
     </nav>
     <DocumentFiche key={addressKey ?? documentId} documentId={documentId}
-      rowKey={address?.rowKey} projectionVersion={address?.projectionVersion} canManage={canUpload} />
+      rowKey={address?.rowKey} projectionVersion={address?.projectionVersion} canManage={canUpload} tracker={fromTracker} />
   </section>;
 }
 

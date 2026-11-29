@@ -21,11 +21,14 @@ export interface ObservationPage {
 }
 export interface RowSelection { documentId: string; rowKey: string; projectionVersion: number }
 
-/** Form the private, bounded read for documentId and its exact optional generation, row or page cursor. */
-export function observationsUrl(documentId: string, version?: number, rowKey?: string, cursor?: string) {
+/** Form a bounded private read, optionally requiring the exact fingerprint on a tracker-supplied row. */
+export function observationsUrl(documentId: string, version?: number, rowKey?: string, cursor?: string, sourceFingerprint?: string) {
   const query = new URLSearchParams({ limit: "10" });
   if (version !== undefined) query.set("projectionVersion", String(version));
-  if (rowKey) query.set("rowKey", rowKey);
+  if (rowKey) {
+    query.set("rowKey", rowKey);
+    if (sourceFingerprint) query.set("sourceFingerprint", sourceFingerprint);
+  }
   else if (cursor) query.set("cursor", cursor);
   return "/api/documents/" + encodeURIComponent(documentId) + "/observations?" + query;
 }

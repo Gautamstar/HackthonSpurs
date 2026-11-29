@@ -3,6 +3,7 @@ import { proofPairHref, sameCaseRow } from "../../api/proofCases";
 import type { RowSelection } from "../../api/observations";
 import { ficheHref, receiptHref } from "../../data/receiptRoutes";
 import { trackerHref, type TrackerSelection } from "../../data/trackerAddress";
+import { withTrackerOrigin, type TrackerOrigin } from "../../data/trackerNavigation";
 import { ficheCursor } from "../../data/fichePaging";
 import { sourceLabel } from "../../data/ficheSource";
 import { getLanguage } from "../../i18n/locale";
@@ -24,23 +25,26 @@ function Counterpart({ target }: { target: RelatedRow }) {
 }
 
 /** Offer a comparison of this exact pair only, without turning a suggested match into a confirmed link. */
-function PairCase({ here, other, workIssue }: { here: RelatedRow; other: RelatedRow | null; workIssue?: string }) {
+function PairCase({ here, other, workIssue, tracker }: {
+  here: RelatedRow; other: RelatedRow | null; workIssue?: string; tracker?: TrackerOrigin;
+}) {
   const href = other ? proofPairHref(here, other) : undefined;
   const cursor = ficheCursor(new URLSearchParams(window.location.hash.split("?")[1]).get("after"));
   const context = (here.kind === "declaration" ? "&from=declaration" : "") + (cursor ? "&after=" + cursor : "") +
     (workIssue ? "&issue=" + encodeURIComponent(workIssue) : "");
-  return href && <p><a href={href + context}>{t("proof.pair")}</a></p>;
+  return href && <p><a href={withTrackerOrigin(href + context, here.kind === "material" ? tracker : undefined)}>{t("proof.pair")}</a></p>;
 }
 
 /** Distinguish actual recorded use and historical authority from unapproved identity comparisons for selection. */
-export function FicheRelations({ selection, workIssue }: { selection: RowSelection; workIssue?: string }) {
+export function FicheRelations({ selection, workIssue, tracker }: { selection: RowSelection; workIssue?: string; tracker?: TrackerOrigin }) {
   const request = usePrivateRead<ApplicabilityView>(applicabilityUrl(selection));
   const view = request.data;
   if (request.error) return <ReadProblem code={request.error} retry={request.retry} />;
   if (!view) return <p role="status">{t("fiche.lookup")}</p>;
-  if (!sameCaseRow(selection, view.source)) return <p role="alert">{t("proof.invalid")}</p>;
+  if (!sameCaseRow(selection, view.source) || tracker && view.source.sourceFingerprint !== tracker.focus.pin.sourceFingerprint)
+    return <p role="alert">{t(tracker ? "tracker.materialUnavailableHelp" : "proof.invalid")}</p>;
   return <section className="fiche-relations" aria-label={t("fiche.used")}>
-    {view.source.trackerScope && <p><ScopeLink scope={view.source.trackerScope} /></p>}
+    {!tracker && view.source.trackerScope && <p><ScopeLink scope={view.source.trackerScope} /></p>}
     <h2>{t("fiche.used")}</h2><p>{t("fiche.asOf", view.asOf)}</p>
     {!view.recordedUses.length && <p>{t("fiche.noUse")}</p>}
     <ul>{view.recordedUses.map(use => <li key={use.linkId}>
@@ -48,7 +52,7 @@ export function FicheRelations({ selection, workIssue }: { selection: RowSelecti
         <>{[use.targetIdentity.productId, use.targetIdentity.lineId, use.targetIdentity.partId].filter(Boolean).join(" · ")}
           <p>{t("fiche.history")}</p></>}
       <Reasons codes={use.reasons} />{use.trackerScope && <ScopeLink scope={use.trackerScope} />}
-      <PairCase workIssue={workIssue} here={view.source} other={use.target} />
+      <PairCase workIssue={workIssue} here={view.source} other={use.target} tracker={tracker} />
       <details><summary>{t("fiche.saved", new Date(use.recordedAt).toLocaleDateString(getLanguage()))}</summary>
         <ul>{use.sourceAssertions.map(a => <li key={a.assertionId}><a href={receiptHref("review", use.evidenceDocumentId, a.assertionId)}>
           {t("fiche.stored", a.version)}</a></li>)}</ul></details>
@@ -60,10 +64,10 @@ export function FicheRelations({ selection, workIssue }: { selection: RowSelecti
     <ul>{view.suggestions.map(s => <li key={s.target.documentId + "/" + s.target.rowKey}>
       <strong>{term(s.state)}</strong> · <Counterpart target={s.target} />
       <Reasons codes={s.reasons} />
-      <PairCase workIssue={workIssue} here={view.source} other={s.target} />
+      <PairCase workIssue={workIssue} here={view.source} other={s.target} tracker={tracker} />
       <details><summary>{t("fiche.why")}</summary>{s.checks.map((c, i) => <section key={i}>
         <h3>{term(c.field)} · {t(c.equal ? "fiche.match" : "fiche.different")}</h3>
-        <p>{t("fiche.this")}</p><EvidenceList selection={selection} evidence={c.source} />
+        <p>{t("fiche.this")}</p><EvidenceList selection={selection} evidence={c.source} tracker={tracker} />
         <p>{t("fiche.other")}</p><EvidenceList selection={s.target} evidence={c.target} />
       </section>)}</details>
     </li>)}</ul>
