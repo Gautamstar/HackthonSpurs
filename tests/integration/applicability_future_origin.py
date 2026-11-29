@@ -1,4 +1,5 @@
 """Compare an exact future-start declaration's proposed and recorded use on an invented live stack."""
+from urllib.parse import urlencode
 from uuid import uuid4
 
 from origin_vault_baseline import request
@@ -21,6 +22,14 @@ def verify_future_declaration(case, received, observed_row, path):
     )),)))
     origin = (bom, observed_row(bom, product, 4))
     source = (cert, observed_row(cert, label, 2))
+    page = request(case.reader, f"/api/documents/{cert}/observations?" + urlencode(
+        dict(projectionVersion=1, rowKey=source[1])))
+    row, = page["items"]
+    for field, literal, cell in (("validFrom", "2098-01-01", "G2"), ("validTo", "2099-12-31", "H2")):
+        observed, = [item for item in row["fields"] if item["field"] == field]
+        case.assertEqual((observed["literal"], observed["normalized"]), (literal, literal))
+        case.assertTrue(any(item["excerpt"] == literal and item["locator"]["range"] == cell
+                            for item in observed["evidence"]))
     for left, right in ((origin, source), (source, origin)):
         view = request(case.reader, path(*left, projectionVersion=1))
         hit, = [item for item in view["suggestions"] if item["target"]["documentId"] == right[0]]
@@ -40,3 +49,19 @@ def verify_future_declaration(case, received, observed_row, path):
         saved, = request(case.reader, path(*left, projectionVersion=1))["recordedUses"]
         case.assertEqual(saved["state"], "restricted")
         case.assertIn("source_not_current", saved["reasons"])
+    # Neither selecting the country nor reviewing its future date can make the interval current.
+    detail = request(case.reader, f'/api/product-lines/{line["id"]}')
+    comparison, = [item for item in detail["comparisons"] if item["field"] == "declaredOrigin"]
+    choice, = comparison["sources"]
+    case.assertFalse(choice["eligibleForReliance"])
+    blocked = request(case.admin, f'/api/product-lines/{line["id"]}/reliance',
+                      dict(operationId=str(uuid4()), field="declaredOrigin", revision=comparison["revision"],
+                           expectedVersion=0, action="rely_on_source", assertionId=choice["assertionId"],
+                           reason="Independent test: a decision cannot override an unstarted validity interval"), status=409)
+    case.assertEqual(blocked["code"], "product_reliance_unavailable")
+    before_review = review_row(request, case.reader, cert, label, 2)
+    start = before_review["validFrom"]
+    case.assertEqual((start["version"], start["source"]["rawValue"]), (0, "2098-01-01"))
+    decisions(request, case.admin, cert, before_review, ("validFrom",))
+    reviewed = value(request, case.reader, bom, product, revision)
+    case.assertEqual((reviewed["documentedOriginValue"], reviewed["unknownOriginValue"]), (0, 25))
