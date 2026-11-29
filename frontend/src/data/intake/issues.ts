@@ -97,8 +97,9 @@ function gapIssues(c: IssueContext): Issue[] {
         body: w.message, nextStep: msg("intake.checkPage"),
       }));
     }
-    // Text that was read but matched none of the rules would otherwise fail silently.
-    if (!item.fields.length && item.previewLines.length) {
+    // Text that was read but matched none of the rules would otherwise fail silently. Spreadsheets
+    // are left out: their cells are checked on their own screen, so an empty rule match is expected.
+    if (!item.fields.length && item.previewLines.length && !item.spreadsheet) {
       found.push(issue([item], [{ file: item.file, where: "p.1", documentId: item.documentId }], {
         topic: "Extraction", severity: "medium", title: msg("intake.nothingRecognised", item.file),
         body: msg("intake.nothingRecognisedBody"), nextStep: msg("intake.checkByHand"),
