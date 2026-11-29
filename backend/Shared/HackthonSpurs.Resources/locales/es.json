@@ -1,6 +1,11 @@
 {
   "unknown": "Se produjo un error. Vuelve a intentarlo en un momento.",
   "messages": {
+    "invalid_work_continuation_request": "Comprueba el destino y la versión de la tarea.",
+    "work_continuation_body_too_large": "La solicitud para guardar la tarea supera el límite de tamaño.",
+    "work_continuation_version_conflict": "La tarea guardada cambió. Vuelve a cargarla antes de guardar.",
+    "work_continuation_operation_conflict": "Este identificador de operación ya se usó para otra solicitud.",
+    "work_continuation_target_unavailable": "Esta tarea ya no está disponible en la fuente y versión seleccionadas.",
     "invalid_request": "Se requiere un único archivo no vacío y una clave Idempotency-Key válida.",
     "invalid_document_inventory_request": "Verifica los límites de página del inventario de documentos e inténtalo de nuevo.",
     "invalid_review_request": "Verifica la afirmación, los campos de revisión y los límites de página e inténtalo de nuevo.",

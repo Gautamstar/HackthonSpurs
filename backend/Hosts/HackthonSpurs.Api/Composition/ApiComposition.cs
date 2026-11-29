@@ -80,6 +80,7 @@ internal static class ApiComposition
         SpurEmbeddingSettings.Register(builder.Services, builder.Configuration, builder.Environment.IsEnvironment(SettingNames.TestingEnvironment));
         HsChatComposition.Register(builder);
         WorkspaceSecurity.Register(builder.Services);
+        WorkContinuationComposition.Register(builder.Services);
     }
 
     /// <summary>Apply existing migrations before account provisioning or accepting requests.</summary>
