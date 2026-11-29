@@ -4,6 +4,7 @@ import { caseUrl, sameCaseRow, validCaseRow, type CaseAction, type CaseRow, type
 import type { RowSelection } from "../../api/observations";
 import { followFicheLink } from "../../data/ficheNavigation";
 import { isAssertionId } from "../../data/receiptRoutes";
+import type { TrackerOrigin } from "../../data/trackerNavigation";
 import { usePrivateQuery } from "../../data/usePrivateQuery";
 import { getLanguage } from "../../i18n/locale";
 import { t, type MessageKey } from "../../i18n/messages";
@@ -33,8 +34,8 @@ function Operand({ row, source, manage, review }: { row: CaseRow; source?: boole
 }
 
 /** Open a deliberate proof task without changing any row on entry, and keep successful history distinct from proposals. */
-export function ProofCasePanel({ target, source, canManage, backHref }: {
-  target: RowSelection; source?: RowSelection; canManage: boolean; backHref: string;
+export function ProofCasePanel({ target, source, canManage, backHref, tracker }: {
+  target: RowSelection; source?: RowSelection; canManage: boolean; backHref: string; tracker?: TrackerOrigin;
 }) {
   const url = caseUrl(target, source);
   const read = useCallback((signal: AbortSignal) => getJson<ProofCaseView>(url, signal), [url]);
@@ -45,6 +46,7 @@ export function ProofCasePanel({ target, source, canManage, backHref }: {
   const view = state.kind === "ready" ? state.data : undefined;
   const valid = view && isAssertionId(view.caseId) && isAssertionId(view.expectedDigest) &&
     view.target?.kind === "material" && validCaseRow(view.target) && sameCaseRow(view.target, target) &&
+    (!tracker || view.target.sourceFingerprint === tracker.focus.pin.sourceFingerprint) &&
     (source ? view.source?.kind === "declaration" && validCaseRow(view.source) && sameCaseRow(view.source, source) : !view.source);
   const review = useCaseReviewNavigation(!!valid, reload, title);
   return <article onClick={followFicheLink} className="panel fiche proof-case"><a data-fiche-return href={backHref}>{t("fiche.backRow")}</a>

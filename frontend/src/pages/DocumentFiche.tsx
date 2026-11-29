@@ -5,6 +5,7 @@ import type { ObservationPage, RowSelection } from "../api/observations";
 import { observationsUrl } from "../api/observations";
 import { proofHref, requestedCaseSource, sameCaseRow, validCaseRow } from "../api/proofCases";
 import { ficheHref } from "../data/receiptRoutes";
+import { matchesTrackerObservation, withTrackerOrigin, type TrackerOrigin } from "../data/trackerNavigation";
 import { t } from "../i18n/messages";
 import { FicheHeader } from "./fiche/FicheHeader";
 import { FicheFields, SourceLink, Reasons } from "./fiche/FicheEvidence";
@@ -17,7 +18,7 @@ import { SaveWork, SelectedWorkIssue } from "./work/SaveWork";
 import { requestedWorkIssue } from "./work/workTargets";
 import "../styles/fiche.css";
 
-interface FicheProps { documentId: string; rowKey?: string; projectionVersion?: number; canManage?: boolean }
+interface FicheProps { documentId: string; rowKey?: string; projectionVersion?: number; canManage?: boolean; tracker?: TrackerOrigin }
 
 /** Poll only nonterminal publications so admission leads to a business result without manual reselection. */
 function isPending(page: ObservationPage) {
@@ -25,7 +26,7 @@ function isPending(page: ObservationPage) {
 }
 
 /** Present published results before approval, or inspect one exact row and its two distinct relationship windows. */
-export function DocumentFiche({ documentId, rowKey, projectionVersion, canManage = false }: FicheProps) {
+export function DocumentFiche({ documentId, rowKey, projectionVersion, canManage = false, tracker }: FicheProps) {
   const query = new URLSearchParams(window.location.hash.split("?")[1]);
   const issue = requestedWorkIssue(query);
   const cursor = ficheCursor(query.get("after"));
@@ -36,23 +37,28 @@ export function DocumentFiche({ documentId, rowKey, projectionVersion, canManage
   const from = query.getAll("from");
   const validFrom = !from.length || from.length === 1 && from[0] === "declaration" && !!source;
   const valid = !cases.length || validFrom && cases.length === 1 && cases[0] === "proof" && source !== false && !!target && validCaseRow(target);
-  const request = usePrivateRead<ObservationPage>(valid ? observationsUrl(documentId, projectionVersion, rowKey, cursor) : null, isPending);
+  const request = usePrivateRead<ObservationPage>(valid ?
+    observationsUrl(documentId, projectionVersion, rowKey, cursor, tracker?.focus.pin.sourceFingerprint) : null,
+  tracker ? undefined : isPending);
   const doc = request.data;
   const { panel, heading } = useFicheFocus(window.location.hash, !!doc, rowKey);
   if (!valid) return <article className="panel fiche"><h1>{t("proof.title")}</h1>
     <p role="alert">{t("proof.invalid")}</p><a href={base}>{t("fiche.openCurrent")}</a></article>;
   if (request.error) return <section className="panel fiche"><ReadProblem code={request.error} retry={request.retry} />
-    {(rowKey || cursor) && <a href={ficheHref(documentId)}>{t("fiche.openCurrent")}</a>}</section>;
+    {!tracker && (rowKey || cursor) && <a href={ficheHref(documentId)}>{t("fiche.openCurrent")}</a>}</section>;
   if (!doc) return <p role="status">{t("fiche.loading")}</p>;
   const selected = rowKey ? doc.items.find(row => row.rowKey === rowKey) : undefined;
   const selection: RowSelection | undefined = selected && { documentId: doc.documentId, rowKey: selected.rowKey, projectionVersion: doc.projectionVersion };
+  if (tracker && !matchesTrackerObservation(doc, tracker.focus.pin))
+    return <article className="panel fiche"><h1>{t("tracker.materialUnavailable")}</h1>
+      <p role="alert">{t("tracker.materialUnavailableHelp")}</p></article>;
   const workIssue = issue && selected?.issues.includes(issue) ? issue : undefined;
   const origin = query.get("from") === "declaration" && source ? source : selection;
   const returnIssue = origin === source ? issue : workIssue;
-  const backHref = origin && ficheHref(origin.documentId, origin.rowKey, origin.projectionVersion) +
-    (cursor ? "&after=" + cursor : "") + (returnIssue ? "&issue=" + encodeURIComponent(returnIssue) : "");
+  const backHref = origin && withTrackerOrigin(ficheHref(origin.documentId, origin.rowKey, origin.projectionVersion) +
+    (cursor ? "&after=" + cursor : "") + (returnIssue ? "&issue=" + encodeURIComponent(returnIssue) : ""), tracker);
   if (cases.length) return selection && target && sameCaseRow(selection, target) && selected?.kind === "material" ?
-    <ProofCasePanel target={target} source={source || undefined} canManage={canManage} backHref={backHref!} /> :
+    <ProofCasePanel target={target} source={source || undefined} canManage={canManage} backHref={backHref!} tracker={tracker} /> :
     <article className="panel fiche"><h1>{t("proof.title")}</h1><p role="alert">{t("proof.invalid")}</p>
       <a href={base}>{t("fiche.openCurrent")}</a></article>;
   const prior = visitedPages(documentId, cursor);
@@ -62,14 +68,14 @@ export function DocumentFiche({ documentId, rowKey, projectionVersion, canManage
       <a href={base} data-fiche-return>{t("fiche.doc")}</a>
       <p className="fiche-eyebrow">{t("fiche.selected")} · {term(selected.kind)}</p>
       <h1 ref={heading} tabIndex={-1}>{selected.label || term(selected.kind)}</h1>
-      <p>{t("fiche.version", selection.projectionVersion)} · <SourceLink selection={selection} locator={selected.locator} fields={selected.fields} workIssue={workIssue} /></p>
+      <p>{t("fiche.version", selection.projectionVersion)} · <SourceLink selection={selection} locator={selected.locator} fields={selected.fields} workIssue={workIssue} tracker={tracker} /></p>
       {issue !== undefined && <SelectedWorkIssue code={issue} issues={selected.issues} />}
-      {selected.kind === "material" && validCaseRow(selection) && <a href={proofHref(selection) + (cursor ? "&after=" + cursor : "") + (workIssue ? "&issue=" + workIssue : "")}>
+      {selected.kind === "material" && validCaseRow(selection) && <a href={withTrackerOrigin(proofHref(selection) + (cursor ? "&after=" + cursor : "") + (workIssue ? "&issue=" + workIssue : ""), tracker)}>
         {t("proof.open")}</a>}
       {selected.issues.length > 0 && <aside><h2>{t("fiche.issues")}</h2><Reasons codes={selected.issues} /></aside>}
       {canManage && selected.kind !== "header" && <SaveWork selection={selection} issues={selected.issues} initialIssue={workIssue} />}
-      <FicheFields selection={selection} fields={selected.fields} workIssue={workIssue} />
-      <FicheRelations selection={selection} workIssue={workIssue} />
+      <FicheFields selection={selection} fields={selected.fields} workIssue={workIssue} tracker={tracker} />
+      <FicheRelations selection={selection} workIssue={workIssue} tracker={tracker} />
     </> : <>
       <FicheHeader key={documentId + doc.status} doc={doc} pending={isPending(doc)} />
       {doc.items.length > 0 ? <section><h2>{t("fiche.rows")}</h2>
