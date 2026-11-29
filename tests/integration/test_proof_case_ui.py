@@ -163,7 +163,7 @@ class ProofCaseUi(unittest.TestCase):
         expect(page.get_by_role("heading", name="Evidence decisions for this input")).to_be_visible()
         expect(page.get_by_role("form", name="Record a decision")).to_be_visible()
         self.assertEqual((len(backend.review_posts), len(backend.gets), backend.posts), (1, 2, []))
-        page.get_by_text(re.compile(r"^Inspect cited assertions")).click()
+        expect(review).to_be_focused()
         expect(page.get_by_text(re.compile(r"Review: .* · v2")).first).to_be_visible()
 
     def test_returned_counterpart_must_match_requested_row(self):

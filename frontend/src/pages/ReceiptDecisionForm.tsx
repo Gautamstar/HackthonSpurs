@@ -4,10 +4,17 @@ import { postReviewDecision, type DecisionRequest, type ReviewAction, type Revie
 import { isMeasured } from "../data/reviews";
 import { t } from "../i18n/messages";
 
+interface ContextualReview {
+  close: () => void;
+  confirmed: (outcome: "saved" | "newer") => void;
+  lockDismissal: (locked: boolean) => void;
+}
+
 /** Record one deliberate action against the displayed server version and retain an uncertain request for exact replay. */
-export function ReceiptDecisionForm({ detail, refresh }: {
+export function ReceiptDecisionForm({ detail, refresh, contextual }: {
   detail: ReviewDetail;
   refresh: () => Promise<ReviewDetail | undefined>;
+  contextual?: ContextualReview;
 }) {
   const [correcting, setCorrecting] = useState(false);
   const [value, setValue] = useState("");
@@ -34,28 +41,39 @@ export function ReceiptDecisionForm({ detail, refresh }: {
   async function send(request: DecisionRequest) {
     if (inFlight.current) return;
     inFlight.current = true;
+    contextual?.lockDismissal(true);
+    let preserveAttempt = false;
     setBusy(true);
     setError(undefined);
     setOutcome(undefined);
     try {
       const saved = await postReviewDecision(detail.documentId, detail.assertionId, request);
+      const head = await readHead();
+      const confirmed = head?.latestDecision?.operationId === saved.operationId ? "saved" :
+        head && head.version > saved.version ? "newer" : undefined;
+      if (contextual && !confirmed) {
+        preserveAttempt = true;
+        setAttempt(request);
+        setError({ code: "unknown_error", reload: false });
+        return;
+      }
       setAttempt(undefined);
       setCorrecting(false);
       setValue("");
       setUnit("");
       setReason("");
-      const head = await readHead();
-      if (head?.latestDecision?.operationId === saved.operationId) setOutcome("saved");
-      else if (head && head.version > saved.version) setOutcome("newer");
+      if (confirmed) { setOutcome(confirmed); contextual?.confirmed(confirmed); }
       else if (head) setError({ code: "unknown_error", reload: true });
     } catch (err) {
       const status = err instanceof ApiError ? err.problem.status : 0;
       const code = err instanceof ApiError ? err.problem.code : "unknown_error";
-      setAttempt(status === 0 || status >= 500 ? request : undefined);
+      preserveAttempt = status === 0 || status >= 500;
+      setAttempt(preserveAttempt ? request : undefined);
       setError({ code, reload: status === 409 || status === 403 });
     } finally {
       setBusy(false);
       inFlight.current = false;
+      contextual?.lockDismissal(preserveAttempt);
     }
   }
 
@@ -76,12 +94,14 @@ export function ReceiptDecisionForm({ detail, refresh }: {
   async function reload() {
     if (inFlight.current) return;
     inFlight.current = true;
+    contextual?.lockDismissal(true);
     setBusy(true);
     setError(undefined);
     setOutcome(undefined);
     await readHead();
     setBusy(false);
     inFlight.current = false;
+    contextual?.lockDismissal(false);
   }
 
   /** Submit the correction form for the currently displayed assertion. */
@@ -108,7 +128,7 @@ export function ReceiptDecisionForm({ detail, refresh }: {
       <div className="field__actions">
         {correcting ? <>
           <button type="submit" className="btn btn--primary">{t("receiptReview.saveCorrection")}</button>
-          <button type="button" className="btn" onClick={() => setCorrecting(false)}>{t("receiptReview.cancel")}</button>
+          <button type="button" className="btn" onClick={contextual?.close ?? (() => setCorrecting(false))}>{t("receiptReview.cancel")}</button>
         </> : <>
           <button type="button" className="btn" disabled={!supported} onClick={() => decide("accept")}>{t("receiptReview.action.accept")}</button>
           <button type="button" className="btn" disabled={!supported} onClick={() => setCorrecting(true)}>{t("receiptReview.action.correct")}</button>

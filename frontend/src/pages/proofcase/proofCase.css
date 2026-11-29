@@ -9,6 +9,18 @@
 .proof-case .case-claims > ul { padding-inline-start: 1.2rem; }
 .proof-case .case-claims li { margin-block: .35rem; }
 .proof-case .case-claims summary { color: var(--link); cursor: pointer; }
+.proof-case .case-claim-review { margin-block-start: .45rem; }
+.proof-case .case-claim-review :is(button, h3) { scroll-margin-block: 3rem; }
+.proof-case .case-claim-review button[aria-disabled="true"] { opacity: .6; cursor: not-allowed; }
+.proof-case .case-review-editor {
+  margin-block: .6rem 1rem;
+  padding: .85rem;
+  border-inline-start: 3px solid var(--accent);
+  background: var(--surface-2);
+  overflow-wrap: anywhere;
+}
+.proof-case .case-review-editor h3 { margin-block: 0 .5rem; }
+.proof-case .case-review-editor h3:focus { outline: 2px solid var(--accent-ink); outline-offset: 3px; }
 .proof-case .proof-origin-conflict { margin-block: 1rem; padding: .25rem 1rem; border-inline-start: .2rem solid var(--warn-fg); background: var(--warn-bg); }
 .proof-origin-conflict li { margin-block: .6rem; }
 .proof-origin-conflict li p { margin-block-start: .2rem; }

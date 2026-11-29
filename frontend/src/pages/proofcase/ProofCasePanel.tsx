@@ -12,6 +12,7 @@ import { ReadProblem } from "../fiche/ReadProblem";
 import { CaseActionForm } from "./CaseActionForm";
 import { CaseOriginConflict } from "./CaseOriginConflict";
 import { CaseClaims } from "./CaseClaims";
+import { useCaseReviewNavigation, type CaseReviewNavigation } from "./useCaseReviewNavigation";
 import "./proofCase.css";
 
 const reasons = {
@@ -23,12 +24,12 @@ const reasons = {
 } satisfies Record<string, MessageKey>;
 
 /** Render the exact inspected operand and the assertions that were actually attributed to it. */
-function Operand({ row, source, manage, reload }: { row: CaseRow; source?: boolean; manage: boolean; reload: () => void }) {
+function Operand({ row, source, manage, review }: { row: CaseRow; source?: boolean; manage: boolean; review: CaseReviewNavigation }) {
   return <section><h2>{t(source ? "proof.source" : "proof.target")}</h2>
     <p><strong>{[row.productKey, row.revision, row.lineKey, row.partId].filter(Boolean).join(" · ") || t("fiche.rowFallback")}</strong></p>
     {(row.supplierId || row.lotId) && <p>{[row.supplierId, row.lotId].filter(Boolean).join(" · ")}</p>}
     <SourceLink locator={row.locator} selection={row} />
-    <CaseClaims row={row} canManage={manage} onChange={reload} /></section>;
+    <CaseClaims row={row} canManage={manage} operand={source ? "source" : "target"} navigation={review} /></section>;
 }
 
 /** Open a deliberate proof task without changing any row on entry, and keep successful history distinct from proposals. */
@@ -45,20 +46,21 @@ export function ProofCasePanel({ target, source, canManage, backHref }: {
   const valid = view && isAssertionId(view.caseId) && isAssertionId(view.expectedDigest) &&
     view.target?.kind === "material" && validCaseRow(view.target) && sameCaseRow(view.target, target) &&
     (source ? view.source?.kind === "declaration" && validCaseRow(view.source) && sameCaseRow(view.source, source) : !view.source);
+  const review = useCaseReviewNavigation(!!valid, reload, title);
   return <article onClick={followFicheLink} className="panel fiche proof-case"><a data-fiche-return href={backHref}>{t("fiche.backRow")}</a>
     <h1 ref={title} tabIndex={-1}>{t("proof.title")}</h1><p>{t("proof.intro")}</p>
     {success && <p role="status">{t("proof.saved", t(`proof.action.${success}`))}</p>}
     {state.kind === "error" ? <ReadProblem code={state.code} retry={reload} /> : view && !valid ?
       <p role="alert">{t("proof.invalid")}</p> : view ? <>
-        <Operand key={view.caseId + view.expectedDigest} row={view.target} manage={canManage} reload={reload} />
-        {view.source && <Operand key={"source:" + view.caseId + view.expectedDigest} row={view.source} source manage={canManage} reload={reload} />}
+        <Operand key={view.caseId + view.expectedDigest} row={view.target} manage={canManage} review={review} />
+        {view.source && <Operand key={"source:" + view.caseId + view.expectedDigest} row={view.source} source manage={canManage} review={review} />}
         <CaseOriginConflict proof={view.proof} />
         <h2>{t("proof.state")}</h2><p>{t(`proof.baseline.${view.baseline.kind}`)}</p>
         <ul>{view.blockers.map(b => <li key={b}>{Object.prototype.hasOwnProperty.call(reasons, b) ?
           t(reasons[b as keyof typeof reasons]) : t("fiche.otherCode", b)}</li>)}</ul>
         {canManage && view.writesEnabled && view.availableActions.length > 0 &&
-        <CaseActionForm key={view.caseId + view.expectedDigest} view={view} url={url} reload={reload}
-          complete={action => { setSuccess(action); reload(); }} />}
+          <div hidden={!!review.activeId}><CaseActionForm key={view.caseId + view.expectedDigest} view={view} url={url} reload={reload}
+            complete={action => { setSuccess(action); reload(); }} /></div>}
         {!canManage && <p>{t("proof.readOnly")}</p>}
         {view.events.length > 0 && <details><summary>{t("proof.history")}</summary>
           {view.eventsTruncated && <p>{t("fiche.limited")}</p>}
