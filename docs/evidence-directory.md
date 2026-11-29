@@ -62,3 +62,9 @@ transcript line (`line`). Previous review identities and qualification rules are
 Run `python -B tests/integration/test_evidence_directory.py -v` against an automatically
 isolated Compose project. Set `SPURS_TEST_SUBNET` only when an unused private subnet needs to be
 specified. The test uses invented sources, not authenticated staging evidence.
+
+To compare runtime payloads with the published OpenAPI response schemas, run
+`python -B tests/integration/test_origin_vault_discovery_wire.py -v` with PowerShell 7.6 and
+local Docker available. It exercises all seven collections, four provisional publications,
+both directions of an explicit relationship before/after linking, and the private product
+detail. A schema match does not certify the business values, coverage arithmetic or UX.
