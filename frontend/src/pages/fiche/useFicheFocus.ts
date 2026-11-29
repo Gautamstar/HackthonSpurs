@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { previousFicheLink } from "../../data/ficheNavigation";
+import { previousComparisonFocus, previousComparisonLink, previousFicheLink, revealFicheLink } from "../../data/ficheNavigation";
 
 /** Restore the exact prior link after asynchronous relationships load, without interrupting subsequent user interaction. */
 export function useFicheFocus(route: string, ready: boolean, rowKey?: string) {
@@ -8,15 +8,21 @@ export function useFicheFocus(route: string, ready: boolean, rowKey?: string) {
   useEffect(() => {
     const root = panel.current;
     if (!ready || !root) return;
-    const wanted = history.state?.ficheFocus;
-    if (!wanted) { if (rowKey) heading.current?.focus(); return; }
+    const comparison = previousComparisonFocus();
+    const wanted = typeof history.state?.ficheFocus === "string" ? history.state.ficheFocus : undefined;
+    if (!comparison && !wanted) { if (rowKey) heading.current?.focus(); return; }
     /** Focus a link only when the same occurrence and local destination are present on this restored screen. */
     function restore() {
+      if (comparison) {
+        const citation = previousComparisonLink(root!, comparison);
+        return !!citation && revealFicheLink(citation, root!);
+      }
       const found = previousFicheLink(root!, wanted);
       if (found) { found.focus(); return true; }
       return false;
     }
     if (restore()) return;
+    if (comparison) heading.current?.focus({ preventScroll: true });
     const observer = new MutationObserver(() => { if (restore()) observer.disconnect(); });
     observer.observe(root, { childList: true, subtree: true });
     const stop = () => observer.disconnect();

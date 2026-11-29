@@ -5,6 +5,7 @@ import { ficheHref, receiptHref } from "../../data/receiptRoutes";
 import { trackerHref, type TrackerSelection } from "../../data/trackerAddress";
 import { withTrackerOrigin, type TrackerOrigin } from "../../data/trackerNavigation";
 import { ficheCursor } from "../../data/fichePaging";
+import { comparisonDisclosureKey } from "../../data/ficheNavigation";
 import { sourceLabel } from "../../data/ficheSource";
 import { getLanguage } from "../../i18n/locale";
 import { t } from "../../i18n/messages";
@@ -19,10 +20,12 @@ export function ScopeLink({ scope }: { scope: TrackerSelection }) {
 }
 
 /** Show the pair's cited values under the receipt and version of their own side, without creating a decision. */
-function ComparedValues({ checks, here, other, tracker }: {
-  checks: ApplicabilityCheck[]; here: RowSelection; other: RowSelection; tracker?: TrackerOrigin;
+function ComparedValues({ checks, here, other, tracker, recordedLink }: {
+  checks: ApplicabilityCheck[]; here: RowSelection; other: RowSelection; tracker?: TrackerOrigin; recordedLink?: string;
 }) {
-  return <details><summary>{t("fiche.why")}</summary>{checks.map((c, i) => <section key={i}>
+  const disclosure = comparisonDisclosureKey([recordedLink ? "recorded" : "proposed", recordedLink ?? "",
+    other.documentId, other.projectionVersion, other.rowKey]);
+  return <details data-fiche-comparison={disclosure}><summary>{t("fiche.why")}</summary>{checks.map((c, i) => <section key={i}>
     <h3>{term(c.field)} · {t(c.equal ? "fiche.match" : "fiche.different")}</h3>
     <p>{t("fiche.this")}</p><EvidenceList selection={here} evidence={c.source} tracker={tracker} />
     <p>{t("fiche.other")}</p><EvidenceList selection={other} evidence={c.target} />
@@ -66,7 +69,7 @@ export function FicheRelations({ selection, workIssue, tracker }: { selection: R
       {use.target && use.declaredOriginCheck?.field === "declaredOrigin" && use.declaredOriginCheck.equal === false &&
         Array.isArray(use.declaredOriginCheck.source) && use.declaredOriginCheck.source.length > 0 &&
         Array.isArray(use.declaredOriginCheck.target) && use.declaredOriginCheck.target.length > 0 &&
-        <ComparedValues checks={[use.declaredOriginCheck]} here={selection} other={use.target} tracker={tracker} />}
+        <ComparedValues checks={[use.declaredOriginCheck]} here={selection} other={use.target} tracker={tracker} recordedLink={use.linkId} />}
       <PairCase workIssue={workIssue} here={view.source} other={use.target} tracker={tracker} />
       <details><summary>{t("fiche.saved", new Date(use.recordedAt).toLocaleDateString(getLanguage()))}</summary>
         <ul>{use.sourceAssertions.map(a => <li key={a.assertionId}><a href={receiptHref("review", use.evidenceDocumentId, a.assertionId)}>
