@@ -228,3 +228,13 @@ Rows carry the exact physical locator, original literal, normalization (if defen
 When storing or sharing an internal navigation target, include its returned `projectionVersion` along with the document and row. A version mismatch returns 409. Reopen the current document rather than silently selecting a replacement row.
 
 Use [the private evidence directory](../evidence-directory.md) to find the receipt or physical row across Documents, Results, Products, Materials, Suppliers, Certificates and Exceptions.
+
+### Check use and applicability in either direction
+
+From one private observation row call `GET /api/documents/{id}/applicability?rowKey=...` and include its `projectionVersion` in saved links. The answer uses one UTC date and a consistent read snapshot. No request to this endpoint creates or updates a relationship. The selected row, its label, source fingerprint, locator and optional exact tracker scope are returned even when applicability cannot be assessed.
+
+- `recordedUses` is what an administrator **actually linked**. Use the state, current restrictions, stored identity and assertion versions to tell a usable link from restricted or historical reliance. A missing current target does not erase the original decision.
+- `suggestions` are not proof. Compare the cited identifiers on **both** sides of each check. Results with incompatible lot, supplier, revision, validity or unknown scope must not be presented as eligible. A shared name alone is not an identity key. Two distinct physical rows may belong to the same document.
+- `lookupState` distinguishes a performed search from insufficient identifiers or an unsupported row. The bounded query can return at most 20 candidate rows and 20 recorded uses; `truncated` means the answer is not exhaustive. Do not convert a limited search into “no other matches”. Use a returned tracker scope only when it names the exact BOM receipt, product and revision.
+
+The additive applicability migration indexes normalized part identities and reverse lookup of previously recorded links. It does not change decisions or backfill proof. Rehearse lock and statement budgets on a populated, isolated restore of the staging schema before any shared promotion.

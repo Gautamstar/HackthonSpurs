@@ -1065,3 +1065,35 @@ public static class EvidenceDirectoryWire
     public const int MaxFieldsPerItem = 32;
     public const int QuerySeconds = 8;
 }
+
+public static class ApplicabilityWire
+{
+    public const string Route = "/{id}/applicability";
+    public const int MaxMatches = 20;
+    public const string Usable = "usable";
+    public const string Restricted = "restricted";
+    public const string Historical = "historical";
+    public const string Candidate = "candidate";
+    public const string Ambiguous = "ambiguous";
+    public const string IdentityMismatch = "applicability_identity_mismatch";
+    public const string LotMismatch = "applicability_lot_mismatch";
+    public const string SupplierMismatch = "applicability_supplier_mismatch";
+    public const string RevisionMismatch = "applicability_revision_mismatch";
+    public const string IdentityUncertain = "applicability_identity_uncertain";
+    public const string ScopeUnconfirmed = "applicability_scope_unconfirmed";
+    public const string DateUnconfirmed = "applicability_validity_unconfirmed";
+    public const string Expired = "applicability_expired";
+    public const string NotCurrent = "applicability_not_yet_valid";
+    public const string NotConfirmed = "applicability_unconfirmed";
+    public const string MatchNotUnique = "applicability_match_not_unique";
+    public const string SourceVersionChanged = "applicability_source_version_changed";
+    public const string LinkInactive = "applicability_link_inactive";
+    public const string CurrentTrackerProof = "applicability_current_tracker_proof";
+    public const string NotCurrentTrackerProof = "applicability_not_current_tracker_proof";
+    public const string LookupUnsupported = "unsupported_kind";
+    public const string LookupInsufficient = "insufficient_identity";
+    public const string LookupLimited = "limited";
+    public const string LookupSearched = "searched";
+    public const string OriginConflict = "applicability_origin_conflict";
+    public const string OriginUnconfirmed = "applicability_origin_unconfirmed";
+}
