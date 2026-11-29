@@ -103,7 +103,7 @@ internal static class OcrGeometryColumns
             CreateColumn(column.X, string.Join(' ', column.Heading), cells[index]!).Field != column.Field).Any();
 
     /// <summary>Split one heading band at clear horizontal whitespace, not at mere word boundaries.</summary>
-    private static List<(double X, string Text)> HeaderCells(OcrGeometryLine line, double height)
+    internal static List<(double X, string Text)> HeaderCells(OcrGeometryLine line, double height)
     {
         List<(double X, string Text)> cells = [];
         List<string> words = [];

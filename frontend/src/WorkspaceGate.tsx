@@ -3,7 +3,8 @@ import { t as msg } from "./i18n/messages";
 import { useState } from "react";
 import { logout, type WorkspaceUser } from "./api/auth";
 import type { RouteId } from "./components/nav";
-import type { ReceiptLocator } from "./data/receiptRoutes";
+import type { DirectoryScope } from "./api/evidenceDirectory";
+import type { DocumentAddress } from "./data/receiptRoutes";
 import type { TrackerAddress } from "./data/trackerAddress";
 import { Landing } from "./pages/Landing";
 import { SignIn } from "./pages/SignIn";
@@ -14,9 +15,9 @@ export interface WorkspaceRoute {
   kind: "app";
   id: RouteId;
   documentId: string;
-  documentLocator?: ReceiptLocator;
-  /** Text cited by a finding, pointed out on the reading. */
-  documentQuote?: string;
+  documentAddress?: DocumentAddress;
+  directoryScope?: DirectoryScope | false;
+  addressKey?: string;
   assertionId?: string;
   productLineId?: string;
   tracker?: TrackerAddress;
@@ -27,8 +28,9 @@ export function WorkspaceGate({ route }: { route: WorkspaceRoute }) {
   const { session, check, accept, lock } = useWorkspaceSession();
   const [leaving, setLeaving] = useState(false);
   const [problem, setProblem] = useNotice();
-  // A link to a specific document skips the introduction, since that visitor already knows the app.
-  const [introDone, setIntroDone] = useState(() => !!route.documentId);
+  const [authView, setAuthView] = useState<"default" | "intro" | "return">("default");
+  const isRoot = route.addressKey === "";
+  const canOpenIntro = session.kind === "guest" && !session.expired && /^$|^workspace\/?$/.test(route.addressKey ?? "");
 
   /** Revoke the cookie first, then unmount workspace data, or report a sign-out failure. */
   async function signOut() {
@@ -37,6 +39,7 @@ export function WorkspaceGate({ route }: { route: WorkspaceRoute }) {
     setProblem(null);
     try {
       await logout();
+      setAuthView("return");
       lock();
     } catch {
       setProblem(() => msg("workspaceGate.signOutCouldNotBeConfirmedTry"));
@@ -45,12 +48,15 @@ export function WorkspaceGate({ route }: { route: WorkspaceRoute }) {
     }
   }
 
-  if (session.kind === "guest" && !session.expired && !introDone) return <Landing onStart={() => setIntroDone(true)} />;
+  const showIntro = authView === "intro" || (isRoot && authView === "default");
+  if (canOpenIntro && showIntro) return <Landing onStart={() => setAuthView("return")} />;
   if (session.kind !== "ready") return (
-    <SignIn onBack={session.kind === "guest" ? () => setIntroDone(false) : undefined} state={session.kind} expired={session.kind === "guest" && session.expired} onRetry={check} onSignIn={(user) => {
-      setProblem(null);
-      accept(user);
-    }} />
+    <SignIn onIntro={canOpenIntro ? () => setAuthView("intro") : undefined}
+      returnFocus={canOpenIntro && authView === "return"} state={session.kind}
+      expired={session.kind === "guest" && session.expired} onRetry={check} onSignIn={(user) => {
+        setProblem(null);
+        accept(user);
+      }} />
   );
 
   const { user } = session;

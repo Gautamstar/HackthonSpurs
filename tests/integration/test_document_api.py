@@ -42,10 +42,10 @@ def sql(statement):
 class DocumentsAPI(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        """Start a disposable API and database and register teardown."""
+        """Start only the API and database so admission/read tests control the job states."""
         # The generated project name isolates containers and volumes from developer data.
         cls.addClassCleanup(compose, "down", "-v", "--remove-orphans", "--rmi", "local")
-        compose("up", "--build", "-d", "--wait")
+        compose("up", "--build", "-d", "--wait", "api")
         cls.ready()
 
     @classmethod

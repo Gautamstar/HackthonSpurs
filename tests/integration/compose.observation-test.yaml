@@ -1,0 +1,14 @@
+# Disposable database only; this fixture never starts an external reader or uses real originals.
+services:
+  workbook-worker:
+    image: ${COMPOSE_PROJECT_NAME}-workbook-worker
+    environment:
+      Observations__Disabled: ${OBS_TEST_DISABLED:-false}
+  observation-worker:
+    image: ${COMPOSE_PROJECT_NAME}-workbook-worker
+    pull_policy: never
+    environment:
+      ConnectionStrings__Documents: "Host=postgres;Database=documents;Username=documents;Timeout=5;Command Timeout=10"
+      PGPASSWORD: ${POSTGRES_PASSWORD:?This fixture needs a disposable database password}
+      Observations__Worker: "true"
+    read_only: true

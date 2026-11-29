@@ -1,4 +1,5 @@
 import { getJson } from "./client";
+import type { RowSelection } from "./observations";
 import type { ReviewSource } from "./reviews";
 import { trackerQuery, type TrackerSelection } from "../data/trackerAddress";
 
@@ -32,6 +33,10 @@ export interface TrackerOriginProof {
   source: ReviewSource;
 }
 
+export interface TrackerObservation extends RowSelection {
+  sourceFingerprint: string;
+}
+
 export interface TrackerLine {
   lineId: string | null;
   partId: string | null;
@@ -50,6 +55,8 @@ export interface TrackerLine {
   originProofs: TrackerOriginProof[];
   proofLineId: string | null;
   originIssue: string | null;
+  observation?: TrackerObservation | null;
+  observationIssue?: string | null;
 }
 
 export interface TrackerResult {
@@ -73,6 +80,9 @@ export interface TrackerResult {
   missingCostLineCount: number;
   lines: TrackerLine[];
   issues: string[];
+  asOf?: string | null;
+  costBasisDate?: { date: string; source: TrackerCitation } | null;
+  priorityIndex?: number | null;
 }
 
 const base = "/api/product-lines/tracker";

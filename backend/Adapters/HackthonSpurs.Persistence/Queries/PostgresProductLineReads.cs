@@ -28,7 +28,7 @@ public sealed class PostgresProductLineReads(DocumentsDb db) : IProductLineReads
     public async Task<IReadOnlyList<ProductLine>> ListAsync(int offset, int limit, CancellationToken ct)
     {
         var rows = await db.Database.SqlQueryRaw<string>("""
-            SELECT payload::text AS "Value" FROM private_product_lines
+            SELECT payload::text AS "Value" FROM private_product_lines WHERE scope_id IS NULL
             ORDER BY product_key, line_key OFFSET {0} LIMIT {1}
             """, offset, limit).ToArrayAsync(ct);
         return rows.Select(ProductProofJson.Read<ProductLine>).ToArray();
@@ -37,9 +37,8 @@ public sealed class PostgresProductLineReads(DocumentsDb db) : IProductLineReads
     /// <inheritdoc />
     public async Task<ProductLine?> GetAsync(Guid id, CancellationToken ct)
     {
-        var rows = await db.Database.SqlQueryRaw<string>(
-            "SELECT payload::text AS \"Value\" FROM private_product_lines WHERE id = {0}", id).ToArrayAsync(ct);
-        return rows.Length == 0 ? null : ProductProofJson.Read<ProductLine>(rows[0]);
+        var rows = await PostgresScopedProductLines.ReadAsync(db, PostgresScopedProductLines.Detail, ct, id, ObservationQueue.Version);
+        return rows.SingleOrDefault();
     }
 
     /// <inheritdoc />
@@ -47,11 +46,8 @@ public sealed class PostgresProductLineReads(DocumentsDb db) : IProductLineReads
         IReadOnlyList<string> lineIds, CancellationToken ct)
     {
         if (lineIds.Count == 0) return [];
-        var rows = await db.Database.SqlQueryRaw<string>("""
-            SELECT payload::text AS "Value" FROM private_product_lines
-            WHERE product_key = {0} AND source_document_id = {1} AND line_key = ANY({2}::text[])
-            """, productKey, bomReceiptId, lineIds.ToArray()).ToArrayAsync(ct);
-        return rows.Select(ProductProofJson.Read<ProductLine>).ToArray();
+        return await PostgresScopedProductLines.ReadAsync(db, PostgresScopedProductLines.ForBom, ct,
+            productKey, bomReceiptId, lineIds.ToArray(), ObservationQueue.Version);
     }
 
     /// <inheritdoc />

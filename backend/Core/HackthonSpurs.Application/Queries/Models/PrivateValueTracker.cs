@@ -6,4 +6,5 @@ public sealed record PrivateValueTracker(string ProductKey, string Revision, Gui
     bool DenominatorComplete, decimal? TotalValue, decimal? KnownValue, decimal? RegionalValue, decimal? NonRegionalValue,
     decimal? UnknownOriginValue, decimal? EvidenceCoveragePercent, decimal? RegionalEvidencePercent,
     int CostedLineCount, int MissingCostLineCount,
-    IReadOnlyList<TrackerInput> Lines, IReadOnlyList<string> Issues);
+    IReadOnlyList<TrackerInput> Lines, IReadOnlyList<string> Issues, DateOnly AsOf,
+    TrackerCostBasisDate? CostBasisDate, int? PriorityIndex);

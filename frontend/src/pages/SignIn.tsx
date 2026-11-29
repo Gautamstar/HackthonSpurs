@@ -1,6 +1,6 @@
 import { useNotice } from "../i18n/useNotice";
 import { t as msg } from "../i18n/messages";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { accountLimits, login, type WorkspaceUser } from "../api/auth";
 import { describeProblem } from "../api/client";
 import { ApiError } from "../api/errors";
@@ -16,15 +16,20 @@ interface SignInProps {
   expired?: boolean;
   onSignIn: (user: WorkspaceUser) => void;
   onRetry: () => Promise<void>;
-  /** Return to the public introduction, when there is one to return to. */
-  onBack?: () => void;
+  /** Open the optional public introduction from the fresh workspace entry. */
+  onIntro?: () => void;
+  /** Focus the sign-in heading when arriving from the introduction. */
+  returnFocus?: boolean;
 }
 
 /** Present the session check or sign-in form and return only a verified account to the workspace gate. */
-export function SignIn({ state, expired, onSignIn, onRetry, onBack }: SignInProps) {
+export function SignIn({ state, expired, onSignIn, onRetry, onIntro, returnFocus }: SignInProps) {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useNotice();
-  useEffect(() => { document.title = msg("signIn.signInOriginVault"); }, []);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const title = msg("signIn.signInOriginVault");
+  useEffect(() => { document.title = title; }, [title]);
+  useEffect(() => { if (returnFocus) heading.current?.focus(); }, [returnFocus]);
 
   // Set only when a deployment is built as a public demo. The value is then visible to every visitor.
   const demoPassword = import.meta.env.VITE_DEMO_ADMIN_PASSWORD;
@@ -57,9 +62,7 @@ export function SignIn({ state, expired, onSignIn, onRetry, onBack }: SignInProp
       <div className="signin__theme"><ThemeToggle /></div>
       <section className="panel signin__panel" aria-labelledby="signin-title">
         <p className="signin__brand"><LogoIcon size={23} /> Origin Vault</p>
-        {onBack && <button type="button" className="btn btn--sm btn--ghost signin__back" onClick={onBack}>
-          ← {msg("signIn.backToIntro")}</button>}
-        <h1 id="signin-title">{msg("signIn.signIn")}</h1>
+        <h1 id="signin-title" ref={heading} tabIndex={-1}>{msg("signIn.signIn")}</h1>
         <p className="muted">{msg("signIn.useYourWorkspaceAccountToAccessDocuments")}</p>
         {state === "checking" ? <p role="status">{msg("signIn.checkingYourSession")}</p> : null}
         {state === "unavailable" ? (
@@ -92,6 +95,8 @@ export function SignIn({ state, expired, onSignIn, onRetry, onBack }: SignInProp
             {problem && <p role="alert">{problem}</p>}
           </form>
         ) : null}
+        {onIntro && <button type="button" className="btn btn--ghost signin__intro" disabled={busy} onClick={onIntro}>
+          {msg("signIn.backToIntro")}</button>}
       </section>
     </main>
   );

@@ -36,7 +36,8 @@ before(async () => {
   globalThis.window = { addEventListener() {} };
   globalThis.document = { documentElement: { lang: "" } };
   Object.defineProperty(globalThis, "navigator", { value: { languages: ["en"] }, configurable: true });
-  vite = await createServer({ root, appType: "custom", server: { middlewareMode: true, hmr: false } });
+  vite = await createServer({ root, appType: "custom", optimizeDeps: { noDiscovery: true, include: [] },
+    server: { middlewareMode: true, hmr: false } });
 });
 after(async () => { await vite?.close(); });
 
@@ -101,17 +102,19 @@ test("incomplete or zero denominators never relabel a known subtotal or fabricat
   assert.match(zero, /Denominator: total BOM material value<\/dt><dd>0 CAD<\/dd>/);
 });
 
-test("prioritization focuses on missing costs and then comparable high-value unknown origins", async () => {
-  const { rankTrackerGaps } = await vite.ssrLoadModule("/src/data/trackerPresentation.ts");
+test("priority uses the exact wire index, not a floating-point resort or a legacy guess", async () => {
+  const { highestComparableGap } = await vite.ssrLoadModule("/src/data/trackerPresentation.ts");
   const lines = [
-    { extendedCost: cost, originStatus: "unknown" },
-    { extendedCost: null, originStatus: "regional" },
     { extendedCost: { ...cost, amount: 9 }, originStatus: "unknown" },
-    { extendedCost: { ...cost, amount: 1000, currency: "USD" }, originStatus: "unknown" },
+    { extendedCost: { ...cost, amount: 9 }, originStatus: "unknown" },
     { extendedCost: cost, originStatus: "non_regional" },
   ];
-  assert.deepEqual(rankTrackerGaps({ lines, currency: "CAD" }).map(({ index }) => index), [1, 2, 0, 3]);
-  assert.deepEqual(rankTrackerGaps({ lines, currency: null }).map(({ index }) => index), [1, 0, 2, 3]);
+  const scoped = { ...result, lines };
+  assert.equal(highestComparableGap({ ...scoped, priorityIndex: 1 }), 1);
+  assert.equal(highestComparableGap({ ...scoped, priorityIndex: 0 }), 0);
+  for (const priorityIndex of [undefined, null, 2, -1, 0.5, 3, "0"]) {
+    assert.equal(highestComparableGap({ ...scoped, priorityIndex }), undefined);
+  }
 });
 
 test("each input keeps original citations and links to existing Review, origin and HS decisions", async () => {
@@ -151,7 +154,7 @@ test("each input keeps original citations and links to existing Review, origin a
     proofLineId: null,
     originProofs: [],
   }];
-  const html = renderToStaticMarkup(createElement(TrackerInputs, { lines }));
+  const html = renderToStaticMarkup(createElement(TrackerInputs, { lines, openIndex: 0 }));
   assert.match(html, /Inputs \(2\)/);
   assert.ok(html.includes(`#/documents/${bom}/cell?sheet=Inputs+%26+BOM&amp;range=B12`));
   assert.ok(html.includes(`#/documents/${bom}/cell?sheet=Inputs+%26+BOM&amp;range=G12`));
@@ -165,19 +168,25 @@ test("each input keeps original citations and links to existing Review, origin a
   assert.match(html, /Origin not established/);
   assert.match(html, /8302\.30\?/);
   assert.match(html, /not reviewed or a final classification/);
-  assert.match(html, /Documentary HS suggestion<\/dt><dd>Unknown<\/dd>/);
-  assert.match(html, /Create or find the cited private product line/);
+  const absent = renderToStaticMarkup(createElement(TrackerInputs, { lines, openIndex: 1 }));
+  assert.match(absent, /Documentary HS suggestion<\/dt><dd>Unknown<\/dd>/);
+  assert.match(absent, /Open BOM row citation: Inputs &amp; BOM · B13/);
+  assert.match(absent, /No eligible origin source is linked/);
+  assert.match(absent, /Inspect BOM details for 20 · INPUT-2/);
+  assert.doesNotMatch(absent, /href="#\/products\/lines"/);
+  assert.doesNotMatch(absent, /Inspect material evidence for 20 · INPUT-2/);
 });
 
 test("Hybrid recommends an origin gap only with an entirely comparable cost basis", async () => {
   const { highestComparableGap } = await vite.ssrLoadModule("/src/data/trackerPresentation.ts");
   const line = amount => ({ extendedCost: { ...cost, amount }, originStatus: "unknown" });
-  const scope = { ...result, lines: [line(1), line(8), { ...line(20), originStatus: "regional" }] };
-  assert.equal(highestComparableGap(scope).index, 1);
+  const scope = { ...result, priorityIndex: 1, lines: [line(1), line(8), { ...line(20), originStatus: "regional" }] };
+  assert.equal(highestComparableGap(scope), 1);
   for (const patch of [{ denominatorComplete: false }, { totalValue: 0 }, { currency: null },
     { missingCostLineCount: 1 }, { lines: [line(8), { extendedCost: null }] },
     { lines: [line(8), { ...line(2), extendedCost: { ...cost, currency: "USD" } }] },
-    { lines: [{ ...line(2), extendedCost: { ...cost, basis: "standard_cost_per_finished_unit" } }] }]) {
+    { lines: [line(1), { ...line(2), extendedCost: { ...cost, basis: "standard_cost_per_finished_unit" } }] },
+    { lines: [line(1), line(0)] }]) {
     assert.equal(highestComparableGap({ ...scope, ...patch }), undefined);
   }
 });

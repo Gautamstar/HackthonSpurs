@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { t, type MessageKey } from "../i18n/messages";
 import { LogoIcon } from "../components/icons";
 import { LangToggle } from "../components/LangToggle";
@@ -42,7 +42,7 @@ function Ruled({ id, title, rows, ordered = false }: { id: string; title: Messag
   const List = ordered ? "ol" : "ul";
   return (
     <section id={id} className="landing__ruled" aria-labelledby={id + "-title"}>
-      <h2 id={id + "-title"}>{t(title)}</h2>
+      <h2 id={id + "-title"} tabIndex={-1}>{t(title)}</h2>
       <List className="landing__rows">
         {rows.map(([term, body]) => (
           <li key={term}>
@@ -56,15 +56,23 @@ function Ruled({ id, title, rows, ordered = false }: { id: string; title: Messag
 }
 
 /**
- * The public introduction a signed-out visitor sees first: what Origin Vault does, how a file
- * becomes evidence, what it refuses to decide, and a way into the sign-in form.
+ * Explain the workspace and its limits for a visitor who chose the introduction.
+ * @param onStart - Return to sign-in for the same workspace route.
  */
 export function Landing({ onStart }: { onStart: () => void }) {
-  useEffect(() => { document.title = t("landing.docTitle"); }, []);
-  // The app routes on the hash, so this scrolls instead of following an in-page link.
-  const showHow = () => document.getElementById("landing-how")?.scrollIntoView({
-    behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start",
-  });
+  const heading = useRef<HTMLHeadingElement>(null);
+  const title = t("landing.docTitle");
+  useEffect(() => { document.title = title; }, [title]);
+  useEffect(() => { heading.current?.focus(); }, []);
+
+  /** Focus and reveal the workflow explanation without replacing the workspace hash. */
+  function showHow() {
+    const sectionHeading = document.getElementById("landing-how-title");
+    sectionHeading?.focus({ preventScroll: true });
+    sectionHeading?.scrollIntoView({
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start",
+    });
+  }
 
   return (
     <div className="landing">
@@ -80,7 +88,7 @@ export function Landing({ onStart }: { onStart: () => void }) {
       <main>
         <section className="landing__hero" aria-labelledby="landing-title">
           <div className="landing__intro">
-            <h1 id="landing-title">{t("landing.headline")}</h1>
+            <h1 id="landing-title" ref={heading} tabIndex={-1}>{t("landing.headline")}</h1>
             <p className="landing__lead">{t("landing.lead")}</p>
             <div className="landing__ctas">
               <button type="button" className="btn btn--primary landing__cta" onClick={onStart}>{t("landing.start")}</button>

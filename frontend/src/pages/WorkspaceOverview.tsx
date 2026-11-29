@@ -1,42 +1,46 @@
-import { getDocumentInventory } from "../api/documentInventory";
-import { describeProblem } from "../api/client";
-import { usePrivateQuery } from "../data/usePrivateQuery";
+import { useState } from "react";
 import { trackerHref, type TrackerSelection } from "../data/trackerAddress";
 import { t } from "../i18n/messages";
 import { KpiStrip } from "./KpiStrip";
-import { ReceiptPending } from "./ReceiptPending";
+import { WorkspaceAutomation } from "./WorkspaceAutomation";
+import { WorkspaceEvidence } from "./WorkspaceEvidence";
+import { ResumeWork } from "./work/ResumeWork";
 import { StartHere } from "./StartHere";
 import "./PrivateProducts.css";
 
-/** Load only the first authorized inventory page; never imply that its counts are workspace totals. */
-const readInventory = (signal: AbortSignal) => getDocumentInventory(undefined, signal);
-
-/** Describe observations on actual returned receipts, including empty, failed and truncated reads. */
-function CurrentWork() {
-  const { state, reload } = usePrivateQuery(readInventory);
-  if (state.kind === "loading") return <p role="status">{t("documentInventory.loading")}</p>;
-  if (state.kind === "error") return <div><p role="alert">{describeProblem(state.code)}</p>
-    <button className="btn" onClick={reload}>{t("documentInventory.refresh")}</button></div>;
-  const items = state.data.items;
-  const reading = items.filter(item => item.state === "Queued" || item.state === "Processing").length;
-  const failed = items.filter(item => item.state === "Failed").length;
-  const complete = items.find(item => item.state === "Completed");
-  return <><p>{items.length ? t("hybrid.pageWork", items.length, reading, failed) : t("documentInventory.emptyPage")}</p>
-    {complete && <ReceiptPending key={complete.id} item={complete} />}
-    <a href="#/documents">{t("hybrid.allDocuments")}</a></>;
+/** Read first-page diagnostics only after an administrator opens the disclosure. */
+function FirstPageAnalysis({ manufacturer }: { manufacturer: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <details className="panel workspace-overview__legacy" onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary>{t("automation.legacyTitle")}</summary>
+      <p>{t("automation.legacyScope")}</p>
+      {open && <KpiStrip manufacturer={manufacturer} />}
+    </details>
+  );
 }
 
 /** Open the core work areas without manufacturing a product revision or a pending review count. */
 export function WorkspaceOverview({ real, lastScope, manufacturer = "", canScan = false }: {
   real: boolean; lastScope?: TrackerSelection; manufacturer?: string; canScan?: boolean;
 }) {
-  return <section className="private-proof"><header><h1>{t("hybrid.workspace")}</h1>
-    <p>{t("hybrid.workspaceIntro")}</p></header>
-  <StartHere />
-  {real && canScan ? <KpiStrip manufacturer={manufacturer} /> : null}
-  <section className="panel private-proof"><h2>{t("productEvidence.products")}</h2>
-    <a className="btn btn--primary" href={lastScope ? trackerHref(lastScope) : "#/products"}>{lastScope ? t("hybrid.resume", lastScope.productKey, lastScope.revision) : t("hybrid.openProducts")}</a></section>
-  <section className="panel private-proof"><h2>{t("hybrid.work")}</h2>
-    {real ? <CurrentWork /> : <p>{t("documents.mockModeResultsAreInventedKeptIn")}</p>}
-    <a href="#/review">{t("reviewQueue.reviewQueue")}</a></section></section>;
+  return <section className="private-proof workspace-overview"><header className="workspace-overview__header">
+    <div><h1>{t(real ? "demoUx.dashboard" : "hybrid.workspace")}</h1>
+      <p>{t("hybrid.workspaceIntro")}</p></div>
+    {real && canScan && <a className="btn btn--primary" href="#/documents?upload=1">{t("demoUx.uploadDocuments")}</a>}</header>
+  {real && canScan && <ResumeWork />}
+  {real && <><WorkspaceAutomation /><WorkspaceEvidence lastScope={lastScope} canManage={canScan} /></>}
+  {!real && <p>{t("documents.mockModeResultsAreInventedKeptIn")}</p>}
+  <div className="workspace-overview__areas">
+    <section className="panel private-proof"><h2>{t("productEvidence.products")}</h2>
+      <a className="btn" href={lastScope ? trackerHref(lastScope) : "#/products"}>{lastScope ? t("hybrid.resume", lastScope.productKey, lastScope.revision) : t("hybrid.openProducts")}</a>
+    </section>
+    <section className="panel private-proof"><h2>{t("automation.humanReview")}</h2>
+      <a href="#/review">{t("reviewQueue.reviewQueue")}</a>
+    </section>
+  </div>
+  <StartHere canUpload={canScan} />
+  {!real && <a href="#/documents">{t("automation.openDocuments")}</a>}
+  {real && canScan && <FirstPageAnalysis manufacturer={manufacturer} />}
+  </section>;
 }

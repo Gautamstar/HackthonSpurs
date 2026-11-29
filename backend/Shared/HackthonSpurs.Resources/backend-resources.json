@@ -1,8 +1,44 @@
 {
   "Errors": {
+    "InvalidProofCase": {
+      "code": "invalid_proof_case",
+      "status": 400
+    },
+    "ProofCaseDisabled": {
+      "code": "proof_case_disabled",
+      "status": 409
+    },
+    "ProofCaseChanged": {
+      "code": "proof_case_changed",
+      "status": 409
+    },
+    "ProofCaseUnavailable": {
+      "code": "proof_case_unavailable",
+      "status": 409
+    },
     "InvalidRequest": {
       "code": "invalid_request",
       "status": 400
+    },
+    "InvalidWorkContinuationRequest": {
+      "code": "invalid_work_continuation_request",
+      "status": 400
+    },
+    "WorkContinuationBodyTooLarge": {
+      "code": "work_continuation_body_too_large",
+      "status": 413
+    },
+    "WorkContinuationVersionConflict": {
+      "code": "work_continuation_version_conflict",
+      "status": 409
+    },
+    "WorkContinuationOperationConflict": {
+      "code": "work_continuation_operation_conflict",
+      "status": 409
+    },
+    "WorkContinuationTargetUnavailable": {
+      "code": "work_continuation_target_unavailable",
+      "status": 409
     },
     "InvalidDocumentId": {
       "code": "invalid_document_id",
@@ -338,9 +374,35 @@
     "ObjectNotFound": {
       "code": "object_not_found",
       "status": 404
+    },
+    "CsvNoValues": {
+      "code": "csv_no_values"
+    },
+    "CsvOverBudget": {
+      "code": "csv_over_budget"
+    },
+    "CsvUnreadable": {
+      "code": "csv_unreadable"
+    },
+    "InvalidObservationQuery": {
+      "code": "invalid_observation_query",
+      "status": 400
+    },
+    "ObservationRowNotFound": {
+      "code": "observation_row_not_found",
+      "status": 404
+    },
+    "ObservationVersionChanged": {
+      "code": "observation_version_changed",
+      "status": 409
+    },
+    "InvalidEvidenceDirectoryRequest": {
+      "code": "invalid_evidence_directory_request",
+      "status": 400
     }
   },
   "SettingNames": {
+    "ScopedProofWritesEnabled": "ProductProof:ScopedWritesEnabled",
     "DocumentConnection": "Documents",
     "StorageRoot": "Storage:Root",
     "MaxFileBytes": "Storage:MaxFileBytes",
@@ -351,6 +413,8 @@
     "BootstrapPassword": "Auth:BootstrapPassword",
     "OcrEnabled": "Spur:Enabled",
     "IndexWorker": "Indexing:Worker",
+    "ObservationWorker": "Observations:Worker",
+    "ObservationDisabled": "Observations:Disabled",
     "WorkbookWorker": "Workbook:Worker",
     "PdfWorker": "Pdf:Worker",
     "ReaderEndpoint": "Reader:Endpoint",
@@ -395,7 +459,8 @@
     "LegacySecret": "AWS_SECRET_ACCESS_KEY",
     "LegacyEndpoint": "AWS_ENDPOINT_URL_S3",
     "LegacyRegion": "AWS_REGION",
-    "LegacyBucket": "S3_BUCKET"
+    "LegacyBucket": "S3_BUCKET",
+    "ReserveFixtureCsv": "Workbook:ReserveFixtureCsv"
   },
   "ServiceDefaults": {
     "DemoAdminUsername": "demo.admin",
@@ -419,6 +484,23 @@
     "AuditFallbackModel": "spur-gemma4",
     "LegacyRegion": "us-east-2",
     "LegacyBucket": "originals"
+  },
+  "ObservationQueue": {
+    "RefreshInvoiceCommand": "refresh-invoice",
+    "RepairInvoiceSupplierCommand": "repair-invoice-supplier",
+    "RefreshPrintedBomCommand": "refresh-printed-bom",
+    "Version": 1,
+    "BatchSize": 64,
+    "SweepSeconds": 300,
+    "LeaseSeconds": 90,
+    "ProcessingSeconds": 30,
+    "MaxSourceBytes": 16777216,
+    "Unavailable": "unavailable",
+    "SourceMissing": "observation_source_missing",
+    "SourceChanged": "observation_source_changed",
+    "OverBudget": "observation_source_over_budget",
+    "JobLog": "Observation projection {Id}, attempt {Attempt}: {Outcome}",
+    "QueueUnavailable": "Observation queue unavailable; retrying without assuming publication."
   },
   "Policy": {
     "MaxDocumentBytes": 20971520,
@@ -546,7 +628,10 @@
     "MirrorTimeoutSeconds": 120,
     "MirrorRetrySeconds": 5,
     "MirrorMaxRetrySeconds": 300,
-    "MirrorPollSeconds": 2
+    "MirrorPollSeconds": 2,
+    "MaxCsvCellText": 32767,
+    "MaxCsvCells": 5000,
+    "MaxCsvText": 524288
   },
   "ResourceText": {
     "ConnectionRequired": "ConnectionStrings:Documents is required.",
@@ -626,6 +711,7 @@
     "OriginUnlinked": "origin_unlinked",
     "OriginProofUnavailable": "origin_proof_unavailable",
     "OriginConflict": "origin_conflict",
+    "OriginBomReviewRequired": "origin_bom_review_required",
     "OriginUnresolved": "origin_unresolved",
     "MaterialCurrencyMismatch": "material_currency_mismatch",
     "MaterialZeroDenominator": "material_zero_denominator",
@@ -712,7 +798,8 @@
     "StorageSignedObject": "/objects/{name}/signed-url",
     "ParentPath": "..",
     "PostgresUrl": "postgresql://",
-    "PostgresShortUrl": "postgres://"
+    "PostgresShortUrl": "postgres://",
+    "CsvVersion": "native-csv/1"
   },
   "Media": {
     "Json": "application/json",
@@ -851,6 +938,8 @@
     "ImageUrl": "image_url"
   },
   "ValueTrackerWire": {
+    "ObservationUnavailable": "observation_unavailable",
+    "ObservationAmbiguous": "observation_ambiguous",
     "NotSelected": "not_selected",
     "Unavailable": "unavailable",
     "RevisionUnconfirmed": "revision_unconfirmed",
@@ -950,6 +1039,7 @@
     "Quantity": "quantity",
     "NetMass": "netMass",
     "SuggestedHs": "suggestedHs",
+    "DocumentConfirmedHs": "documentConfirmedHs",
     "DocumentDate": "documentDate",
     "DocumentType": "documentType",
     "ValidFrom": "validFrom",
@@ -1134,7 +1224,288 @@
     "Suggested": "ai_suggested",
     "CodePattern": "\\A[0-9]{4}\\.[0-9]{2}\\z"
   },
+  "ObservationWire": {
+    "Available": "available",
+    "Partial": "partial",
+    "Unclassified": "unclassified",
+    "Unavailable": "unavailable",
+    "DocumentContext": "document_context",
+    "Material": "material",
+    "Declaration": "declaration",
+    "SourceRow": "source_row",
+    "SourceText": "sourceText",
+    "Header": "header",
+    "Missing": "missing",
+    "Observed": "observed",
+    "SupplierName": "supplierName",
+    "Unit": "unit",
+    "Scope": "scope",
+    "DocumentIssue": "unmapped_reading",
+    "MissingFields": "missing_fields",
+    "UnmappedFields": "unmapped_fields",
+    "Uncertain": "unresolved_fields",
+    "MixedHeader": "ambiguous_columns",
+    "RawOnly": "unclassified_row",
+    "Invalid": "invalid_publication",
+    "Limit": "projection_limit",
+    "Hidden": "hidden_sheet_not_read",
+    "NoRows": "no_visible_rows",
+    "Unsupported": "unsupported_reader",
+    "Unattributed": "unattributed_text",
+    "PossibleCrop": "incomplete_or_unclassified_text",
+    "MissingPriceBasis": "cost_basis_unavailable",
+    "CostBasisDate": "costBasisDate",
+    "MaxJsonChars": 12582912,
+    "CsvInfo": "csv",
+    "BlankCells": "blankCells",
+    "RowCount": "rowCount"
+  },
+  "ObservationDetail": {
+    "SourceFingerprint": "sourceFingerprint",
+    "Route": "/{id}/observations",
+    "RowKey": "rowKey",
+    "DefaultLimit": 10,
+    "MaxLimit": 25,
+    "MaxRowKeyBytes": 256,
+    "Version": "projectionVersion"
+  },
+  "ObservationHeaders": {
+    "Aliases": "article=partId|ligne=lineId|référence=partId|reference=partId|quantité=quantity|unité=quantityUnit|coût unitaire=unitCost|coût étendu=extendedCost|devise=currency|révision=revision|revision=revision|origine=declaredOrigin|fournisseur=supplier|nº de lot=lotId|confirmed hs code=documentConfirmedHs|código sa confirmado=documentConfirmedHs|código arancelario confirmado=documentConfirmedHs|code sh confirmé=documentConfirmedHs",
+    "BasisDatePrefix": "Cost basis date:"
+  },
+  "PrintedInvoiceTable": {
+    "MaxLines": 160,
+    "BilingualTitle": "Factura / Invoice ",
+    "FrenchTitle": "FACTURE N° ",
+    "NumberLabel": "Factura / Invoice No.",
+    "FrenchNumberLabel": "Numéro de facture",
+    "BilingualSection": "Conceptos / Line Items",
+    "FrenchSection": "Détail des articles facturés",
+    "BilingualColumns": "Partida / Item|Código / Part No.|Descripción / Description|Fracción / HS|Cantidad / Qty|Precio Unit. / Unit Price (USD)|Importe / Amount (USD)",
+    "FrenchColumns": "Code article|Description|Lot|Quantité|Unité|Prix unitaire|Montant",
+    "FrenchSummary": "Sommaire des taxes et du total",
+    "BilingualSubtotal": "Subtotal (USD)",
+    "FrenchCurrency": "Devise",
+    "Cad": "CAD",
+    "Usd": "USD",
+    "Freight": "TRANSPORT",
+    "FreightDescription": "Frais de transport",
+    "FlatRate": "forfait",
+    "FrenchMoney": "^(?:0|[1-9][0-9]{0,8}|[1-9][0-9]{0,2}(?:[ \\u00a0\\u202f][0-9]{3}){1,2}),[0-9]{2} *\\$$",
+    "UsdMoney": "^(?:0|[1-9][0-9]{0,8}|[1-9][0-9]{0,2}(?:,[0-9]{3}){1,2})\\.[0-9]{2}$",
+    "RowId": "^[A-Za-z0-9][A-Za-z0-9.-]*(?: [A-Za-z0-9.-]+)*$",
+    "Unit": "kg"
+  },
+  "InvoiceObservation": {
+    "DocumentType": "supplier_invoice",
+    "ItemKeySuffix": "/invoice-item",
+    "MaxLines": 64,
+    "MaxComparisonDigits": 12,
+    "SupplierHeading": "Proveedor",
+    "BuyerHeading": "Comprador",
+    "BuyerHeadings": "comprador|buyer|acheteur",
+    "SinglePageMark": "1/1",
+    "Titles": "factura de materiales|materials invoice|supplier invoice|invoice|facture de matériaux|facture fournisseur",
+    "Sections": "detalle del suministro|supply details|material details|item details|détail de la fourniture|détail des articles",
+    "HeaderLabels": "invoiceNumber=factura|número de factura|invoice number|invoice no.|numéro de facture;supplier=proveedor|supplier|fournisseur;documentDate=fecha|fecha de factura|invoice date|date de la facture",
+    "ItemLabels": "partId=código de pieza|part number|part code|numéro de pièce;description=descripción|description|désignation;lotId=lote|lot|lot number|batch|numéro de lot;declaredOrigin=país de origen declarado|declared country of origin|pays d’origine déclaré|pays d'origine déclaré;quantity=cantidad|quantity|quantité;unitCost=precio unitario|unit price|unit cost|prix unitaire",
+    "Totals": "total facturado|invoice total|total invoiced|total facturé|total de la facture",
+    "SpanishUnits": "unidades",
+    "QuantityUnits": "units",
+    "SpanishCanada": "Canadá",
+    "SpanishDateFormat": "d 'de' MMMM 'de' yyyy"
+  },
+  "WorkspaceAutomationWire": {
+    "Route": "/api/workspace/automation-summary"
+  },
+  "EvidenceDirectoryWire": {
+    "Route": "/api/workspace/evidence/{collection}",
+    "Documents": "documents",
+    "Results": "results",
+    "Products": "products",
+    "Materials": "materials",
+    "Suppliers": "suppliers",
+    "Certificates": "certificates",
+    "Exceptions": "exceptions",
+    "Query": "q",
+    "Status": "status",
+    "Kind": "kind",
+    "Sort": "sort",
+    "ScopeKey": "scopeKey",
+    "DocumentId": "documentId",
+    "Limit": "limit",
+    "Cursor": "cursor",
+    "Newest": "newest",
+    "Oldest": "oldest",
+    "Name": "name",
+    "NameDescending": "name-desc",
+    "AwaitingReading": "awaiting_reading",
+    "Queued": "queued",
+    "Processing": "processing",
+    "AwaitingProjection": "awaiting_projection",
+    "Document": "document",
+    "Bom": "bill_of_materials",
+    "Mixed": "mixed_document",
+    "ProductRevision": "product_revision",
+    "SupplierMention": "supplier_mention",
+    "CursorVersion": 1,
+    "CursorLength": 87,
+    "MaxLimit": 50,
+    "DefaultLimit": 25,
+    "MaxScopeBytes": 256,
+    "MaxQueryChars": 128,
+    "MaxLabelChars": 256,
+    "MaxFieldsPerItem": 32,
+    "QuerySeconds": 8
+  },
+    "ProofCaseWire": {
+      "Route": "/{id}/proof-case",
+      "SourceDocumentId": "sourceDocumentId",
+      "SourceProjectionVersion": "sourceProjectionVersion",
+      "SourceRowKey": "sourceRowKey",
+    "RowClaim": "row",
+    "MetadataClaim": "metadata",
+      "Establish": "establish",
+      "Link": "link",
+      "Renew": "renew",
+      "Rely": "rely",
+      "Missing": "missing",
+      "Legacy": "legacy",
+      "Scoped": "scoped",
+      "Ambiguous": "ambiguous",
+      "Unsupported": "unsupported",
+      "Unreviewable": "proof_case_row_not_reviewable",
+      "IdentityReviewRequired": "proof_case_identity_review_required",
+      "BaselineRequired": "proof_case_baseline_required",
+      "SelectedSourceRequired": "proof_case_source_required",
+      "ExactSourceUnconfirmed": "proof_case_source_unconfirmed",
+      "RenewalRequired": "proof_case_source_requires_renewal",
+      "BaselineAmbiguous": "proof_case_baseline_ambiguous",
+      "BaselineInactive": "proof_case_baseline_inactive",
+      "AlreadyLinked": "proof_case_source_already_linked",
+      "Disabled": "proof_case_disabled"
+    },
+  "ApplicabilityWire": {
+    "Route": "/{id}/applicability",
+    "MaxMatches": 20,
+    "Usable": "usable",
+    "Restricted": "restricted",
+    "Historical": "historical",
+    "Candidate": "candidate",
+    "Ambiguous": "ambiguous",
+    "IdentityMismatch": "applicability_identity_mismatch",
+    "LotMismatch": "applicability_lot_mismatch",
+    "SupplierMismatch": "applicability_supplier_mismatch",
+    "RevisionMismatch": "applicability_revision_mismatch",
+    "IdentityUncertain": "applicability_identity_uncertain",
+    "ScopeUnconfirmed": "applicability_scope_unconfirmed",
+    "DateUnconfirmed": "applicability_validity_unconfirmed",
+    "Expired": "applicability_expired",
+    "NotCurrent": "applicability_not_yet_valid",
+    "NotConfirmed": "applicability_unconfirmed",
+    "MatchNotUnique": "applicability_match_not_unique",
+    "SourceVersionChanged": "applicability_source_version_changed",
+    "LinkInactive": "applicability_link_inactive",
+    "CurrentTrackerProof": "applicability_current_tracker_proof",
+    "NotCurrentTrackerProof": "applicability_not_current_tracker_proof",
+    "LookupUnsupported": "unsupported_kind",
+    "LookupInsufficient": "insufficient_identity",
+    "LookupLimited": "limited",
+    "LookupSearched": "searched",
+    "OriginConflict": "applicability_origin_conflict",
+    "OriginUnconfirmed": "applicability_origin_unconfirmed"
+  },
+  "WorkContinuationWire": {
+    "Route": "/api/workspace/continuation",
+    "Empty": "empty",
+    "Ready": "ready",
+    "Unavailable": "unavailable",
+    "ReadOnly": "read_only",
+    "Row": "row",
+    "Exception": "exception",
+    "Review": "review",
+    "MaxBody": 4096,
+    "RequestShape": 1
+  },
+  "TabularSchemas": {
+    "CustomerMaster": "cust_code=customerId|name=customerName|status=recordStatus|currency=currency",
+    "VendorMaster": "vendor_code=supplierId|vendor_name=supplier|status=recordStatus|currency=currency",
+    "ErpBom": "parent_item=productId|parent_rev=revision|seq=lineId|component_item=partId|component_desc=description|qty_per=quantity|uom=quantityUnit|std_cost=unitCost|ext_std_cost=extendedCost|vendor_code=supplierId|currency=currency",
+    "InvoiceRegister": "invoice no.=invoiceNumber|invoice date=documentDate|vendor=supplierId|vendor name=supplier|po ref=purchaseOrder|description=description|cur=currency|total=invoiceTotal|total cad=invoiceTotalCad|status=recordStatus",
+    "ApprovedSupplierRegister": "code=supplierId|supplier=supplier|commodity=description|status=recordStatus",
+    "DrawingRegister": "drawing no.=drawingId|rev=revision|title=description|part no.=partId|rev date=documentDate|status=recordStatus",
+    "RoutingRegister": "op=operationId|operation=description|work centre=workCenter|equipment / gauge=equipment",
+    "CustomerIdentity": "customerId",
+    "CustomerName": "customerName",
+    "DrawingIdentity": "drawingId",
+    "OperationIdentity": "operationId",
+    "InvoiceTotal": "invoiceTotal",
+    "InvoiceTotalCad": "invoiceTotalCad",
+    "CurrencyCad": "CAD",
+    "CustomerAnchors": "cust_id|cust_code|name|address1|country|status",
+    "VendorAnchors": "vendor_id|vendor_code|vendor_name|address1|country|status",
+    "ErpBomAnchors": "parent_item|parent_rev|seq|component_item|component_desc|qty_per|uom",
+    "InvoiceAnchors": "vendor|vendor name|invoice no.|invoice date|cur|total|total cad",
+    "ApprovedSupplierAnchors": "code|supplier|commodity|basis of approval|status",
+    "DrawingAnchors": "drawing no.|rev|title|part no.|rev date",
+    "RoutingAnchors": "op|operation|work centre|equipment / gauge"
+  },
+  "PrintedBom": {
+    "Section": "BOM Details",
+    "KeySuffix": "/printed-bom-component"
+  },
+  "PrintedRecord": {
+    "LineBudget": 45,
+    "TitleBudget": 16,
+    "KeySuffix": "/printed-record",
+    "IdentifierBoundary": "(?=$|[\\s|,;])",
+    "DatePattern": "^(?:invoice date|document date|date de facture|date)\\s*[:#]?\\s*(?<id>\\d{4}-\\d{2}-\\d{2})(?=$|[\\s|,;])",
+    "IsoDate": "yyyy-MM-dd",
+    "IdentifierCapture": "id",
+    "InvoiceType": "supplier_invoice",
+    "InvoiceHeading": "^\\s*(?:(?:(?:commercial |supplier )?invoice|facture(?: commerciale)?)(?:\\s*(?:(?:no\\.?|n[°º]|number|#)\\s*[:.#-]?\\s*)?[A-Z0-9][A-Z0-9./_-]*\\d[A-Z0-9./_-]*)?)\\s*[:#|-]?\\s*$",
+    "InvoiceReference": "^(?:(?:invoice(?:\\s+(?:no\\.?|number)|\\s*#)|inv[.#]|facture\\s*(?:n[°ºo]\\.?|#)))\\s*[:#]?\\s+(?<id>[A-Z0-9][A-Z0-9./_-]{1,45})(?=$|[\\s|,;])",
+    "InvoiceField": "invoiceNumber",
+    "PackingType": "packing_list",
+    "PackingHeading": "^\\s*(?:(?:packing (?:list|slip)|liste de colisage|bordereau de livraison)(?:\\s*(?:(?:no\\.?|n[°º]|number|#)\\s*[:.#-]?\\s*)?[A-Z0-9][A-Z0-9./_-]*\\d[A-Z0-9./_-]*)?)\\s*[:#|-]?\\s*$",
+    "PackingReference": "^(?:packing (?:slip|list)(?:\\s+(?:no\\.?|number)|\\s*#)?)\\s*[:#]?\\s+(?<id>[A-Z0-9][A-Z0-9./_-]{1,45})(?=$|[\\s|,;])",
+    "PackingField": "shipmentReference",
+    "PurchaseType": "purchase_order",
+    "PurchaseHeading": "^\\s*(?:(?:purchase order|bon de commande)(?:\\s*(?:(?:no\\.?|n[°º]|number|#)\\s*[:.#-]?\\s*)?[A-Z0-9][A-Z0-9./_-]*\\d[A-Z0-9./_-]*)?)\\s*[:#|-]?\\s*$",
+    "PurchaseReference": "^(?:(?:purchase order|p\\.?o\\.?)(?:\\s+(?:no\\.?|number)|\\s*#)?)\\s*[:#]?\\s+(?<id>[A-Z0-9][A-Z0-9./_-]{1,45})(?=$|[\\s|,;])",
+    "PurchaseField": "purchaseOrder",
+    "QuoteType": "quotation",
+    "QuoteHeading": "^\\s*(?:(?:(?:sales )?(?:quote|quotation)|devis)(?:\\s*(?:(?:no\\.?|n[°º]|number|#)\\s*[:.#-]?\\s*)?[A-Z0-9][A-Z0-9./_-]*\\d[A-Z0-9./_-]*)?)\\s*[:#|-]?\\s*$",
+    "QuoteReference": "^(?:(?:quote|quotation|devis)(?:\\s+(?:no\\.?|number)|\\s*#)?)\\s*[:#]?\\s+(?<id>[A-Z0-9][A-Z0-9./_-]{1,45})(?=$|[\\s|,;])",
+    "QuoteField": "quotationReference",
+    "MillType": "mill_test_report",
+    "MillHeading": "^\\s*(?:(?:mill test report(?:\\s*[/–—-]\\s*certificate of inspection)?|material test report)(?:\\s*(?:(?:no\\.?|n[°º]|number|#)\\s*[:.#-]?\\s*)?[A-Z0-9][A-Z0-9./_-]*\\d[A-Z0-9./_-]*)?)\\s*[:#|-]?\\s*$",
+    "MillReference": "^(?:(?:heat|lot|batch)\\s+(?:number|no\\.?))\\s*[:#]?\\s+(?<id>[A-Z0-9][A-Z0-9./_-]{1,45})(?=$|[\\s|,;])",
+    "MillField": "lotId",
+    "CalibrationType": "calibration_certificate",
+    "CalibrationHeading": "^\\s*(?:(?:calibration certificate|certificat d[’']étalonnage)(?:\\s*(?:(?:no\\.?|n[°º]|number|#)\\s*[:.#-]?\\s*)?[A-Z0-9][A-Z0-9./_-]*\\d[A-Z0-9./_-]*)?)\\s*[:#|-]?\\s*$",
+    "CalibrationReference": "^(?:(?:certificate|certificat)(?:\\s+(?:number|no\\.?|n[°º])|\\s*#)?)\\s*[:#]?\\s+(?<id>[A-Z0-9][A-Z0-9./_-]{1,45})(?=$|[\\s|,;])",
+    "CalibrationField": "certificateReference",
+    "ConformanceType": "certificate_of_conformance",
+    "ConformanceHeading": "^\\s*(?:(?:certificate of (?:conformance|conformity)|certificat de conformité)(?:\\s*(?:(?:no\\.?|n[°º]|number|#)\\s*[:.#-]?\\s*)?[A-Z0-9][A-Z0-9./_-]*\\d[A-Z0-9./_-]*)?)\\s*[:#|-]?\\s*$",
+    "ConformanceReference": "^(?:(?:lot|heat)\\s+(?:number|no\\.?)|numéro de lot)\\s*[:#]?\\s+(?<id>[A-Z0-9][A-Z0-9./_-]{1,45})(?=$|[\\s|,;])",
+    "ConformanceField": "lotId",
+    "SpecType": "product_specification",
+    "SpecHeading": "^\\s*(?:(?:product specification sheet)(?:\\s*(?:(?:no\\.?|n[°º]|number|#)\\s*[:.#-]?\\s*)?[A-Z0-9][A-Z0-9./_-]*\\d[A-Z0-9./_-]*)?)\\s*[:#|-]?\\s*$",
+    "SpecReference": "^(?:part\\s+(?:number|no\\.?))\\s*[:#]?\\s+(?<id>[A-Z0-9][A-Z0-9./_-]{1,45})(?=$|[\\s|,;])",
+    "SpecField": "partId",
+    "ChangeType": "engineering_change_notice",
+    "ChangeHeading": "^\\s*(?:(?:engineering change notice)(?:\\s*(?:(?:no\\.?|n[°º]|number|#)\\s*[:.#-]?\\s*)?[A-Z0-9][A-Z0-9./_-]*\\d[A-Z0-9./_-]*)?)\\s*[:#|-]?\\s*$",
+    "ChangeReference": "^(?:part\\s+(?:number|no\\.?))\\s*[:#]?\\s+(?<id>[A-Z0-9][A-Z0-9./_-]{1,45})(?=$|[\\s|,;])",
+    "ChangeField": "partId",
+    "BomType": "bill_of_materials",
+    "BomHeading": "^\\s*(?:(?:bill of materials)(?:\\s*(?:(?:no\\.?|n[°º]|number|#)\\s*[:.#-]?\\s*)?[A-Z0-9][A-Z0-9./_-]*\\d[A-Z0-9./_-]*)?)\\s*[:#|-]?\\s*$",
+    "BomReference": "^(?:part\\s+(?:number|no\\.?))\\s*[:#]?\\s+(?<id>[A-Z0-9][A-Z0-9./_-]{1,45})(?=$|[\\s|,;])",
+    "BomField": "partId",
+    "PatternTimeoutMs": 100
+  },
   "AuditWire": {
+    "Excerpt": "excerpt",
     "Conflict": "conflict",
     "MissingEvidence": "missing_evidence",
     "Mismatch": "mismatch",

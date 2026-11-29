@@ -1,0 +1,35 @@
+.local-checks-help {
+  display: inline-grid;
+  place-items: center;
+  min-block-size: 32px;
+  min-inline-size: 32px;
+  margin-inline-start: 4px;
+  padding: 0;
+  vertical-align: middle;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--link);
+  cursor: help;
+}
+.local-checks-help:is(:hover, :focus-visible) {
+  background: var(--surface-2);
+  border-color: var(--control-border);
+}
+.local-checks-tip {
+  position: fixed;
+  z-index: 100;
+  inline-size: max-content;
+  max-inline-size: min(34ch, calc(100vw - 16px));
+  padding: 8px 12px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.875rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+@media (pointer: coarse) {
+  .local-checks-help { min-block-size: 44px; min-inline-size: 44px; }
+}

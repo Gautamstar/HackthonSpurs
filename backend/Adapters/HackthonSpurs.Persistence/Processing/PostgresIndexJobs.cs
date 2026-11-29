@@ -18,7 +18,7 @@ public sealed class PostgresIndexJobs(NpgsqlDataSource data) : IIndexJobs
             WITH candidate AS (
               SELECT i."DocumentId" FROM document_index_jobs i
               JOIN document_jobs d ON d."Id" = i."DocumentId"
-              WHERE d."State" = 'Completed'
+              WHERE d."SendToOcr" AND d."State" = 'Completed'
                 AND ((i."State" = 'Queued' AND (i."NextAttemptAt" IS NULL OR i."NextAttemptAt" <= now()))
                   OR (i."State" = 'Processing' AND i."LeaseUntil" <= now()))
               ORDER BY i."CreatedAt", i."DocumentId" LIMIT 1 FOR UPDATE OF i SKIP LOCKED

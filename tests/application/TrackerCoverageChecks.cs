@@ -18,6 +18,16 @@ internal static class TrackerCoverageChecks
             EvidenceCoveragePercent: 61.02m, RegionalEvidencePercent: 35.59m, CostedLineCount: 3, MissingCostLineCount: 0 },
             "Documented origin covers regional and non-regional claims, while demonstrated regional value is separate.");
 
+        var tied = new[] { regional, unknown, unknown };
+        Check.Require(TrackerMaterialCoverage.PriorityIndex(tied, TrackerMaterialCoverage.Calculate(tied, true)) == 1,
+            "Priority uses decimal magnitude and preserves the first physical row on equal amounts.");
+        var zeroOnlyUnknown = new[] { regional, Line(0m, TrackerWire.Unknown) };
+        Check.Require(TrackerMaterialCoverage.PriorityIndex(zeroOnlyUnknown, TrackerMaterialCoverage.Calculate(zeroOnlyUnknown, true)) is null,
+            "A genuine zero-cost unknown row stays visible but never becomes a gap ranked by positive value.");
+        var incomplete = new[] { unknown, Line(null, TrackerWire.Unknown) };
+        Check.Require(TrackerMaterialCoverage.PriorityIndex(incomplete, TrackerMaterialCoverage.Calculate(incomplete, true)) is null,
+            "Missing costs prevent a comparable value ranking even when another row has positive cost.");
+
         var alternateBasis = regional with { ExtendedCost = regional.ExtendedCost! with { Basis = ValueTrackerWire.PerInputUnit } };
         var partial = TrackerMaterialCoverage.Calculate([regional, unknown, alternateBasis, Line(null, TrackerWire.NonRegional)], true);
         Check.Require(partial is { DenominatorComplete: false, TotalValue: null, KnownValue: 44m,

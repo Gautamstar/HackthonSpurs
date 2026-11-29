@@ -1,6 +1,15 @@
 {
   "unknown": "Une erreur est survenue. Réessayez dans un instant.",
   "messages": {
+    "invalid_work_continuation_request": "Vérifiez la cible et la version de la tâche.",
+    "work_continuation_body_too_large": "La demande de reprise dépasse la taille autorisée.",
+    "work_continuation_version_conflict": "La tâche enregistrée a changé. Rechargez-la avant de l’enregistrer.",
+    "work_continuation_operation_conflict": "Cet identifiant de reprise a déjà été utilisé pour une autre demande.",
+    "work_continuation_target_unavailable": "Cette tâche n’est plus disponible pour la source et la version sélectionnées.",
+    "invalid_proof_case": "Sélectionnez un dossier de preuve exact et une action prise en charge.",
+    "proof_case_disabled": "Les écritures de preuves délimitées sont désactivées.",
+    "proof_case_changed": "Ce dossier a changé. Rouvrez-le avant de prendre une autre décision.",
+    "proof_case_unavailable": "Le matériau, la source ou la décision exacte ne permet pas cette action.",
     "invalid_request": "Un seul fichier non vide et une clé Idempotency-Key valide sont requis.",
     "invalid_document_inventory_request": "Vérifiez les limites de pagination de l’inventaire des documents, puis réessayez.",
     "invalid_review_request": "Vérifiez l’assertion, les champs de révision et la taille de la page, puis réessayez.",
@@ -77,6 +86,9 @@
     "candidate_projection_over_budget": "La lecture dépasse les limites d’extraction des champs. Consultez la lecture originale.",
     "ocr_record_boundaries_unverified": "L’OCR n’a pas vérifié les limites entre les enregistrements de cette page. Consultez l’original avant d’attribuer des lignes ou champs au même enregistrement.",
     "workbook_unreadable": "Le classeur est endommagé, utilise des fonctions non prises en charge ou contient un composant actif interdit.",
+    "csv_unreadable": "Le fichier ne contient pas de CSV UTF-8 lisible avec des virgules et des guillemets valides.",
+    "csv_over_budget": "La lecture native du CSV dépasse les limites de fichier, de cellules ou de texte.",
+    "csv_no_values": "Le CSV ne contient aucune valeur de champ non vide.",
     "workbook_over_budget": "La lecture native du classeur dépasse les limites de taille, de cellules ou de texte.",
     "workbook_no_values": "Cette feuille visible ne contient aucune valeur non vide enregistrée. Les formules sans résultat en cache n’ont pas été calculées.",
     "workbook_sheet_skipped": "Cette feuille masquée n’a pas été lue.",
@@ -86,7 +98,11 @@
     "audit_suggestion_error": "Le fournisseur d’audit n’a pas pu fournir de résultats utilisables.",
     "invalid_object_name": "Nom d’objet non valide.",
     "storage_not_configured": "Le compartiment administratif n’est pas configuré.",
-    "object_not_found": "Objet de stockage introuvable."
+    "object_not_found": "Objet de stockage introuvable.",
+    "invalid_observation_query": "Vérifiez la ligne, la version ou la page sélectionnée, puis réessayez.",
+    "observation_row_not_found": "Cette ligne est introuvable dans le document sélectionné.",
+    "observation_version_changed": "Cette version a changé. Ouvrez de nouveau le document pour consulter le résultat actuel.",
+    "invalid_evidence_directory_request": "Vérifiez les filtres de preuve, la taille de page ou le curseur, puis réessayez."
   },
   "uiMessages": {
     "invalid_request": "Sélectionnez un document non vide, puis réessayez.",

@@ -31,12 +31,12 @@ def eventually(query, expected, seconds=60):
 class S3Mirror(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        """Start an isolated ordinary stack before enabling the mirror for newly accepted originals."""
+        """Isolate admission and mirroring from reading workers so the CSV stays queued."""
         previous = api.ENV.copy()
         cls.addClassCleanup(api.ENV.update, previous)
         cls.addClassCleanup(api.ENV.clear)
         cls.addClassCleanup(api.compose, "down", "-v", "--remove-orphans", "--rmi", "local")
-        api.compose("up", "--build", "-d", "--wait")
+        api.compose("up", "--build", "-d", "--wait", "api")
         api.DocumentsAPI.ready()
         key = str(uuid.uuid4())
         status, _, receipt = api.DocumentsAPI().upload(key)
@@ -48,7 +48,7 @@ class S3Mirror(unittest.TestCase):
                        S3_MIRROR_ENDPOINT="http://s3-test:5000", S3_MIRROR_BUCKET="mirror-fixture",
                        S3_MIRROR_REGION="us-east-1", S3_MIRROR_ACCESS_KEY_ID="testing",
                        S3_MIRROR_SECRET_ACCESS_KEY="testing")
-        api.compose("up", "--build", "-d", "--wait")
+        api.compose("up", "--build", "-d", "--wait", "api", "original-mirror", "s3-test")
         api.DocumentsAPI.ready()
 
     def test_private_retry_after_restart_and_idempotency(self):

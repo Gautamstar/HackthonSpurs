@@ -70,6 +70,7 @@ PageOrderChecks.Run();
 TesseractChecks.Run();
 GrayRasterChecks.Run();
 WorkbookChecks.Run();
+CsvChecks.Run();
 
 var repeated = SpurResult.CompletePage([pageGood.Json!, pageGood.Json!], id, 1);
 using (var merged = System.Text.Json.JsonDocument.Parse(repeated.Json!))

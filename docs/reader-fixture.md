@@ -10,7 +10,7 @@
 | Response | HTTP 200 and JSON conforming to the public [ReadResult](api/openapi.json). Version `1`, matching ID, reader `synthetic-fixture/1`, one known native CSV fragment at row 2, column 1 and no warnings. This is a strict subset, **not** the hackathon provider's schema. |
 | Bounds | Select by fixture SHA-256 and media type; verify stored byte count and hash before sending any bytes. The fixture reader independently checks its embedded bytes and limits the body to 1 KiB. The Worker uses a fixed internal destination, no redirects or proxy, a 10 s HTTP timeout and a 64 KiB response bound. |
 | Error | Timeout, network failure, HTTP 408/429/5xx and temporarily inaccessible originals are retryable. A changed original, malformed response, mismatched identity/locator or other rejection does not publish fragments. Persist safe codes, not upstream messages. |
-| Isolation | Compose profile `synthetic` only. The reader has no published port, SQL credentials or originals mount. The Worker mounts originals read-only. The default API-only stack is unchanged. |
+| Isolation | Compose profile `synthetic` with explicit `RESERVE_FIXTURE_CSV=true` only. The native reader excludes that exact hash when reserved; other admitted CSVs remain native. The fixture reader has no published port, SQL credentials or originals mount. Its Worker mounts originals read-only. |
 
 ## Durable ownership
 

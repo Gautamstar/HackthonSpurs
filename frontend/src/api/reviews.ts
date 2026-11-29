@@ -102,6 +102,7 @@ export async function getReceiptReviewSet(documentId: string, signal: AbortSigna
   let extensionOmitted = false;
   for (;;) {
     const page = await getReviewPage(documentId, offset, signal);
+    if (page.documentId !== documentId) throw new Error("review_source_changed");
     if (projectionVersion !== undefined && projectionVersion !== page.projectionVersion) throw new Error("review_projection_changed");
     projectionVersion = page.projectionVersion;
     extensionOmitted ||= page.extensionOmitted === true;

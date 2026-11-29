@@ -48,8 +48,12 @@ internal static class ApiComposition
         builder.Services.AddScoped<IDocumentAdmissions>(sp =>
             new PostgresDocumentAdmissions(sp.GetRequiredService<DocumentsDb>(), enqueueMirror));
         builder.Services.AddScoped<IOriginalMetadataReads, PostgresOriginalMetadataReads>();
+        builder.Services.AddScoped<IDocumentObservationReads, PostgresDocumentObservationReads>();
         builder.Services.AddScoped<IDocumentReads, PostgresDocumentReads>();
         builder.Services.AddScoped<IDocumentInventoryReads, PostgresDocumentInventoryReads>();
+        builder.Services.AddScoped<IEvidenceDirectoryReads, PostgresEvidenceDirectoryReads>();
+        builder.Services.AddScoped<IWorkspaceAutomationReads, PostgresWorkspaceAutomationReads>();
+        builder.Services.AddScoped<WorkspaceAutomationQueries>();
         builder.Services.AddScoped<ExtractEvidenceCandidates>();
         builder.Services.AddScoped<ReviewSources>();
         builder.Services.AddScoped<CandidateReviewQueries>();
@@ -60,7 +64,20 @@ internal static class ApiComposition
         builder.Services.AddScoped<IProductLineWriter, PostgresProductLineWriter>();
         builder.Services.AddScoped<ProductReviewRows>();
         builder.Services.AddScoped<ProductLineQueries>();
+        builder.Services.AddScoped<IApplicabilityReads, ApplicabilityPostgresReads>();
+        builder.Services.AddScoped<ApplicabilityQueries>();
+        builder.Services.AddScoped<ApplicabilityRecordedQueries>();
+        builder.Services.AddSingleton(new ProofCaseSettings(
+            builder.Configuration.GetValue<bool>(SettingNames.ScopedProofWritesEnabled)));
+        builder.Services.AddScoped<IProofCaseAvailability, PostgresProofCaseAvailability>();
+        builder.Services.AddScoped<IProofCaseWriter, PostgresProofCaseWriter>();
+        builder.Services.AddScoped<ProofCaseQueries>();
+        builder.Services.AddScoped<ProofCaseEstablishment>();
+        builder.Services.AddScoped<ProofCaseSourceActions>();
+        builder.Services.AddScoped<ProofCaseReliance>();
+        builder.Services.AddScoped<SaveProofCaseAction>();
         builder.Services.AddScoped<NativeBomProjection>();
+        builder.Services.AddScoped<ITrackerObservationReads, PostgresTrackerObservationReads>();
         builder.Services.AddScoped<PrivateValueTrackerQueries>();
         builder.Services.AddScoped<CreateProductLine>();
         builder.Services.AddScoped<LinkProductSource>();
@@ -76,6 +93,7 @@ internal static class ApiComposition
         HsChatComposition.Register(builder);
         AuditChatComposition.Register(builder);
         WorkspaceSecurity.Register(builder.Services);
+        WorkContinuationComposition.Register(builder.Services);
     }
 
     /// <summary>Apply existing migrations before account provisioning or accepting requests.</summary>

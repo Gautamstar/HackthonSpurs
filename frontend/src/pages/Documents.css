@@ -602,64 +602,8 @@
 .docs__dropzone:focus-within { outline: 2px solid var(--ink); outline-offset: 3px; }
 .hybrid-docs-inbox .private-proof__item small.mono { font-size: .75rem; color: var(--muted); overflow-wrap: anywhere; }
 
-/* Multi-file upload: one row per file with its own reading choice and status. */
-.queue {
-  margin-top: 12px;
-}
-.queue__title {
-  margin: 0 0 4px;
-}
-.queue__list {
-  list-style: none;
-  margin: 8px 0 12px;
-  padding: 0;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface-2);
-}
-.queue__row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 4px 12px;
-  align-items: center;
-  padding: 10px 12px;
-}
-.queue__row + .queue__row {
-  border-top: 1px solid var(--line);
-}
-.queue__name {
-  font-weight: 700;
-  color: var(--ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.queue__select,
-.queue__mode {
-  justify-self: start;
-}
-.queue__select {
-  font: inherit;
-  padding: 4px 6px;
-  color: var(--ink);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-}
-.queue__status {
-  justify-self: end;
-  color: var(--muted);
-}
-.queue__status--accepted {
-  color: var(--ok-fg);
-}
-.queue__status--failed,
-.queue__status--uncertain {
-  color: var(--danger-fg, var(--warn-fg));
-}
-.inventory__saved {
-  justify-self: start;
-}
+.queue__progress { flex: 1 0 100%; }
+.queue__progress .progress { inline-size: min(100%, 12rem); margin-inline-start: auto; }
 
 /* The text a finding was read from, shown before the full reading. */
 .cited {

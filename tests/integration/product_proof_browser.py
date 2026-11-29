@@ -21,7 +21,7 @@ def submit(page, base, code, name):
     _, mime, data, _ = workbook(code)
     page.locator('input[type="file"]').first.set_input_files(dict(name=name, mimeType=mime, buffer=data))
     with page.expect_response(lambda r: r.request.method == "POST" and r.url.endswith("/api/documents")) as sent:
-        page.get_by_role("button", name="Upload document locally", exact=True).click()
+        page.get_by_role("button", name="Upload and process", exact=True).click()
     assert sent.value.status == 202, sent.value.status
     return sent.value.json()["id"]
 

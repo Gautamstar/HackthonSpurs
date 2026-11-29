@@ -1,4 +1,4 @@
-# One entry point for the single-host application; the base/dev profiles remain unchanged.
+# One entry point for local reading plus the explicitly configured external provider.
 name: hackthonspurs-full
 include:
   - path:

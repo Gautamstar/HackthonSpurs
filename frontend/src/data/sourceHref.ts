@@ -1,14 +1,9 @@
+import { citedReadingHref, isReceiptId, parseReadingLocator } from "./receiptRoutes";
 import type { SourceRef } from "./types";
 
-/** Longest cited text carried in a link; longer quotes are cut, and the start still finds the line. */
-const MAX_QUOTE = 200;
-
-/** Link an uploaded source to its receipt and page, and any other source to the review view. */
+/** Open a verified receipt reading at the named page or use the workspace review for a non-receipt source. */
 export function sourceHref(s: SourceRef) {
-  if (!s.documentId) return "#/review";
+  if (!s.documentId || !isReceiptId(s.documentId)) return "#/review";
   const page = s.where.match(/^p\.(\d+)$/)?.[1];
-  // The quote stays in the address fragment, which the browser never sends to the server.
-  const quote = s.quote?.trim().slice(0, MAX_QUOTE);
-  return `#/documents/${encodeURIComponent(s.documentId)}${page ? `/page/${page}` : ""}` +
-    (quote ? "?" + new URLSearchParams({ quote }) : "");
+  return citedReadingHref(s.documentId, page ? parseReadingLocator("page", page, "") : undefined, s.quote);
 }

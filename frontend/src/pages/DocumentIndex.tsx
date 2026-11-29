@@ -23,10 +23,6 @@ function indexMessage(status: DocumentIndexStatus): string {
   }
 }
 
-/** Poll and show the index while keeping the reading independently available.
- * @param props - Component inputs.
- * @param props.id - Current receipt identifier.
- */
 /** Map the durable index state to a bar: indeterminate while queued/processing, since the worker reports no fraction. */
 function progress(status: DocumentIndexStatus): { percent: number | null; tone: "ok" | "accent" | "danger" | "muted" } {
   switch (status.state) {
@@ -38,6 +34,7 @@ function progress(status: DocumentIndexStatus): { percent: number | null; tone: 
   }
 }
 
+/** Poll the supplied receipt index separately from its reading status. */
 export function DocumentIndex({ id }: { id: string }) {
   const [status, setStatus] = useState<DocumentIndexStatus>();
   const [unavailable, setUnavailable] = useState(false);

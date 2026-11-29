@@ -9,6 +9,16 @@ const PHONE = 600;
 
 interface Place { top: number; left: number; arrow: number; side: "above" | "below" | "center" | "docked"; ring?: DOMRect }
 
+/** Show the given hash without pushing an intermediate help page into browser history. */
+function previewRoute(hash: string) {
+  if (window.location.hash === hash) return;
+  const oldURL = window.location.href;
+  const url = new URL(oldURL);
+  url.hash = hash;
+  window.history.replaceState(window.history.state, "", url);
+  window.dispatchEvent(new HashChangeEvent("hashchange", { oldURL, newURL: url.href }));
+}
+
 /** The first matching element that is actually on screen. */
 function findTarget(selectors: string[]) {
   for (const s of selectors) {
@@ -35,37 +45,62 @@ function place(target: HTMLElement | null, card: HTMLElement): Place {
   return { top, left, arrow, side: below ? "below" : "above", ring: r };
 }
 
-/** A step-by-step tour of tooltips that point at parts of the workspace. */
-export function Tour({ userId }: { userId: string }) {
-  const doneKey = "origin-vault:tour-done:" + userId;
+/** A user-invoked tour that previews workspace pages without taking over on sign-in. */
+export function Tour() {
   const [step, setStep] = useState<number | null>(null);
   const [target, setTarget] = useState<HTMLElement | null>(null);
   const [searching, setSearching] = useState(false);
   const [pos, setPos] = useState<Place>();
   const card = useRef<HTMLDivElement>(null);
-  const returnFocus = useRef<Element | null>(null);
+  const visit = useRef<{ startHash: string; currentHash: string; launcher: HTMLButtonElement } | null>(null);
 
+  /** Close the preview and return to the address and control from which it was opened. */
   const close = useCallback(() => {
+    const current = visit.current;
+    visit.current = null;
     setStep(null);
-    try { localStorage.setItem(doneKey, "1"); } catch { /* The tour may show again next time. */ }
-    if (returnFocus.current instanceof HTMLElement) returnFocus.current.focus();
-  }, [doneKey]);
+    if (!current || window.location.hash !== current.currentHash) return;
+    previewRoute(current.startHash);
+    current.launcher.focus({ preventScroll: true });
+  }, []);
 
-  // Start from the top bar button, or once for an account that has never seen it.
+  // Launch only from the toolbar. A later navigation outside help supersedes the preview.
   useEffect(() => {
-    const start = () => { returnFocus.current = document.activeElement; setStep(0); };
+    /** Open help from a toolbar event carrying the button to which focus can return. */
+    const start = (event: Event) => {
+      if (!(event instanceof CustomEvent) || !(event.detail instanceof HTMLButtonElement)) return;
+      if (visit.current) { card.current?.focus({ preventScroll: true }); return; }
+      const startHash = window.location.hash;
+      visit.current = { startHash, currentHash: startHash, launcher: event.detail };
+      setStep(0);
+    };
+    /** Let a visitor's independent route change dismiss help without restoring its preview. */
+    const onNavigation = () => {
+      if (visit.current && window.location.hash !== visit.current.currentHash) {
+        visit.current = null;
+        setStep(null);
+      }
+    };
     window.addEventListener(TOUR_EVENT, start);
-    let seen = true;
-    try { seen = localStorage.getItem(doneKey) === "1"; } catch { /* Storage blocked: do not insist. */ }
-    if (!seen) start();
-    return () => window.removeEventListener(TOUR_EVENT, start);
-  }, [doneKey]);
+    window.addEventListener("hashchange", onNavigation);
+    return () => {
+      window.removeEventListener(TOUR_EVENT, start);
+      window.removeEventListener("hashchange", onNavigation);
+      const current = visit.current;
+      visit.current = null;
+      if (current && window.location.hash === current.currentHash) previewRoute(current.startHash);
+    };
+  }, []);
 
   // Open the step's page, then wait briefly for its content to load.
   useEffect(() => {
-    if (step === null) return;
+    const current = visit.current;
+    if (step === null || !current) return;
     const s = TOUR_STEPS[step];
-    if (window.location.hash.split("?")[0] !== s.route) window.location.hash = s.route;
+    if (window.location.hash.split("?")[0] !== s.route) {
+      current.currentHash = s.route;
+      previewRoute(s.route);
+    }
     setTarget(null);
     setSearching(true);
     let tries = 0;

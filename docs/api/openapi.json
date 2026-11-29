@@ -7,6 +7,31 @@
   },
   "security": [{"workspaceCookie":[]}],
   "paths": {
+    "/api/workspace/automation-summary": {
+      "get": {
+        "operationId":"getWorkspaceAutomationSummary",
+        "summary":"Count provisional reading outcomes across the whole private workspace.",
+        "description":"Available to authenticated readers and administrators. Count each admitted receipt once using the current business projection version. Counts are independent of pagination and partition the total. This is automation status, not cost coverage, reviewed origin, or conformity.",
+        "responses":{
+          "200":{
+            "description":"One whole-workspace snapshot, including explicit zeros.",
+            "headers":{"Cache-Control":{"$ref":"#/components/headers/WorkspaceNoStore"}},
+            "content":{"application/json":{
+              "schema":{"$ref":"#/components/schemas/WorkspaceAutomationSummary"},
+              "examples":{
+                "empty":{"value":{"totalDocuments":0,"availableDocuments":0,"partialDocuments":0,"pendingDocuments":0,"unavailableDocuments":0,"unclassifiedDocuments":0}},
+                "mixed":{"value":{"totalDocuments":35,"availableDocuments":1,"partialDocuments":1,"pendingDocuments":30,"unavailableDocuments":2,"unclassifiedDocuments":1}}
+              }
+            }}
+          },
+          "401":{"$ref":"#/components/responses/AuthenticationRequired"},
+          "503":{"$ref":"#/components/responses/Unavailable"}
+        }
+      }
+    },
+    "/api/documents/{id}/applicability":{"parameters":[{"$ref":"#/components/parameters/DocumentId"}],"get":{"operationId":"getDocumentApplicability","summary":"Inspect explicit recorded uses separately from proposed relations for one physical input or certificate.","description":"Bounded private read: an exact identity comparison does not create proof. Current eligibility is distinct from the existence of an administrator's recorded link. Truncated results cannot establish there are no further possibilities.","parameters":[{"in":"query","name":"rowKey","required":true,"schema":{"type":"string","minLength":1,"maxLength":256},"description":"URL-encoded exact physical row key."},{"in":"query","name":"projectionVersion","required":false,"schema":{"type":"integer","minimum":1},"description":"Pin a saved reference to an exact publication version."}],"responses":{"200":{"description":"Success in the private workspace.","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApplicabilityView"},"examples":{"illustration":{"value":{"source":{"documentId":"10000000-0000-4000-8000-000000000001","projectionVersion":1,"sourceFingerprint":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","rowKey":"sheet/2/1","kind":"declaration","locator":{"kind":"cells","sheet":"Declaration","range":"A2:K2"},"trackerScope":null,"label":null},"asOf":"2026-11-29","recordedUses":[],"suggestions":[],"truncated":false,"lookupState":"insufficient_identity"}}}}}},"400":{"description":"Check the selected row, version, or page and try again.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"},"examples":{"InvalidObservationQuery":{"value":{"status":400,"code":"invalid_observation_query","title":"Check the selected row, version, or page and try again."}},"invalidId":{"value":{"status":400,"code":"invalid_document_id","title":"Invalid document ID."}}}}}},"401":{"$ref":"#/components/responses/AuthenticationRequired"},"404":{"description":"This row was not found in the selected document.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"},"examples":{"ObservationRowNotFound":{"value":{"status":404,"code":"observation_row_not_found","title":"This row was not found in the selected document."}},"receiptMissing":{"value":{"status":404,"code":"document_not_found","title":"Document not found."}}}}}},"503":{"$ref":"#/components/responses/Unavailable"},"409":{"description":"Pinned version mismatch or source reading not ready/failed.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"},"examples":{"ObservationVersionChanged":{"value":{"status":409,"code":"observation_version_changed","title":"This version is no longer current. Reopen the document to inspect the current result."}},"pending":{"value":{"status":409,"code":"result_not_ready","title":"Document is queued or processing."}},"failed":{"value":{"status":409,"code":"processing_failed","title":"Processing failed; no result is available."}}}}}}}}},
+    "/api/workspace/evidence/{collection}":{"get":{"operationId":"listWorkspaceEvidence","summary":"Search a whole private collection before stable keyset pagination.","description":"Rows and supplier mentions are source-scoped observations, not canonical identities or accepted proof. Changing query context invalidates the cursor. Pending or failed uploads still appear in documents.","parameters":[{"in":"path","name":"collection","required":true,"schema":{"type":"string","enum":["documents","results","products","materials","suppliers","certificates","exceptions"]}},{"in":"query","name":"q","required":false,"schema":{"type":"string","maxLength":128},"description":"Case-insensitive literal search."},{"in":"query","name":"kind","required":false,"schema":{"type":"string"},"description":"Exact evidence kind."},{"in":"query","name":"status","required":false,"schema":{"type":"string"},"description":"Current projection status."},{"in":"query","name":"sort","required":false,"schema":{"type":"string","enum":["newest","oldest","name","name-desc"]},"description":"Global order with a stable tie-break."},{"in":"query","name":"documentId","required":false,"schema":{"type":"string","format":"uuid"},"description":"Restrict to one receipt."},{"in":"query","name":"scopeKey","required":false,"schema":{"type":"string"},"description":"Restrict to one physical scope in the requested documentId."},{"in":"query","name":"limit","required":false,"schema":{"type":"integer","minimum":1,"maximum":50,"default":25},"description":"Maximum rows in a page."},{"in":"query","name":"cursor","required":false,"schema":{"type":"string","minLength":87,"maxLength":87},"description":"Continuation bound to this query, filter and order."}],"responses":{"200":{"description":"Success in the private workspace.","content":{"application/json":{"schema":{"$ref":"#/components/schemas/EvidenceDirectoryPage"},"examples":{"illustration":{"value":{"items":[],"nextCursor":null}},"twoScopes":{"value":{"items":[{"id":"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd","documentId":"10000000-0000-4000-8000-000000000001","projectionVersion":1,"rowKey":null,"scopeKey":null,"kind":"bill_of_materials","label":"SYNTH-ROTOR-01","locator":null,"readingState":"Completed","status":"available","mediaType":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","createdAt":"2026-11-29T00:00:00Z","scopeCount":2,"issues":[],"fields":[]}],"nextCursor":null}}}}}},"400":{"description":"Invalid collection, filter, page size, or cursor.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"},"examples":{"badCursor":{"value":{"status":400,"code":"invalid_evidence_directory_request","title":"Check the evidence filters, page limit or cursor, then try again."}}}}}},"401":{"$ref":"#/components/responses/AuthenticationRequired"},"503":{"$ref":"#/components/responses/Unavailable"}}}},
+    "/api/documents/{id}/observations":{"parameters":[{"$ref":"#/components/parameters/DocumentId"}],"get":{"operationId":"getDocumentObservations","summary":"Read the current business publication and physical source citations for a receipt.","description":"Private, read-only. The technical reading may have finished while the business projection is queued or partial. No authority is inherited from an observation.","parameters":[{"name":"rowKey","in":"query","schema":{"type":"string","minLength":1,"maxLength":256},"description":"Exact immutable row key in this receipt's current projection, URL encoded. Mutually exclusive with cursor."},{"name":"limit","in":"query","schema":{"type":"integer","minimum":1,"maximum":25,"default":10},"description":"Maximum rows in physical order."},{"name":"cursor","in":"query","schema":{"type":"string","minLength":32,"maxLength":32},"description":"Receipt- and projection-version-bound continuation."},{"in":"query","name":"projectionVersion","description":"Pin a saved source link to this exact projection version. A mismatch returns 409, never a different version.","schema":{"type":"integer","minimum":1}},{"in":"query","name":"sourceFingerprint","description":"Optional exact publication pin; requires both rowKey and explicit projectionVersion. A mismatch with the current run or technical result returns 409 without rows.","schema":{"type":"string","pattern":"^[a-f0-9]{64}$"}}],"responses":{"200":{"description":"Receipt metadata and provisional cited rows, including truthful pending and failed states.","content":{"application/json":{"schema":{"$ref":"#/components/schemas/DocumentObservationPage"},"examples":{"queued":{"value":{"documentId":"10000000-0000-4000-8000-000000000001","readingState":"Queued","status":"awaiting_reading","failureCode":null,"mediaType":"text/csv","sendToOcr":false,"originalDownloadAllowed":true,"createdAt":"2026-11-29T00:00:00Z","projectionVersion":1,"sourceFingerprint":null,"readerVersion":null,"issues":[],"observedRows":0,"rowCount":0,"fieldCount":0,"items":[],"nextCursor":null}},"unresolvedAmount":{"value":{"documentId":"10000000-0000-4000-8000-000000000001","readingState":"Completed","status":"partial","failureCode":null,"mediaType":"text/csv","sendToOcr":false,"originalDownloadAllowed":true,"createdAt":"2026-11-29T00:00:00Z","projectionVersion":1,"sourceFingerprint":"7777777777777777777777777777777777777777777777777777777777777777","readerVersion":"native-csv/1","issues":["unresolved_fields"],"observedRows":1,"rowCount":1,"fieldCount":1,"items":[{"rowKey":"csv/2/1","kind":"source_row","scopeKey":null,"label":null,"locator":{"kind":"csvCell","row":2,"column":2},"issues":["unresolved_fields"],"fields":[{"field":"quantity","literal":"4","normalized":null,"unit":null,"status":"unresolved","evidence":[{"excerpt":"4","locator":{"kind":"csvCell","row":2,"column":2},"cellSource":null}]}]}],"nextCursor":null}},"readableLoneLabel":{"value":{"documentId":"10000000-0000-4000-8000-000000000001","readingState":"Completed","status":"partial","failureCode":null,"mediaType":"application/pdf","sendToOcr":false,"originalDownloadAllowed":true,"createdAt":"2026-11-29T00:00:00Z","projectionVersion":1,"sourceFingerprint":"7777777777777777777777777777777777777777777777777777777777777777","readerVersion":"local-pdf/1:tesseract","issues":["unattributed_text"],"observedRows":1,"rowCount":1,"fieldCount":1,"items":[{"rowKey":"page/3/3//2","kind":"source_row","scopeKey":null,"label":"Article","locator":{"kind":"page","page":3,"fragment":3,"row":2},"issues":["unattributed_text"],"fields":[{"field":"sourceText","literal":"Article","normalized":null,"unit":null,"status":"observed","evidence":[{"excerpt":"Article","locator":{"kind":"page","page":3,"fragment":3,"row":2},"cellSource":null}]}],"unavailableValue":{"label":"Article"}}],"nextCursor":null}}}}}},"400":{"description":"Check the selected row, version, or page and try again.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"},"examples":{"InvalidObservationQuery":{"value":{"status":400,"code":"invalid_observation_query","title":"Check the selected row, version, or page and try again."}},"invalidId":{"value":{"status":400,"code":"invalid_document_id","title":"Invalid document ID."}}}}}},"401":{"$ref":"#/components/responses/AuthenticationRequired"},"404":{"description":"This row was not found in the selected document.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"},"examples":{"ObservationRowNotFound":{"value":{"status":404,"code":"observation_row_not_found","title":"This row was not found in the selected document."}},"receiptMissing":{"value":{"status":404,"code":"document_not_found","title":"Document not found."}}}}}},"503":{"$ref":"#/components/responses/Unavailable"},"409":{"description":"This version is no longer current. Reopen the document to inspect the current result.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"},"examples":{"ObservationVersionChanged":{"value":{"status":409,"code":"observation_version_changed","title":"This version is no longer current. Reopen the document to inspect the current result."}}}}}}}}},
     "/api/product-lines": {
       "get":{"operationId":"listProductLines","summary":"List private reference lines, without using demo data.","parameters":[{"in":"query","name":"offset","schema":{"type":"integer","minimum":0,"default":0,"maximum":2147483647}},{"in":"query","name":"limit","schema":{"type":"integer","minimum":1,"default":20,"maximum":50}}],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"type":"array","items":{"$ref":"#/components/schemas/ProductLine"}}}}},"401":{"$ref":"#/components/responses/AuthenticationRequired"},"503":{"$ref":"#/components/responses/Unavailable"},"400":{"description":"Invalid identifier, pagination or request.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}},
       "post":{"operationId":"createProductLine","summary":"Administrator: establish an immutable manual or reviewed workbook baseline.","parameters":[{"$ref":"#/components/parameters/WorkspaceRequest"}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ProductLineInput"}}}},"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ProductLine"}}}},"400":{"description":"Invalid identifier, pagination or request.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"401":{"$ref":"#/components/responses/AuthenticationRequired"},"403":{"$ref":"#/components/responses/AccessDenied"},"409":{"description":"Duplicate/conflicting operation, stale comparison or source not eligible.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"503":{"$ref":"#/components/responses/Unavailable"},"413":{"description":"Product request too large.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}
@@ -15,7 +40,7 @@
       "get": {"operationId":"discoverValueTrackerScopes","summary":"List cited native product and revision choices from the explicitly selected private BOM receipt.","parameters":[{"name":"bomReceiptId","in":"query","required":true,"schema":{"type":"string","format":"uuid"}}],"responses":{"200":{"description":"Private projection; a selected source that cannot confirm its scope yields a conservative empty or incomplete view.","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrackerScopes"},"examples":{"releasedScope":{"value":{"scopes":[{"productKey":"SYNTH-BOM","revision":"B","drawingId":"D-01","status":"Released","source":{"documentId":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","sheet":"SYNTH-BOM","cells":["A1","A2"]}}]}}}}}},"400":{"description":"Missing, repeated or invalid selection parameters.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"401":{"$ref":"#/components/responses/AuthenticationRequired"},"404":{"description":"A selected receipt does not exist.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"409":{"description":"A selected receipt is not ready or its reading failed.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"503":{"$ref":"#/components/responses/Unavailable"}}}
     },
     "/api/product-lines/tracker": {
-      "get": {"operationId":"readPrivateValueTracker","summary":"Read one selected private BOM revision and optional costing receipt, combining homogeneous material values with current input-origin evidence. Not regional value content or a legal determination.","parameters":[{"name":"productKey","in":"query","required":true,"schema":{"type":"string","minLength":1,"maxLength":512}},{"name":"revision","in":"query","required":true,"schema":{"type":"string","minLength":1,"maxLength":512}},{"name":"bomReceiptId","in":"query","required":true,"schema":{"type":"string","format":"uuid"}},{"name":"costingReceiptId","in":"query","required":false,"schema":{"type":"string","format":"uuid"}}],"responses":{"200":{"description":"Private projection; a selected source that cannot confirm its scope yields a conservative empty or incomplete view.","content":{"application/json":{"schema":{"$ref":"#/components/schemas/PrivateValueTracker"},"examples":{"allOriginUnknown":{"value":{"productKey":"SYNTH-BOM","revision":"B","bomReceiptId":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","costingReceiptId":null,"bomRevision":{"revision":"B","drawingId":"D-01","status":"Released","source":{"documentId":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","sheet":"SYNTH-BOM","cells":["A1","A2"]}},"finishedUnitCost":null,"costCompatibility":"not_selected","currency":"CAD","denominatorComplete":true,"totalValue":18,"knownValue":18,"regionalValue":0,"nonRegionalValue":0,"unknownOriginValue":18,"evidenceCoveragePercent":0,"regionalEvidencePercent":0,"costedLineCount":1,"missingCostLineCount":0,"lines":[{"lineId":"10","partId":"SYNTH-PIN","description":"Synthetic pin","quantity":2,"unit":"EA","lotId":null,"supplierId":null,"supplier":null,"unitCost":null,"extendedCost":{"amount":18,"currency":"CAD","basis":"material_per_finished_unit","source":{"documentId":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","sheet":"SYNTH-BOM","cells":["G6","G5","A9"]}},"source":{"documentId":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","sheet":"SYNTH-BOM","cells":["A6","B6","C6","D6","E6","G6"]},"proofLineId":null,"originStatus":"unknown","originCountry":null,"originIssue":"origin_unlinked","originProofs":[],"suggestedHs":{"value":"8479.90","source":{"documentId":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","sheet":"SYNTH-BOM","cells":["H6","H5"]}}}],"issues":[]}}}}}},"400":{"description":"Missing, repeated or invalid selection parameters.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"401":{"$ref":"#/components/responses/AuthenticationRequired"},"404":{"description":"A selected receipt does not exist.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"409":{"description":"A selected receipt is not ready or its reading failed.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"503":{"$ref":"#/components/responses/Unavailable"}}}
+      "get": {"operationId":"readPrivateValueTracker","summary":"Read one selected private BOM revision and optional costing receipt, combining homogeneous material values with current input-origin evidence. Not regional value content or a legal determination.","parameters":[{"name":"productKey","in":"query","required":true,"schema":{"type":"string","minLength":1,"maxLength":512}},{"name":"revision","in":"query","required":true,"schema":{"type":"string","minLength":1,"maxLength":512}},{"name":"bomReceiptId","in":"query","required":true,"schema":{"type":"string","format":"uuid"}},{"name":"costingReceiptId","in":"query","required":false,"schema":{"type":"string","format":"uuid"}}],"responses":{"200":{"description":"Private projection; a selected source that cannot confirm its scope yields a conservative empty or incomplete view.","content":{"application/json":{"schema":{"$ref":"#/components/schemas/PrivateValueTracker"},"examples":{"allOriginUnknown":{"value":{"productKey":"SYNTH-BOM","revision":"B","bomReceiptId":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","costingReceiptId":null,"bomRevision":{"revision":"B","drawingId":"D-01","status":"Released","source":{"documentId":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","sheet":"SYNTH-BOM","cells":["A1","A2"]}},"finishedUnitCost":null,"costCompatibility":"not_selected","currency":"CAD","denominatorComplete":true,"totalValue":18,"knownValue":18,"regionalValue":0,"nonRegionalValue":0,"unknownOriginValue":18,"evidenceCoveragePercent":0,"regionalEvidencePercent":0,"costedLineCount":1,"missingCostLineCount":0,"lines":[{"lineId":"10","partId":"SYNTH-PIN","description":"Synthetic pin","quantity":2,"unit":"EA","lotId":null,"supplierId":null,"supplier":null,"unitCost":null,"extendedCost":{"amount":18,"currency":"CAD","basis":"material_per_finished_unit","source":{"documentId":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","sheet":"SYNTH-BOM","cells":["G6","G5","A9"]}},"source":{"documentId":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","sheet":"SYNTH-BOM","cells":["A6","B6","C6","D6","E6","G6"]},"proofLineId":null,"originStatus":"unknown","originCountry":null,"originIssue":"origin_unlinked","originProofs":[],"suggestedHs":{"value":"8479.90","source":{"documentId":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","sheet":"SYNTH-BOM","cells":["H6","H5"]}},"observation":{"documentId":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","projectionVersion":1,"rowKey":"SYNTH-BOM/6","sourceFingerprint":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"observationIssue":null}],"issues":[],"asOf":"2026-11-29","costBasisDate":{"date":"2026-11-01","source":{"documentId":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","sheet":"SYNTH-BOM","cells":["A10"]}},"priorityIndex":0}}}}}},"400":{"description":"Missing, repeated or invalid selection parameters.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"401":{"$ref":"#/components/responses/AuthenticationRequired"},"404":{"description":"A selected receipt does not exist.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"409":{"description":"A selected receipt is not ready or its reading failed.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"503":{"$ref":"#/components/responses/Unavailable"}}}
     },
     "/api/product-lines/{id}": {
       "get":{"operationId":"getProductProof","summary":"Read current reviewed evidence, differences and retained reliance history.","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ProductLineDetail"}}}},"401":{"$ref":"#/components/responses/AuthenticationRequired"},"404":{"description":"Product line or linked source not found.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"503":{"$ref":"#/components/responses/Unavailable"},"400":{"description":"Invalid identifier, pagination or request.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}
@@ -30,7 +55,7 @@
       "get":{"operationId":"getProductRelianceHistory","summary":"Page all durable decisions for one field, in ascending version order.","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}},{"name":"field","in":"query","required":true,"schema":{"enum":["suggestedHs","declaredOrigin","manufacturingOrigin"]}},{"in":"query","name":"afterVersion","schema":{"type":"integer","minimum":0,"default":0,"maximum":2147483647}},{"in":"query","name":"limit","schema":{"type":"integer","minimum":1,"default":20,"maximum":50}}],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"type":"array","maxItems":50,"items":{"$ref":"#/components/schemas/ProductDecision"}}}}},"401":{"$ref":"#/components/responses/AuthenticationRequired"},"404":{"description":"Product line or linked source not found.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"503":{"$ref":"#/components/responses/Unavailable"},"400":{"description":"Invalid identifier, pagination or request.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}
     },
     "/api/hs-codes/suggest": {"post":{"operationId":"suggestHsCandidates","summary":"Administrator-only, explicitly enabled suggestions. Returns cited candidates for human confirmation; never publishes.","parameters":[{"$ref":"#/components/parameters/WorkspaceRequest"}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"productId":{"type":"string"},"productName":{"type":"string"},"query":{"type":"string"},"topK":{"type":"integer"},"language":{"type":"string"}},"required":["productId"]}}}},"responses":{"401":{"$ref":"#/components/responses/AuthenticationRequired"},"403":{"$ref":"#/components/responses/AccessDenied"},"200":{"description":"Success","content":{"application/json":{"schema":{"type":"object","properties":{"productId":{"type":"string"},"model":{"type":"string"},"retrievedChunks":{"type":"integer"},"conflicts":{"type":"array","items":{"type":"string"}},"suggestions":{"type":"array","items":{"type":"object","properties":{"code":{"type":"string"},"relation":{"type":"string"},"description":{"type":"string"},"reasoning":{"type":"string"},"provenance":{"type":"string"},"confidence":{"type":"number"},"sources":{"type":"array","items":{"type":"object","properties":{"documentId":{"type":"string"},"chunkId":{"type":"string"},"sourceName":{"type":"string"},"locator":{"type":"string"},"matchScore":{"type":"number"}}}}}}}}}}}},"400":{"description":"Request could not be completed","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"413":{"description":"Request could not be completed","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"502":{"description":"Request could not be completed","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"503":{"description":"Request could not be completed","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"504":{"description":"Request could not be completed","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
-    "/api/audit/suggest": {"post":{"operationId":"suggestAuditFindings","summary":"Administrator-only, explicitly enabled advisory audit findings. GLM primary with Gemma fallback; cited findings for human confirmation; never publishes.","parameters":[{"$ref":"#/components/parameters/WorkspaceRequest"}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"claim":{"type":"string"},"query":{"type":"string"},"topK":{"type":"integer"},"language":{"type":"string"}},"required":["claim"]}}}},"responses":{"401":{"$ref":"#/components/responses/AuthenticationRequired"},"403":{"$ref":"#/components/responses/AccessDenied"},"200":{"description":"Success","content":{"application/json":{"schema":{"type":"object","properties":{"productId":{"type":"string"},"model":{"type":"string"},"retrievedChunks":{"type":"integer"},"usedFallback":{"type":"boolean"},"findings":{"type":"array","items":{"type":"object","properties":{"code":{"type":"string"},"relation":{"type":"string"},"description":{"type":"string"},"reasoning":{"type":"string"},"provenance":{"type":"string"},"confidence":{"type":"number"},"sources":{"type":"array","items":{"type":"object","properties":{"documentId":{"type":"string"},"chunkId":{"type":"string"},"sourceName":{"type":"string"},"locator":{"type":"string"},"matchScore":{"type":"number"}}}}}}}}}}}},"400":{"description":"Request could not be completed","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"413":{"description":"Request could not be completed","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"502":{"description":"Request could not be completed","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"503":{"description":"Request could not be completed","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"504":{"description":"Request could not be completed","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
+    "/api/audit/suggest":{"post":{"operationId":"suggestAuditFindings","summary":"Administrator-only advisory audit of externally authorized OCR excerpts","parameters":[{"$ref":"#/components/parameters/WorkspaceRequest"}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"claim":{"type":"string"},"query":{"type":"string"},"topK":{"type":"integer"},"language":{"type":"string"}},"required":["claim"]}}}},"responses":{"401":{"$ref":"#/components/responses/AuthenticationRequired"},"403":{"description":"Administrator permission or workspace request header required","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"200":{"description":"Success","content":{"application/json":{"schema":{"type":"object","properties":{"model":{"type":["string","null"]},"retrievedChunks":{"type":"integer"},"usedFallback":{"type":"boolean"},"findings":{"type":"array","items":{"type":"object","properties":{"reasoning":{"type":"string"},"provenance":{"type":"string","const":"ai_advisory"},"confidence":{"type":"number","minimum":0,"maximum":1},"sources":{"type":"array","items":{"type":"object","properties":{"documentId":{"type":"string"},"chunkId":{"type":"string"},"sourceName":{"type":"string"},"locator":{"type":"string"},"matchScore":{"type":"number"}}}},"kind":{"type":"string","enum":["conflict","missing_evidence","mismatch","stale"]},"claim":{"type":"string"},"evidence":{"type":"string"}},"required":["kind","claim","evidence","reasoning","provenance","confidence","sources"]}},"claim":{"type":"string"}},"required":["claim","model","retrievedChunks","usedFallback","findings"]}}}},"400":{"description":"Request could not be completed","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"413":{"description":"Request could not be completed","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"502":{"description":"Request could not be completed","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"503":{"description":"Request could not be completed","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"504":{"description":"Request could not be completed","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}},"description":"Off by default and only executed on explicit submission. Searches matching excerpts across receipts authorized for external OCR; locally processed receipts stay private. The configured provider sees the submitted claim and matching excerpts. Findings never publish or approve anything."}},
     "/api/documents/{id}/original": {"get":{"operationId":"downloadReceiptOriginal","summary":"Authenticated attachment verified against the admission digest. Unavailable in protected object mode.","parameters":[{"$ref":"#/components/parameters/DocumentId"}],"responses":{"401":{"$ref":"#/components/responses/AuthenticationRequired"},"403":{"$ref":"#/components/responses/AccessDenied"},"200":{"description":"Verified download as attachment","content":{"application/octet-stream":{"schema":{"type":"string","format":"binary"}}}},"400":{"description":"Request could not be completed","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"404":{"description":"Request could not be completed","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"503":{"description":"Request could not be completed","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
     "/api/storage/health": {"get":{"operationId":"legacyBucketStatus","summary":"Administrator-only legacy bucket status, not the protected originals bucket.","parameters":[],"responses":{"401":{"$ref":"#/components/responses/AuthenticationRequired"},"403":{"$ref":"#/components/responses/AccessDenied"},"200":{"description":"Success","content":{"application/json":{"schema":{"type":"object","properties":{"configured":{"type":"boolean"},"region":{"type":"string"},"bucket":{"type":"string"}}}}}}}}},
     "/api/storage/objects": {"get":{"operationId":"listLegacyBucket","summary":"Administrator-only; disabled mode returns an empty inventory.","parameters":[],"responses":{"401":{"$ref":"#/components/responses/AuthenticationRequired"},"403":{"$ref":"#/components/responses/AccessDenied"},"200":{"description":"Success","content":{"application/json":{"schema":{"type":"object","properties":{"configured":{"type":"boolean"},"bucket":{"type":"string"},"objects":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"}}}}}}}}},"503":{"description":"Request could not be completed","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
@@ -347,6 +372,289 @@
           "403": {
             "$ref": "#/components/responses/AccessDenied"
           }
+        }
+      }
+    },
+    "/api/workspace/continuation": {
+      "parameters": [{"$ref":"#/components/parameters/AcceptLanguage"}],
+      "get": {
+        "operationId": "readWorkContinuation",
+        "summary": "Read the authenticated account's private work continuation.",
+        "description": "There is no account selector. The administrator's saved row, exception or review must still resolve on the exact current publication and version. An unavailable target returns no old coordinates. Readers receive read_only with no target. This operation never saves or certifies evidence.",
+        "responses": {
+          "200": {
+            "description": "Current private continuation; each state has its own target and version constraints.",
+            "headers": {"Cache-Control":{"$ref":"#/components/headers/WorkspaceNoStore"}},
+            "content": {
+              "application/json": {
+                "schema": {"$ref":"#/components/schemas/WorkContinuationView"},
+                "examples": {
+                  "empty": {"value":{"version":0,"state":"empty","target":null}},
+                  "cleared": {"value":{"version":3,"state":"empty","target":null}},
+                  "readyRow": {"value":{"version":1,"state":"ready","target":{"kind":"row","documentId":"10000000-0000-4000-8000-000000000002","projectionVersion":1,"rowKey":"Nomenclature/4"}}},
+                  "readyException": {"value":{"version":1,"state":"ready","target":{"kind":"exception","documentId":"10000000-0000-4000-8000-000000000002","projectionVersion":1,"rowKey":"Nomenclature/4","issueCode":"missing_fields"}}},
+                  "readyReview": {"value":{"version":1,"state":"ready","target":{"kind":"review","documentId":"10000000-0000-4000-8000-000000000002","projectionVersion":1,"rowKey":"Nomenclature/4","assertionId":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","assertionVersion":0}}},
+                  "unavailable": {"value":{"version":1,"state":"unavailable","target":null}},
+                  "reader": {"value":{"version":0,"state":"read_only","target":null}}
+                }
+              }
+            }
+          },
+          "401": {"$ref":"#/components/responses/AuthenticationRequired"},
+          "503": {"$ref":"#/components/responses/Unavailable"}
+        }
+      },
+      "post": {
+        "operationId": "saveWorkContinuation",
+        "summary": "Save or clear the authenticated administrator's private work continuation.",
+        "description": "Administrator only. Limit 4096 request bytes. Send the current GET version and a new operation ID for each deliberate change. Replay the same operation and payload after an uncertain response; its original acknowledgement does not replace a newer pointer. Reload GET for the current head. Clearing requires explicit JSON null and does not change reviews or links.",
+        "parameters": [{"$ref":"#/components/parameters/WorkspaceRequest"}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {"$ref":"#/components/schemas/WorkContinuationChange"},
+              "examples": {
+                "saveException": {"value":{"operationId":"10000000-0000-4000-8000-000000000001","expectedVersion":0,"target":{"kind":"exception","documentId":"10000000-0000-4000-8000-000000000002","projectionVersion":1,"rowKey":"Nomenclature/4","issueCode":"missing_fields"}}},
+                "saveRowWithNullOptionals": {"value":{"operationId":"10000000-0000-4000-8000-000000000003","expectedVersion":0,"target":{"kind":"row","documentId":"10000000-0000-4000-8000-000000000002","projectionVersion":1,"rowKey":"Nomenclature/4","issueCode":null,"assertionId":null,"assertionVersion":null}}},
+                "clear": {"value":{"operationId":"10000000-0000-4000-8000-000000000004","expectedVersion":1,"target":null}}
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Version originally acknowledged for this operation, not necessarily the current version.",
+            "headers": {"Cache-Control":{"$ref":"#/components/headers/WorkspaceNoStore"}},
+            "content": {"application/json":{"schema":{"$ref":"#/components/schemas/WorkContinuationReceipt"},"examples":{"saved":{"value":{"version":1}},"cleared":{"value":{"version":2}}}}}
+          },
+          "400": {
+            "description": "Malformed JSON or invalid continuation fields.",
+            "content": {"application/problem+json":{"schema":{"allOf":[{"$ref":"#/components/schemas/Problem"},{"properties":{"status":{"const":400},"code":{"const":"invalid_work_continuation_request"}}}]},"examples":{"invalid":{"value":{"status":400,"code":"invalid_work_continuation_request","title":"Check the continuation target and version."}}}}}
+          },
+          "401": {"$ref":"#/components/responses/AuthenticationRequired"},
+          "403": {
+            "description": "The active role is not administrator, or the workspace request marker is missing.",
+            "content": {"application/problem+json":{"schema":{"allOf":[{"$ref":"#/components/schemas/Problem"},{"properties":{"status":{"const":403},"code":{"enum":["forbidden","workspace_request_required"]}}}]},"examples":{"reader":{"value":{"status":403,"code":"forbidden","title":"Your role does not allow this action."}},"marker":{"value":{"status":403,"code":"workspace_request_required","title":"The workspace request header is required."}}}}}
+          },
+          "409": {
+            "description": "Stale head version, operation ID reuse with a different payload, or a target that is not current at the exact selected source.",
+            "content": {"application/problem+json":{"schema":{"allOf":[{"$ref":"#/components/schemas/Problem"},{"properties":{"status":{"const":409},"code":{"enum":["work_continuation_version_conflict","work_continuation_operation_conflict","work_continuation_target_unavailable"]}}}]},"examples":{"stale":{"value":{"status":409,"code":"work_continuation_version_conflict","title":"Your saved task changed. Reload it before saving again."}},"reused":{"value":{"status":409,"code":"work_continuation_operation_conflict","title":"This continuation operation ID was used for a different request."}},"gone":{"value":{"status":409,"code":"work_continuation_target_unavailable","title":"This task is no longer available at the selected source and version."}}}}}
+          },
+          "413": {
+            "description": "The JSON was larger than 4096 bytes.",
+            "content": {"application/problem+json":{"schema":{"allOf":[{"$ref":"#/components/schemas/Problem"},{"properties":{"status":{"const":413},"code":{"const":"work_continuation_body_too_large"}}}]},"examples":{"oversize":{"value":{"status":413,"code":"work_continuation_body_too_large","title":"The continuation request exceeds its size limit."}}}}}
+          },
+          "503": {"$ref":"#/components/responses/Unavailable"}
+        }
+      }
+    },
+    "/api/documents/{id}/proof-case": {
+      "description": "One exact target receipt/generation/physical row and optionally one exact counterpart receipt/generation/row; source selectors are all-or-none. Reject missing, repeated or unknown query parameters. Select rows from the published Observations API, not from labels or line numbers guessed by the client.",
+      "parameters": [
+        {"name":"id","in":"path","required":true,"schema":{"$ref":"#/components/schemas/ProofCaseUuid"},"example":"10000000-0000-4000-8000-000000000020"},
+        {"$ref":"#/components/parameters/AcceptLanguage"},
+        {"name":"projectionVersion","in":"query","required":true,"schema":{"type":"integer","minimum":1,"maximum":2147483647},"description":"Exact target publication generation. Must be current.","example":1},
+        {"name":"rowKey","in":"query","required":true,"schema":{"$ref":"#/components/schemas/ProofCaseRowKey"},"description":"Exact physical target row from Observations.","example":"SYNTH-BOM/4"},
+        {"name":"sourceDocumentId","in":"query","required":false,"schema":{"$ref":"#/components/schemas/ProofCaseUuid"},"description":"Counterpart receipt; supply all three source selectors or none.","example":"10000000-0000-4000-8000-000000000021"},
+        {"name":"sourceProjectionVersion","in":"query","required":false,"schema":{"type":"integer","minimum":1,"maximum":2147483647},"description":"Counterpart generation; supply all three source selectors or none.","example":1},
+        {"name":"sourceRowKey","in":"query","required":false,"schema":{"$ref":"#/components/schemas/ProofCaseRowKey"},"description":"Counterpart physical row; supply all three source selectors or none.","example":"Declaration/2"}
+      ],
+      "get": {
+        "operationId": "readPrivateProofCase",
+        "summary": "Inspect one exact private material proof case.",
+        "description": "Both workspace roles can read. No proof writes, review decisions, reservations or processing are triggered. Availability lists reflect the exact case and installation, not the viewer’s role.",
+        "responses": {
+          "200": {
+            "description": "Private evidence, current comparison and bounded recent case history.",
+            "headers": {"Cache-Control":{"$ref":"#/components/headers/WorkspaceNoStore"}},
+            "content": {
+              "application/json": {
+                "schema": {"$ref":"#/components/schemas/ProofCaseView"},
+                "examples": {
+                  "disabledPending": {"value":{"caseId":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","expectedDigest":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","writesEnabled":false,"target":{"documentId":"10000000-0000-4000-8000-000000000020","projectionVersion":1,"rowKey":"SYNTH-BOM/4","sourceFingerprint":"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff","locator":{"kind":"cells","sheet":"SYNTH-BOM","range":"A4:E4","row":4},"kind":"material","productKey":"SYNTH-BOM","revision":"R8","lineKey":"10","partId":"SYNTH-PIN","supplierId":"SYNTH-ISSUER","lotId":"SYNTH-LOT","assertions":[{"assertionId":"3333333333333333333333333333333333333333333333333333333333333333","version":0,"field":"partId","reviewAction":null,"assertion":{"field":"partId","rawValue":"SYNTH-PIN","normalizedValue":"SYNTH-PIN","unit":null,"status":"candidate","evidence":[{"excerpt":"SYNTH-PIN","locator":{"kind":"cells","sheet":"SYNTH-BOM","range":"C4"},"cellSource":"literal"}]},"locationKind":"row","reviewedValue":null,"reviewedUnit":null}]},"baseline":{"kind":"missing","lineId":null},"blockers":["proof_case_disabled","proof_case_identity_review_required","proof_case_baseline_required"],"availableActions":[],"source":null,"proof":null,"events":[],"eventsTruncated":false,"renewableLinkId":null}},
+                  "relyingOnRenewedSource": {"value": {
+                    "caseId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                    "expectedDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                    "writesEnabled": true,
+                    "target": {"documentId":"10000000-0000-4000-8000-000000000020","projectionVersion":1,"rowKey":"SYNTH-BOM/4","sourceFingerprint":"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff","locator":{"kind":"cells","sheet":"SYNTH-BOM","range":"A4:E4","row":4},"kind":"material","productKey":"SYNTH-BOM","revision":"R8","lineKey":"10","partId":"SYNTH-PIN","supplierId":"SYNTH-ISSUER","lotId":"SYNTH-LOT","assertions":[{"assertionId":"3333333333333333333333333333333333333333333333333333333333333333","version":1,"field":"partId","reviewAction":"accept","assertion":{"field":"partId","rawValue":"SYNTH-PIN","normalizedValue":"SYNTH-PIN","unit":null,"status":"candidate","evidence":[{"excerpt":"SYNTH-PIN","locator":{"kind":"cells","sheet":"SYNTH-BOM","range":"C4"},"cellSource":"literal"}]},"locationKind":"row","reviewedValue":"SYNTH-PIN","reviewedUnit":null}]},
+                    "baseline": {"kind":"scoped","lineId":"10000000-0000-4000-8000-000000000011"},
+                    "blockers": ["proof_case_source_already_linked"],
+                    "availableActions": ["rely"],
+                    "source": {"documentId":"10000000-0000-4000-8000-000000000021","projectionVersion":1,"rowKey":"Declaration/2","sourceFingerprint":"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff","locator":{"kind":"cells","sheet":"Declaration","range":"A2:G2","row":2},"kind":"declaration","productKey":null,"revision":null,"lineKey":null,"partId":"SYNTH-PIN","supplierId":"SYNTH-ISSUER","lotId":"SYNTH-LOT","assertions":[{"assertionId":"6666666666666666666666666666666666666666666666666666666666666666","version":3,"field":"declaredOrigin","reviewAction":"accept","assertion":{"field":"declaredOrigin","rawValue":"CA","normalizedValue":"CA","unit":null,"status":"candidate","evidence":[{"excerpt":"CA","locator":{"kind":"cells","sheet":"Declaration","range":"D2"},"cellSource":"literal"}]},"locationKind":"row","reviewedValue":"CA","reviewedUnit":null}]},
+                    "proof": {
+                      "line": {"id":"10000000-0000-4000-8000-000000000011","identity":{"productId":"SYNTH-BOM","lineId":"10","partId":"SYNTH-PIN","supplierId":"SYNTH-ISSUER","lotId":"SYNTH-LOT"},"basis":"workbook","location":{"sheet":"SYNTH-BOM","headerRow":3,"firstColumn":1,"row":4},"values":[],"source":{"documentId":"10000000-0000-4000-8000-000000000020","assertions":[{"assertionId":"1111111111111111111111111111111111111111111111111111111111111111","version":1},{"assertionId":"2222222222222222222222222222222222222222222222222222222222222222","version":1},{"assertionId":"3333333333333333333333333333333333333333333333333333333333333333","version":1},{"assertionId":"4444444444444444444444444444444444444444444444444444444444444444","version":1},{"assertionId":"5555555555555555555555555555555555555555555555555555555555555555","version":1}]},"operationId":"10000000-0000-4000-8000-000000000001","reason":"Synthetic operator selected the exact located inputs.","actorId":"10000000-0000-4000-8000-000000000030","createdAt":"2026-11-29T09:00:00Z"},
+                      "baselineActive": true,
+                      "links": [{"id":"10000000-0000-4000-8000-000000000012","operationId":"10000000-0000-4000-8000-000000000003","reason":"Synthetic operator selected the exact located inputs.","actorId":"10000000-0000-4000-8000-000000000030","createdAt":"2026-11-29T09:00:00Z","source":{"documentId":"10000000-0000-4000-8000-000000000021","assertions":[{"assertionId":"3333333333333333333333333333333333333333333333333333333333333333","version":1},{"assertionId":"4444444444444444444444444444444444444444444444444444444444444444","version":1},{"assertionId":"5555555555555555555555555555555555555555555555555555555555555555","version":1},{"assertionId":"6666666666666666666666666666666666666666666666666666666666666666","version":3}]},"active":false,"location":{"sheet":"Declaration","headerRow":1,"firstColumn":1,"row":2},"qualificationAssertions":[{"assertionId":"7777777777777777777777777777777777777777777777777777777777777777","version":1},{"assertionId":"8888888888888888888888888888888888888888888888888888888888888888","version":1},{"assertionId":"9999999999999999999999999999999999999999999999999999999999999999","version":1}]},{"id":"10000000-0000-4000-8000-000000000013","operationId":"10000000-0000-4000-8000-000000000004","reason":"Synthetic operator selected the exact located inputs.","actorId":"10000000-0000-4000-8000-000000000030","createdAt":"2026-11-29T09:00:00Z","source":{"documentId":"10000000-0000-4000-8000-000000000021","assertions":[{"assertionId":"3333333333333333333333333333333333333333333333333333333333333333","version":1},{"assertionId":"4444444444444444444444444444444444444444444444444444444444444444","version":1},{"assertionId":"5555555555555555555555555555555555555555555555555555555555555555","version":1},{"assertionId":"6666666666666666666666666666666666666666666666666666666666666666","version":3}]},"active":true,"location":{"sheet":"Declaration","headerRow":1,"firstColumn":1,"row":2},"renewedFrom":"10000000-0000-4000-8000-000000000012","qualificationAssertions":[{"assertionId":"7777777777777777777777777777777777777777777777777777777777777777","version":1},{"assertionId":"8888888888888888888888888888888888888888888888888888888888888888","version":1},{"assertionId":"9999999999999999999999999999999999999999999999999999999999999999","version":1}]}],
+                      "comparisons": [{"field":"declaredOrigin","status":"insufficient","revision":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","baseline":null,"sources":[{"linkId":"10000000-0000-4000-8000-000000000013","documentId":"10000000-0000-4000-8000-000000000021","assertionId":"6666666666666666666666666666666666666666666666666666666666666666","version":3,"value":"CA","unit":null,"source":{"field":"declaredOrigin","rawValue":"CA","normalizedValue":"CA","unit":null,"status":"candidate","evidence":[{"excerpt":"CA","locator":{"kind":"cells","sheet":"Declaration","range":"D2"},"cellSource":"literal"}]},"eligibleForReliance":true,"restriction":null,"actorId":"10000000-0000-4000-8000-000000000030","decidedAt":"2026-11-29T09:00:00Z"}],"decision":{"version":1,"operationId":"10000000-0000-4000-8000-000000000005","reason":"Synthetic operator selected the exact located inputs.","field":"declaredOrigin","revision":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","action":"rely_on_source","assertionId":"6666666666666666666666666666666666666666666666666666666666666666","actorId":"10000000-0000-4000-8000-000000000030","decidedAt":"2026-11-29T09:00:00Z","comparedBaseline":null,"comparedSources":[{"linkId":"10000000-0000-4000-8000-000000000013","documentId":"10000000-0000-4000-8000-000000000021","assertionId":"6666666666666666666666666666666666666666666666666666666666666666","version":3,"value":"CA","unit":null,"source":{"field":"declaredOrigin","rawValue":"CA","normalizedValue":"CA","unit":null,"status":"candidate","evidence":[{"excerpt":"CA","locator":{"kind":"cells","sheet":"Declaration","range":"D2"},"cellSource":"literal"}]},"eligibleForReliance":true,"restriction":null,"actorId":"10000000-0000-4000-8000-000000000030","decidedAt":"2026-11-29T09:00:00Z"}],"comparedBaselineEligibleForReliance":false,"comparedBaselineRestriction":null,"selectedLinkId":"10000000-0000-4000-8000-000000000013"},"history":[{"version":1,"operationId":"10000000-0000-4000-8000-000000000005","reason":"Synthetic operator selected the exact located inputs.","field":"declaredOrigin","revision":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","action":"rely_on_source","assertionId":"6666666666666666666666666666666666666666666666666666666666666666","actorId":"10000000-0000-4000-8000-000000000030","decidedAt":"2026-11-29T09:00:00Z","comparedBaseline":null,"comparedSources":[{"linkId":"10000000-0000-4000-8000-000000000013","documentId":"10000000-0000-4000-8000-000000000021","assertionId":"6666666666666666666666666666666666666666666666666666666666666666","version":3,"value":"CA","unit":null,"source":{"field":"declaredOrigin","rawValue":"CA","normalizedValue":"CA","unit":null,"status":"candidate","evidence":[{"excerpt":"CA","locator":{"kind":"cells","sheet":"Declaration","range":"D2"},"cellSource":"literal"}]},"eligibleForReliance":true,"restriction":null,"actorId":"10000000-0000-4000-8000-000000000030","decidedAt":"2026-11-29T09:00:00Z"}],"comparedBaselineEligibleForReliance":false,"comparedBaselineRestriction":null,"selectedLinkId":"10000000-0000-4000-8000-000000000013"}],"baselineEligibleForReliance":false,"baselineRestriction":null}],
+                      "trackerOriginAuthorizations": [{"linkId":"10000000-0000-4000-8000-000000000013","assertionId":"6666666666666666666666666666666666666666666666666666666666666666","version":3,"eligible":true}]
+                    },
+                    "events": [{"operationId":"10000000-0000-4000-8000-000000000005","eventId":"10000000-0000-4000-8000-000000000005","action":"rely","actorId":"10000000-0000-4000-8000-000000000030","reason":"Synthetic operator selected the exact located inputs.","recordedAt":"2026-11-29T09:00:00Z"},{"operationId":"10000000-0000-4000-8000-000000000004","eventId":"10000000-0000-4000-8000-000000000013","action":"renew","actorId":"10000000-0000-4000-8000-000000000030","reason":"Synthetic operator selected the exact located inputs.","recordedAt":"2026-11-29T09:00:00Z"}],
+                    "eventsTruncated": false,
+                    "renewableLinkId": null
+                  }}
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed, incomplete, repeated or unknown selector.",
+            "headers": {"Content-Language":{"$ref":"#/components/headers/ContentLanguage"},"Vary":{"$ref":"#/components/headers/VaryLanguage"}},
+            "content": {
+              "application/problem+json": {
+                "schema": {"allOf":[{"$ref":"#/components/schemas/Problem"},{"properties":{"status":{"const":400},"code":{"type":"string","enum":["invalid_proof_case"]}}}]},
+                "examples": {
+                  "invalid_proof_case": {"value":{"status":400,"code":"invalid_proof_case","title":"Select one exact proof case and one supported action."}}
+                }
+              }
+            }
+          },
+          "401": {"$ref":"#/components/responses/AuthenticationRequired"},
+          "404": {
+            "description": "A selected receipt or physical row was not found.",
+            "headers": {"Content-Language":{"$ref":"#/components/headers/ContentLanguage"},"Vary":{"$ref":"#/components/headers/VaryLanguage"}},
+            "content": {
+              "application/problem+json": {
+                "schema": {"allOf":[{"$ref":"#/components/schemas/Problem"},{"properties":{"status":{"const":404},"code":{"type":"string","enum":["document_not_found","observation_row_not_found"]}}}]},
+                "examples": {
+                  "document_not_found": {"value":{"status":404,"code":"document_not_found","title":"Document not found."}},
+                  "observation_row_not_found": {"value":{"status":404,"code":"observation_row_not_found","title":"This row was not found in the selected document."}}
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Generation changed or reading unavailable.",
+            "headers": {"Content-Language":{"$ref":"#/components/headers/ContentLanguage"},"Vary":{"$ref":"#/components/headers/VaryLanguage"}},
+            "content": {
+              "application/problem+json": {
+                "schema": {"allOf":[{"$ref":"#/components/schemas/Problem"},{"properties":{"status":{"const":409},"code":{"type":"string","enum":["observation_version_changed","result_not_ready","processing_failed"]}}}]},
+                "examples": {
+                  "observation_version_changed": {"value":{"status":409,"code":"observation_version_changed","title":"This version is no longer current. Reopen the document to inspect the current result."}},
+                  "result_not_ready": {"value":{"status":409,"code":"result_not_ready","title":"Document is queued or processing."}},
+                  "processing_failed": {"value":{"status":409,"code":"processing_failed","title":"Processing failed; no result is available."}}
+                }
+              }
+            }
+          },
+          "503": {"$ref":"#/components/responses/Unavailable"}
+        }
+      },
+      "post": {
+        "operationId": "savePrivateProofCaseAction",
+        "summary": "Administrator: explicitly establish, link, renew or rely in one exact case.",
+        "description": "Requires the workspace request marker, deployment opt-in and separately authorized database switch. Strict JSON, maximum 16384 bytes. Use the GET caseId and expectedDigest on the same URL operands. Link or renew require the full source selector. An authenticated identical intent replays the original acknowledgement while writes are enabled; cross-actor or changed intent with the same operationId conflicts. Refresh the case after a conflict; never increment server-owned versions blindly.",
+        "parameters": [{"$ref":"#/components/parameters/WorkspaceRequest"}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {"$ref":"#/components/schemas/ProofCaseActionInput"},
+              "examples": {
+                "establish": {"value":{"caseId":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","expectedDigest":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","operationId":"10000000-0000-4000-8000-000000000001","reason":"Synthetic operator selected the exact located inputs.","action":"establish","assertions":[{"assertionId":"1111111111111111111111111111111111111111111111111111111111111111","version":1},{"assertionId":"2222222222222222222222222222222222222222222222222222222222222222","version":1},{"assertionId":"3333333333333333333333333333333333333333333333333333333333333333","version":1},{"assertionId":"4444444444444444444444444444444444444444444444444444444444444444","version":1},{"assertionId":"5555555555555555555555555555555555555555555555555555555555555555","version":1}]}},
+                "adoptLegacy": {"value":{"caseId":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","expectedDigest":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","operationId":"10000000-0000-4000-8000-000000000002","reason":"Synthetic operator selected the exact located inputs.","action":"establish","legacyLineId":"10000000-0000-4000-8000-000000000011","assertions":[{"assertionId":"1111111111111111111111111111111111111111111111111111111111111111","version":1},{"assertionId":"2222222222222222222222222222222222222222222222222222222222222222","version":1},{"assertionId":"3333333333333333333333333333333333333333333333333333333333333333","version":1},{"assertionId":"4444444444444444444444444444444444444444444444444444444444444444","version":1},{"assertionId":"5555555555555555555555555555555555555555555555555555555555555555","version":1}]}},
+                "link": {"value":{"caseId":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","expectedDigest":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","operationId":"10000000-0000-4000-8000-000000000003","reason":"Synthetic operator selected the exact located inputs.","action":"link","assertions":[{"assertionId":"3333333333333333333333333333333333333333333333333333333333333333","version":1},{"assertionId":"4444444444444444444444444444444444444444444444444444444444444444","version":1},{"assertionId":"5555555555555555555555555555555555555555555555555555555555555555","version":1},{"assertionId":"6666666666666666666666666666666666666666666666666666666666666666","version":1},{"assertionId":"7777777777777777777777777777777777777777777777777777777777777777","version":1},{"assertionId":"8888888888888888888888888888888888888888888888888888888888888888","version":1},{"assertionId":"9999999999999999999999999999999999999999999999999999999999999999","version":1}]}},
+                "renew": {"value":{"caseId":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","expectedDigest":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","operationId":"10000000-0000-4000-8000-000000000004","reason":"Synthetic operator selected the exact located inputs.","action":"renew","linkId":"10000000-0000-4000-8000-000000000012","assertions":[{"assertionId":"3333333333333333333333333333333333333333333333333333333333333333","version":1},{"assertionId":"4444444444444444444444444444444444444444444444444444444444444444","version":1},{"assertionId":"5555555555555555555555555555555555555555555555555555555555555555","version":1},{"assertionId":"6666666666666666666666666666666666666666666666666666666666666666","version":3},{"assertionId":"7777777777777777777777777777777777777777777777777777777777777777","version":1},{"assertionId":"8888888888888888888888888888888888888888888888888888888888888888","version":1},{"assertionId":"9999999999999999999999999999999999999999999999999999999999999999","version":1}]}},
+                "relyOnSource": {"value":{"caseId":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","expectedDigest":"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd","operationId":"10000000-0000-4000-8000-000000000005","reason":"Synthetic operator selected the exact located inputs.","action":"rely","field":"declaredOrigin","revision":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","expectedVersion":0,"decision":"rely_on_source","linkId":"10000000-0000-4000-8000-000000000013","assertionId":"6666666666666666666666666666666666666666666666666666666666666666"}},
+                "keepBaseline": {"value":{"caseId":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","expectedDigest":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","operationId":"10000000-0000-4000-8000-000000000006","reason":"Synthetic operator selected the exact located inputs.","action":"rely","field":"suggestedHs","revision":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","expectedVersion":0,"decision":"keep_baseline"}},
+                "unresolved": {"value":{"caseId":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","expectedDigest":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","operationId":"10000000-0000-4000-8000-000000000007","reason":"Synthetic operator selected the exact located inputs.","action":"rely","field":"declaredOrigin","revision":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","expectedVersion":1,"decision":"unresolved"}}
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Original acknowledgement of this exact authorized operation. Reopen GET for current eligibility and case history.",
+            "headers": {"Cache-Control":{"$ref":"#/components/headers/WorkspaceNoStore"}},
+            "content": {
+              "application/json": {
+                "schema": {"$ref":"#/components/schemas/ProofCaseEvent"},
+                "examples": {
+                  "establish": {"value":{"action":"establish","operationId":"10000000-0000-4000-8000-000000000001","eventId":"10000000-0000-4000-8000-000000000011","lineId":"10000000-0000-4000-8000-000000000011"}},
+                  "link": {"value":{"action":"link","operationId":"10000000-0000-4000-8000-000000000003","eventId":"10000000-0000-4000-8000-000000000012","lineId":"10000000-0000-4000-8000-000000000011"}},
+                  "renew": {"value":{"action":"renew","operationId":"10000000-0000-4000-8000-000000000004","eventId":"10000000-0000-4000-8000-000000000013","lineId":"10000000-0000-4000-8000-000000000011"}},
+                  "relyOnSource": {"value":{"action":"rely","operationId":"10000000-0000-4000-8000-000000000005","eventId":"10000000-0000-4000-8000-000000000005","lineId":"10000000-0000-4000-8000-000000000011"}}
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid exact selector, action envelope or JSON.",
+            "headers": {"Content-Language":{"$ref":"#/components/headers/ContentLanguage"},"Vary":{"$ref":"#/components/headers/VaryLanguage"}},
+            "content": {
+              "application/problem+json": {
+                "schema": {"allOf":[{"$ref":"#/components/schemas/Problem"},{"properties":{"status":{"const":400},"code":{"type":"string","enum":["invalid_proof_case","invalid_product_request"]}}}]},
+                "examples": {
+                  "invalid_proof_case": {"value":{"status":400,"code":"invalid_proof_case","title":"Select one exact proof case and one supported action."}},
+                  "invalid_product_request": {"value":{"status":400,"code":"invalid_product_request","title":"Check the product line, source selection, reason and page limits."}}
+                }
+              }
+            }
+          },
+          "401": {"$ref":"#/components/responses/AuthenticationRequired"},
+          "403": {
+            "description": "Administrator authorization or workspace request marker required.",
+            "headers": {"Content-Language":{"$ref":"#/components/headers/ContentLanguage"},"Vary":{"$ref":"#/components/headers/VaryLanguage"}},
+            "content": {
+              "application/problem+json": {
+                "schema": {"allOf":[{"$ref":"#/components/schemas/Problem"},{"properties":{"status":{"const":403},"code":{"type":"string","enum":["forbidden","workspace_request_required"]}}}]},
+                "examples": {
+                  "forbidden": {"value":{"status":403,"code":"forbidden","title":"Your role does not allow this action."}},
+                  "workspace_request_required": {"value":{"status":403,"code":"workspace_request_required","title":"The workspace request header is required."}}
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A selected receipt or physical row was not found.",
+            "headers": {"Content-Language":{"$ref":"#/components/headers/ContentLanguage"},"Vary":{"$ref":"#/components/headers/VaryLanguage"}},
+            "content": {
+              "application/problem+json": {
+                "schema": {"allOf":[{"$ref":"#/components/schemas/Problem"},{"properties":{"status":{"const":404},"code":{"type":"string","enum":["document_not_found","observation_row_not_found"]}}}]},
+                "examples": {
+                  "document_not_found": {"value":{"status":404,"code":"document_not_found","title":"Document not found."}},
+                  "observation_row_not_found": {"value":{"status":404,"code":"observation_row_not_found","title":"This row was not found in the selected document."}}
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Writes disabled, current case or review changed, or evidence cannot support the exact action.",
+            "headers": {"Content-Language":{"$ref":"#/components/headers/ContentLanguage"},"Vary":{"$ref":"#/components/headers/VaryLanguage"}},
+            "content": {
+              "application/problem+json": {
+                "schema": {"allOf":[{"$ref":"#/components/schemas/Problem"},{"properties":{"status":{"const":409},"code":{"type":"string","enum":["observation_version_changed","result_not_ready","processing_failed","proof_case_disabled","proof_case_changed","proof_case_unavailable","product_operation_conflict","product_source_unconfirmed","product_version_conflict","product_line_exists","product_link_conflict","product_link_limit","product_reliance_unavailable"]}}}]},
+                "examples": {
+                  "observation_version_changed": {"value":{"status":409,"code":"observation_version_changed","title":"This version is no longer current. Reopen the document to inspect the current result."}},
+                  "result_not_ready": {"value":{"status":409,"code":"result_not_ready","title":"Document is queued or processing."}},
+                  "processing_failed": {"value":{"status":409,"code":"processing_failed","title":"Processing failed; no result is available."}},
+                  "proof_case_disabled": {"value":{"status":409,"code":"proof_case_disabled","title":"Scoped proof writes are disabled."}},
+                  "proof_case_changed": {"value":{"status":409,"code":"proof_case_changed","title":"This proof case changed. Reopen it before making another decision."}},
+                  "proof_case_unavailable": {"value":{"status":409,"code":"proof_case_unavailable","title":"The exact material, source or decision cannot support this action."}},
+                  "product_operation_conflict": {"value":{"status":409,"code":"product_operation_conflict","title":"This operation ID was used for a different product request."}},
+                  "product_source_unconfirmed": {"value":{"status":409,"code":"product_source_unconfirmed","title":"One physically located source row with complete matching reviewed keys is required."}},
+                  "product_version_conflict": {"value":{"status":409,"code":"product_version_conflict","title":"The evidence or reliance version changed. Reload before saving."}},
+                  "product_line_exists": {"value":{"status":409,"code":"product_line_exists","title":"A baseline already exists for this product and line."}},
+                  "product_link_conflict": {"value":{"status":409,"code":"product_link_conflict","title":"This original document is already associated with the product line."}},
+                  "product_link_limit": {"value":{"status":409,"code":"product_link_limit","title":"The product line has reached its source association limit."}},
+                  "product_reliance_unavailable": {"value":{"status":409,"code":"product_reliance_unavailable","title":"The selected value has no eligible current proof on this basis."}}
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body exceeds 16384 bytes.",
+            "headers": {"Content-Language":{"$ref":"#/components/headers/ContentLanguage"},"Vary":{"$ref":"#/components/headers/VaryLanguage"}},
+            "content": {
+              "application/problem+json": {
+                "schema": {"allOf":[{"$ref":"#/components/schemas/Problem"},{"properties":{"status":{"const":413},"code":{"type":"string","enum":["product_body_too_large"]}}}]},
+                "examples": {
+                  "product_body_too_large": {"value":{"status":413,"code":"product_body_too_large","title":"The product request exceeds the size limit."}}
+                }
+              }
+            }
+          },
+          "503": {"$ref":"#/components/responses/Unavailable"}
         }
       }
     },
@@ -803,6 +1111,19 @@
                           "locator": {"kind":"page","page":3}
                         }
                       ]
+                    }
+                  },
+                  "nativeCsvCells": {
+                    "value": {
+                      "documentId": "10000000-0000-4000-8000-000000000001",
+                      "version": "1",
+                      "readerVersion": "native-csv/1",
+                      "fragments": [
+                        {"method":"native","locator":{"kind":"csvCell","row":1,"column":1},"text":"SYN-PART"},
+                        {"method":"native","locator":{"kind":"csvCell","row":1,"column":3},"text":"quoted, literal"}
+                      ],
+                      "warnings": [],
+                      "csv": {"rowCount":1,"blankCells":[{"kind":"csvCell","row":1,"column":2}]}
                     }
                   },
                   "csvCell": {
@@ -1559,7 +1880,8 @@
     },
     "headers": {
       "ContentLanguage": {"description":"Language of this public problem title.","schema":{"type":"string","enum":["en","es","fr"]}},
-      "VaryLanguage": {"description":"The problem representation varies by Accept-Language.","schema":{"type":"string","example":"Accept-Language"}}
+      "VaryLanguage": {"description":"The problem representation varies by Accept-Language.","schema":{"type":"string","example":"Accept-Language"}},
+      "WorkspaceNoStore": {"required":true,"description":"Private response; never save in a shared or client HTTP cache.","schema":{"type":"string","const":"no-store"}}
     },
     "parameters": {
       "AcceptLanguage": {"name":"Accept-Language","in":"header","required":false,"description":"Preferred languages for public problem titles, with optional quality weights. English is the default; regional tags use a supported base language.","schema":{"type":"string","example":"fr-CA, en;q=0.5"}},
@@ -1597,6 +1919,141 @@
       }
     },
     "schemas": {
+      "WorkspaceAutomationSummary": {
+        "type":"object",
+        "additionalProperties":false,
+        "required":["totalDocuments","availableDocuments","partialDocuments","pendingDocuments","unavailableDocuments","unclassifiedDocuments"],
+        "properties":{
+          "totalDocuments":{"type":"integer","format":"int64","minimum":0,"description":"Every accepted document in the authorized workspace. Equal to the sum of the five buckets."},
+          "availableDocuments":{"type":"integer","format":"int64","minimum":0,"description":"Documents with a current available provisional result."},
+          "partialDocuments":{"type":"integer","format":"int64","minimum":0,"description":"Documents with a current partial provisional result."},
+          "pendingDocuments":{"type":"integer","format":"int64","minimum":0,"description":"Queued, processing, awaiting reading, or awaiting the current projection."},
+          "unavailableDocuments":{"type":"integer","format":"int64","minimum":0,"description":"Current unavailable projections or failed readings without a current run."},
+          "unclassifiedDocuments":{"type":"integer","format":"int64","minimum":0,"description":"Current unclassified projections or unfamiliar states, never accepted proof."}
+        }
+      },
+      "ProofCaseUuid": {"type":"string","format":"uuid","minLength":36,"maxLength":36,"pattern":"^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$","not":{"const":"00000000-0000-0000-0000-000000000000"}},
+      "ProofCaseDigest": {"type":"string","minLength":64,"maxLength":64,"pattern":"^[0-9a-f]{64}$","description":"Opaque server identifier or digest. Use the supplied value; do not derive it on the client."},
+      "ProofCaseRowKey": {"type":"string","minLength":1,"maxLength":256,"pattern":"^(?!\\s)[^\\u0000-\\u001F\\u007F-\\u009F]*[^\\s\\u0000-\\u001F\\u007F-\\u009F](?![\\s\\S])","description":"Opaque exact physical row key from Observations, up to 256 UTF-8 bytes at runtime. Percent-encode in the query."},
+      "ProofCaseField": {"type":"string","enum":["suggestedHs","manufacturingOrigin","declaredOrigin"]},
+      "ProofCaseDecision": {"type":"string","enum":["rely_on_source","keep_baseline","unresolved"]},
+      "ProofCaseClaim": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["assertionId","version","field","reviewAction","assertion","locationKind","reviewedValue","reviewedUnit"],
+        "properties": {"assertionId":{"$ref":"#/components/schemas/ProofCaseDigest"},"version":{"type":"integer","minimum":0,"maximum":2147483647},"field":{"type":"string"},"reviewAction":{"anyOf":[{"type":"string","enum":["accept","correct","reject","unresolved"]},{"type":"null"}]},"assertion":{"$ref":"#/components/schemas/CandidateAssertion"},"locationKind":{"type":"string","enum":["row","metadata"]},"reviewedValue":{"anyOf":[{"type":"string"},{"type":"null"}]},"reviewedUnit":{"anyOf":[{"type":"string"},{"type":"null"}]}},
+        "allOf": [{"if":{"properties":{"version":{"const":0}}},"then":{"properties":{"reviewAction":{"type":"null"},"reviewedValue":{"type":"null"},"reviewedUnit":{"type":"null"}}},"else":{"properties":{"reviewAction":{"type":"string","enum":["accept","correct","reject","unresolved"]}}}}]
+      },
+      "ProofCaseRow": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["documentId","projectionVersion","rowKey","sourceFingerprint","locator","kind","productKey","revision","lineKey","partId","supplierId","lotId","assertions"],
+        "properties": {"documentId":{"$ref":"#/components/schemas/ProofCaseUuid"},"projectionVersion":{"type":"integer","minimum":1,"maximum":2147483647},"rowKey":{"$ref":"#/components/schemas/ProofCaseRowKey"},"sourceFingerprint":{"$ref":"#/components/schemas/ProofCaseDigest"},"locator":{"$ref":"#/components/schemas/ObservedLocation"},"kind":{"type":"string"},"productKey":{"anyOf":[{"type":"string"},{"type":"null"}]},"revision":{"anyOf":[{"type":"string"},{"type":"null"}]},"lineKey":{"anyOf":[{"type":"string"},{"type":"null"}]},"partId":{"anyOf":[{"type":"string"},{"type":"null"}]},"supplierId":{"anyOf":[{"type":"string"},{"type":"null"}]},"lotId":{"anyOf":[{"type":"string"},{"type":"null"}]},"assertions":{"type":"array","items":{"$ref":"#/components/schemas/ProofCaseClaim"}}}
+      },
+      "ProofCaseBaseline": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind","lineId"],
+        "properties": {"kind":{"type":"string","enum":["legacy","scoped","missing","ambiguous","unsupported"]},"lineId":{"anyOf":[{"$ref":"#/components/schemas/ProofCaseUuid"},{"type":"null"}]}},
+        "oneOf": [{"properties":{"kind":{"type":"string","enum":["legacy","scoped"]},"lineId":{"$ref":"#/components/schemas/ProofCaseUuid"}}},{"properties":{"kind":{"type":"string","enum":["missing","ambiguous","unsupported"]},"lineId":{"type":"null"}}}]
+      },
+      "ProofCaseAuditEvent": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["operationId","eventId","action","actorId","reason","recordedAt"],
+        "properties": {"operationId":{"$ref":"#/components/schemas/ProofCaseUuid"},"eventId":{"$ref":"#/components/schemas/ProofCaseUuid"},"action":{"type":"string","enum":["establish","link","renew","rely"]},"actorId":{"$ref":"#/components/schemas/ProofCaseUuid"},"reason":{"type":"string"},"recordedAt":{"type":"string","format":"date-time"}}
+      },
+      "ProofCaseView": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["caseId","expectedDigest","writesEnabled","target","baseline","blockers","availableActions","source","proof","events","eventsTruncated","renewableLinkId"],
+        "properties": {"caseId":{"$ref":"#/components/schemas/ProofCaseDigest"},"expectedDigest":{"$ref":"#/components/schemas/ProofCaseDigest"},"writesEnabled":{"type":"boolean","description":"Server deployment and database switch are ready; this is not a viewer role grant."},"target":{"$ref":"#/components/schemas/ProofCaseRow"},"baseline":{"$ref":"#/components/schemas/ProofCaseBaseline"},"blockers":{"type":"array","items":{"type":"string","enum":["proof_case_disabled","proof_case_row_not_reviewable","proof_case_identity_review_required","proof_case_baseline_required","proof_case_source_required","proof_case_source_unconfirmed","proof_case_source_requires_renewal","proof_case_baseline_ambiguous","proof_case_baseline_inactive","proof_case_source_already_linked"]},"uniqueItems":true},"availableActions":{"type":"array","items":{"type":"string","enum":["establish","link","renew","rely"]},"uniqueItems":true,"description":"Case prerequisites only; readers cannot POST, and the server rechecks a selected action under lock."},"source":{"anyOf":[{"$ref":"#/components/schemas/ProofCaseRow"},{"type":"null"}]},"proof":{"anyOf":[{"$ref":"#/components/schemas/ProductLineDetail"},{"type":"null"}]},"events":{"type":"array","items":{"$ref":"#/components/schemas/ProofCaseAuditEvent"},"maxItems":5,"description":"Latest case journal entries for this baseline, newest first. Not the full review or reliance history."},"eventsTruncated":{"type":"boolean"},"renewableLinkId":{"anyOf":[{"$ref":"#/components/schemas/ProofCaseUuid"},{"type":"null"}]}},
+        "allOf": [{"if":{"properties":{"writesEnabled":{"const":false}}},"then":{"properties":{"availableActions":{"maxItems":0},"renewableLinkId":{"type":"null"}}}},{"if":{"properties":{"availableActions":{"contains":{"const":"renew"}}}},"then":{"properties":{"renewableLinkId":{"$ref":"#/components/schemas/ProofCaseUuid"}}},"else":{"properties":{"renewableLinkId":{"type":"null"}}}},{"if":{"properties":{"baseline":{"properties":{"lineId":{"type":"null"}}}}},"then":{"properties":{"proof":{"type":"null"},"events":{"maxItems":0},"eventsTruncated":{"const":false}}}}]
+      },
+      "ProofCasePins": {"type":"array","items":{"allOf":[{"$ref":"#/components/schemas/ProductAssertionRef"}],"properties":{"assertionId":{"$ref":"#/components/schemas/ProofCaseDigest"},"version":{"maximum":2147483647}}},"minItems":1,"maxItems":32,"uniqueItems":true,"description":"Current positive review versions, unique by assertionId even across different versions. Server checks the exact selected row or its bound metadata."},
+      "ProofCaseActionInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["caseId","expectedDigest","operationId","reason","action"],
+        "properties": {"caseId":{"$ref":"#/components/schemas/ProofCaseDigest"},"expectedDigest":{"$ref":"#/components/schemas/ProofCaseDigest"},"operationId":{"$ref":"#/components/schemas/ProofCaseUuid"},"reason":{"type":"string","minLength":1,"maxLength":500,"pattern":"^(?=[^\\u0000-\\u001F\\u007F-\\u009F]*\\S)[^\\u0000-\\u001F\\u007F-\\u009F]+(?![\\s\\S])","description":"One-line reason, not blank; runtime caps at 500 UTF-16 code units."},"action":{"type":"string","enum":["establish","link","renew","rely"]},"assertions":{"anyOf":[{"$ref":"#/components/schemas/ProofCasePins"},{"type":"null"}]},"legacyLineId":{"anyOf":[{"$ref":"#/components/schemas/ProofCaseUuid"},{"type":"null"}]},"linkId":{"anyOf":[{"$ref":"#/components/schemas/ProofCaseUuid"},{"type":"null"}]},"field":{"anyOf":[{"$ref":"#/components/schemas/ProofCaseField"},{"type":"null"}]},"revision":{"anyOf":[{"$ref":"#/components/schemas/ProofCaseDigest"},{"type":"null"}]},"expectedVersion":{"anyOf":[{"type":"integer","minimum":0,"maximum":2147483646},{"type":"null"}]},"decision":{"anyOf":[{"$ref":"#/components/schemas/ProofCaseDecision"},{"type":"null"}]},"assertionId":{"anyOf":[{"$ref":"#/components/schemas/ProofCaseDigest"},{"type":"null"}]}},
+        "oneOf": [{"required":["assertions"],"properties":{"action":{"const":"establish"},"assertions":{"$ref":"#/components/schemas/ProofCasePins"},"linkId":{"type":"null"},"field":{"type":"null"},"revision":{"type":"null"},"expectedVersion":{"type":"null"},"decision":{"type":"null"},"assertionId":{"type":"null"}}},{"required":["assertions"],"properties":{"action":{"const":"link"},"assertions":{"$ref":"#/components/schemas/ProofCasePins"},"legacyLineId":{"type":"null"},"linkId":{"type":"null"},"field":{"type":"null"},"revision":{"type":"null"},"expectedVersion":{"type":"null"},"decision":{"type":"null"},"assertionId":{"type":"null"}}},{"required":["assertions","linkId"],"properties":{"action":{"const":"renew"},"assertions":{"$ref":"#/components/schemas/ProofCasePins"},"linkId":{"$ref":"#/components/schemas/ProofCaseUuid"},"legacyLineId":{"type":"null"},"field":{"type":"null"},"revision":{"type":"null"},"expectedVersion":{"type":"null"},"decision":{"type":"null"},"assertionId":{"type":"null"}}},{"required":["field","revision","expectedVersion","decision"],"properties":{"action":{"const":"rely"},"field":{"$ref":"#/components/schemas/ProofCaseField"},"revision":{"$ref":"#/components/schemas/ProofCaseDigest"},"expectedVersion":{"type":"integer","minimum":0,"maximum":2147483646},"decision":{"$ref":"#/components/schemas/ProofCaseDecision"},"legacyLineId":{"type":"null"},"assertions":{"type":"null"}},"oneOf":[{"required":["linkId","assertionId"],"properties":{"decision":{"const":"rely_on_source"},"linkId":{"$ref":"#/components/schemas/ProofCaseUuid"},"assertionId":{"$ref":"#/components/schemas/ProofCaseDigest"}}},{"properties":{"decision":{"type":"string","enum":["keep_baseline","unresolved"]},"linkId":{"type":"null"},"assertionId":{"type":"null"}}}]}]
+      },
+      "ProofCaseEvent": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["action","operationId","eventId","lineId"],
+        "properties": {"action":{"type":"string","enum":["establish","link","renew","rely"]},"operationId":{"$ref":"#/components/schemas/ProofCaseUuid"},"eventId":{"$ref":"#/components/schemas/ProofCaseUuid"},"lineId":{"$ref":"#/components/schemas/ProofCaseUuid"}}
+      },
+      "WorkContinuationNonemptyUuid": {"type":"string","format":"uuid","minLength":36,"maxLength":36,"pattern":"^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$","not":{"const":"00000000-0000-0000-0000-000000000000"}},
+      "WorkContinuationIssue": {"type":"string","enum":["missing_fields","unresolved_fields","ambiguous_columns","incomplete_or_unclassified_text","cost_basis_unavailable","no_readable_text"]},
+      "WorkContinuationAddress": {
+        "type":"object",
+        "additionalProperties":false,
+        "required":["kind","documentId","projectionVersion","rowKey"],
+        "properties":{
+          "kind":{"type":"string","enum":["row","exception","review"]},
+          "documentId":{"$ref":"#/components/schemas/WorkContinuationNonemptyUuid"},
+          "projectionVersion":{"type":"integer","minimum":1,"maximum":2147483647},
+          "rowKey":{"type":"string","minLength":1,"maxLength":256,"pattern":"^(?!\\s)[^\\u0000-\\u001F\\u007F-\\u009F]*[^\\s\\u0000-\\u001F\\u007F-\\u009F](?![\\s\\S])","description":"Opaque exact physical row key from the current observation; limited to 256 UTF-8 bytes, without surrounding whitespace or control characters."},
+          "issueCode":{"anyOf":[{"$ref":"#/components/schemas/WorkContinuationIssue"},{"type":"null"}]},
+          "assertionId":{"anyOf":[{"$ref":"#/components/schemas/ReviewAssertionId","minLength":64,"maxLength":64},{"type":"null"}]},
+          "assertionVersion":{"type":["integer","null"],"minimum":0,"maximum":2147483647}
+        }
+      },
+      "WorkContinuationTargetInput": {
+        "description":"Inapplicable optional members may be absent or explicitly null.",
+        "allOf":[{"$ref":"#/components/schemas/WorkContinuationAddress"}],
+        "oneOf":[
+          {"properties":{"kind":{"const":"row"},"issueCode":{"type":"null"},"assertionId":{"type":"null"},"assertionVersion":{"type":"null"}}},
+          {"required":["issueCode"],"properties":{"kind":{"const":"exception"},"issueCode":{"$ref":"#/components/schemas/WorkContinuationIssue"},"assertionId":{"type":"null"},"assertionVersion":{"type":"null"}}},
+          {"required":["assertionId","assertionVersion"],"properties":{"kind":{"const":"review"},"issueCode":{"type":"null"},"assertionId":{"$ref":"#/components/schemas/ReviewAssertionId"},"assertionVersion":{"type":"integer"}}}
+        ]
+      },
+      "WorkContinuationTarget": {
+        "description":"Only applicable selectors are returned. Inapplicable optional members are omitted, not null.",
+        "allOf":[{"$ref":"#/components/schemas/WorkContinuationAddress"}],
+        "oneOf":[
+          {"properties":{"kind":{"const":"row"},"issueCode":false,"assertionId":false,"assertionVersion":false}},
+          {"required":["issueCode"],"properties":{"kind":{"const":"exception"},"issueCode":{"$ref":"#/components/schemas/WorkContinuationIssue"},"assertionId":false,"assertionVersion":false}},
+          {"required":["assertionId","assertionVersion"],"properties":{"kind":{"const":"review"},"issueCode":false,"assertionId":{"$ref":"#/components/schemas/ReviewAssertionId"},"assertionVersion":{"type":"integer"}}}
+        ]
+      },
+      "WorkContinuationChange": {
+        "type":"object","additionalProperties":false,"required":["operationId","expectedVersion","target"],
+        "properties":{
+          "operationId":{"$ref":"#/components/schemas/WorkContinuationNonemptyUuid"},
+          "expectedVersion":{"type":"integer","minimum":0,"maximum":2147483646},
+          "target":{"anyOf":[{"$ref":"#/components/schemas/WorkContinuationTargetInput"},{"type":"null"}]}
+        }
+      },
+      "WorkContinuationView": {
+        "type":"object","additionalProperties":false,"required":["version","state","target"],
+        "properties":{"version":{"type":"integer","minimum":0,"maximum":2147483647},"state":{"type":"string"},"target":{"anyOf":[{"$ref":"#/components/schemas/WorkContinuationTarget"},{"type":"null"}]}},
+        "oneOf":[
+          {"properties":{"state":{"const":"empty"},"target":{"type":"null"}}},
+          {"properties":{"state":{"const":"ready"},"target":{"$ref":"#/components/schemas/WorkContinuationTarget"},"version":{"minimum":1}}},
+          {"properties":{"state":{"const":"unavailable"},"target":{"type":"null"},"version":{"minimum":1}}},
+          {"properties":{"state":{"const":"read_only"},"target":{"type":"null"},"version":{"const":0}}}
+        ]
+      },
+      "WorkContinuationReceipt": {
+        "type":"object","additionalProperties":false,"required":["version"],
+        "properties":{"version":{"type":"integer","minimum":1,"maximum":2147483647}}
+      },
+      "ApplicabilityView": {"type":"object","required":["source","asOf","recordedUses","suggestions","truncated","lookupState"],"properties":{"source":{"$ref":"#/components/schemas/ApplicabilityReference"},"asOf":{"type":"string","format":"date"},"recordedUses":{"type":"array","items":{"$ref":"#/components/schemas/ApplicabilityUse"}},"suggestions":{"type":"array","items":{"$ref":"#/components/schemas/ApplicabilitySuggestion"}},"truncated":{"type":"boolean"},"lookupState":{"type":"string","enum":["searched","limited","insufficient_identity","unsupported_kind"]}}},
+      "ApplicabilityUse": {"type":"object","required":["linkId","lineId","target","trackerScope","state","reasons","recordedAt","sourceAssertions","counterpartLocation","evidenceDocumentId","targetIdentity"],"properties":{"linkId":{"type":"string","format":"uuid"},"lineId":{"type":"string","format":"uuid"},"target":{"anyOf":[{"$ref":"#/components/schemas/ApplicabilityReference"},{"type":"null"}]},"trackerScope":{"anyOf":[{"$ref":"#/components/schemas/ApplicabilityScope"},{"type":"null"}]},"state":{"type":"string","enum":["usable","restricted","historical"]},"reasons":{"type":"array","items":{"type":"string"}},"recordedAt":{"type":"string","format":"date-time"},"sourceAssertions":{"type":"array","items":{"$ref":"#/components/schemas/ProductAssertionRef"}},"counterpartLocation":{"type":["object","null"],"properties":{"sheet":{"type":"string"},"headerRow":{"type":"integer","minimum":1},"firstColumn":{"type":"integer","minimum":1},"row":{"type":"integer","minimum":1},"page":{"type":"integer","minimum":1},"fragmentOrdinal":{"type":"integer","minimum":1},"headerLine":{"type":"integer","minimum":1},"rowLine":{"type":"integer","minimum":1},"geometry":{"type":"boolean"}}},"evidenceDocumentId":{"type":"string","format":"uuid"},"declaredOriginCheck":{"description":"Optional exact original declared-origin disagreement; evidence is ordered in the direction of the requested row. A check does not authorize coverage.","$ref":"#/components/schemas/ApplicabilityCheck"},"targetIdentity":{"type":"object","required":["productId","lineId","partId"],"properties":{"productId":{"type":"string"},"lineId":{"type":"string"},"partId":{"type":"string"},"lotId":{"type":["string","null"]},"supplierId":{"type":["string","null"]}}}}},
+      "ApplicabilitySuggestion": {"type":"object","required":["target","state","checks","reasons"],"properties":{"target":{"$ref":"#/components/schemas/ApplicabilityReference"},"state":{"type":"string","enum":["candidate","restricted","ambiguous"]},"checks":{"type":"array","items":{"$ref":"#/components/schemas/ApplicabilityCheck"}},"reasons":{"type":"array","items":{"type":"string"}}}},
+      "ApplicabilityCheck": {"type":"object","description":"Two exact observed citations in request direction. A declaredOrigin check compares like-for-like cited declared countries in comparable scopes; disagreement restricts the suggestion and does not assign proof.","required":["field","equal","source","target"],"properties":{"field":{"type":"string"},"equal":{"type":"boolean"},"source":{"type":"array","items":{"$ref":"#/components/schemas/ObservedEvidence"}},"target":{"type":"array","items":{"$ref":"#/components/schemas/ObservedEvidence"}}}},
+      "ApplicabilityReference": {"type":"object","required":["documentId","projectionVersion","sourceFingerprint","rowKey","kind","locator","trackerScope","label"],"properties":{"documentId":{"type":"string","format":"uuid"},"projectionVersion":{"type":"integer","minimum":1},"sourceFingerprint":{"type":"string","pattern":"^[a-f0-9]{64}$"},"rowKey":{"type":"string"},"kind":{"type":"string"},"locator":{"$ref":"#/components/schemas/ObservedLocation"},"trackerScope":{"anyOf":[{"$ref":"#/components/schemas/ApplicabilityScope"},{"type":"null"}]},"label":{"type":["string","null"]}}},
+      "ApplicabilityScope": {"type":"object","required":["bomReceiptId","productKey","revision"],"properties":{"bomReceiptId":{"type":"string","format":"uuid"},"productKey":{"type":"string"},"revision":{"type":"string"}}},
+      "EvidenceDirectoryPage": {"type":"object","required":["items","nextCursor"],"properties":{"items":{"type":"array","items":{"$ref":"#/components/schemas/EvidenceDirectoryEntry"}},"nextCursor":{"type":["string","null"]}}},
+      "EvidenceDirectoryEntry": {"type":"object","required":["id","documentId","projectionVersion","rowKey","scopeKey","kind","label","locator","readingState","status","mediaType","createdAt","issues","fields","scopeCount"],"properties":{"id":{"type":"string"},"documentId":{"type":"string","format":"uuid"},"projectionVersion":{"type":["integer","null"],"minimum":1},"rowKey":{"type":["string","null"]},"scopeKey":{"type":["string","null"]},"kind":{"type":"string"},"label":{"type":["string","null"]},"locator":{"anyOf":[{"$ref":"#/components/schemas/ObservedLocation"},{"type":"null"}]},"readingState":{"type":"string"},"status":{"type":"string"},"mediaType":{"type":"string"},"createdAt":{"type":"string","format":"date-time"},"issues":{"type":"array","items":{"type":"string"}},"fields":{"type":"array","items":{"$ref":"#/components/schemas/ObservedField"}},"scopeCount":{"type":["integer","null"],"minimum":0}}},
+      "ObservedLocation": {"type":"object","required":["kind"],"properties":{"kind":{"type":"string"},"page":{"type":["integer","null"],"minimum":1},"sheet":{"type":["string","null"]},"range":{"type":["string","null"]},"row":{"type":["integer","null"],"minimum":1},"column":{"type":["integer","null"],"minimum":1},"fragment":{"type":["integer","null"],"minimum":1},"line":{"type":["integer","null"],"minimum":1}}},
+      "ObservedEvidence": {"type":"object","required":["locator","excerpt"],"properties":{"locator":{"$ref":"#/components/schemas/ObservedLocation"},"excerpt":{"type":"string"},"cellSource":{"type":["string","null"]}}},
+      "ObservedField": {"type":"object","required":["field","literal","normalized","unit","status","evidence"],"properties":{"field":{"type":"string"},"literal":{"type":["string","null"]},"normalized":{"type":["string","null"]},"unit":{"type":["string","null"]},"status":{"type":"string"},"evidence":{"type":"array","items":{"$ref":"#/components/schemas/ObservedEvidence"}}}},
+      "ObservedUnavailableValue": {"type":"object","additionalProperties":false,"required":["label"],"description":"Exact OCR text whose lexical form matches a complete known label; no verified associated value on this physical row. The text may be a title or homonym. Does not assign a field, infer a missing printed value, or diagnose a cause.","properties":{"label":{"type":"string","minLength":1,"maxLength":128}}},
+      "ObservedRow": {"type":"object","required":["rowKey","kind","scopeKey","label","locator","fields","issues"],"properties":{"rowKey":{"type":"string"},"kind":{"type":"string"},"scopeKey":{"type":["string","null"]},"label":{"type":["string","null"]},"locator":{"$ref":"#/components/schemas/ObservedLocation"},"fields":{"type":"array","items":{"$ref":"#/components/schemas/ObservedField"}},"issues":{"type":"array","items":{"type":"string"}},"unavailableValue":{"$ref":"#/components/schemas/ObservedUnavailableValue"}},"allOf":[{"if":{"required":["unavailableValue"]},"then":{"properties":{"kind":{"const":"source_row"},"scopeKey":{"type":"null"},"locator":{"properties":{"kind":{"const":"page"}},"required":["page","fragment"]},"fields":{"minItems":1,"maxItems":1,"items":{"properties":{"field":{"const":"sourceText"},"status":{"const":"observed"},"normalized":{"type":"null"}}}}}}}]},
+      "DocumentObservationPage": {"type":"object","required":["documentId","readingState","status","failureCode","mediaType","sendToOcr","originalDownloadAllowed","createdAt","projectionVersion","sourceFingerprint","readerVersion","issues","observedRows","rowCount","fieldCount","items","nextCursor"],"properties":{"documentId":{"type":"string","format":"uuid"},"readingState":{"type":"string","enum":["Queued","Processing","Failed","Completed"]},"status":{"type":"string","enum":["awaiting_reading","awaiting_projection","queued","processing","available","partial","unclassified","unavailable"]},"failureCode":{"type":["string","null"]},"mediaType":{"type":"string"},"sendToOcr":{"type":"boolean"},"originalDownloadAllowed":{"type":"boolean","description":"Policy permits authenticated retrieval; not an existence check."},"createdAt":{"type":"string","format":"date-time"},"projectionVersion":{"type":"integer","minimum":1},"sourceFingerprint":{"type":["string","null"]},"readerVersion":{"type":["string","null"]},"issues":{"type":"array","items":{"type":"string"}},"observedRows":{"type":"integer"},"rowCount":{"type":"integer"},"fieldCount":{"type":"integer"},"items":{"type":"array","items":{"$ref":"#/components/schemas/ObservedRow"}},"nextCursor":{"type":["string","null"]}}},
       "ProductLineIdentity": {
         "type":"object",
         "additionalProperties":false,
@@ -1664,7 +2121,7 @@
         "type":"object",
         "additionalProperties":false,
         "required":["id","operationId","reason","actorId","createdAt","source","active"],
-        "properties":{"reviewedBlanketSupplier":{"type":"boolean","description":"The association was explicitly admitted under the reviewed blanket supplier certificate rules; this flag does not establish current origin eligibility."},"uniquePartHsOnly":{"type":"boolean"},"id":{"type":"string","format":"uuid"},"operationId":{"type":"string","format":"uuid"},"reason":{"type":"string"},"actorId":{"type":"string","format":"uuid"},"createdAt":{"type":"string","format":"date-time"},"source":{"$ref":"#/components/schemas/ProductSourceRef"},"active":{"type":"boolean"},"documentType":{"anyOf":[{"type":"string"},{"type":"null"}]},"documentDate":{"anyOf":[{"type":"string"},{"type":"null"}]},"certificate":{"anyOf":[{"$ref":"#/components/schemas/ProductCertificateQualification"},{"type":"null"}]},"validFrom":{"type":["string","null"]},"validTo":{"anyOf":[{"type":"string"},{"type":"null"}]},"location":{"anyOf":[{"$ref":"#/components/schemas/ProductLocation"},{"type":"null"}]}}
+        "properties":{"qualificationAssertions":{"type":"array","items":{"$ref":"#/components/schemas/ProductAssertionRef"},"description":"Exact reviewed documentary qualification pins, when recorded by a scoped action."},"renewedFrom":{"type":"string","format":"uuid","description":"Previous link in an explicit renewal lineage; omitted for the original association."},"reviewedBlanketSupplier":{"type":"boolean","description":"The association was explicitly admitted under the reviewed blanket supplier certificate rules; this flag does not establish current origin eligibility."},"uniquePartHsOnly":{"type":"boolean"},"id":{"type":"string","format":"uuid"},"operationId":{"type":"string","format":"uuid"},"reason":{"type":"string"},"actorId":{"type":"string","format":"uuid"},"createdAt":{"type":"string","format":"date-time"},"source":{"$ref":"#/components/schemas/ProductSourceRef"},"active":{"type":"boolean"},"documentType":{"anyOf":[{"type":"string"},{"type":"null"}]},"documentDate":{"anyOf":[{"type":"string"},{"type":"null"}]},"certificate":{"anyOf":[{"$ref":"#/components/schemas/ProductCertificateQualification"},{"type":"null"}]},"validFrom":{"type":["string","null"],"description":"Reviewed source start only. An original native workbook start can veto evidence without becoming an approved link date."},"validTo":{"anyOf":[{"type":"string"},{"type":"null"}]},"location":{"anyOf":[{"$ref":"#/components/schemas/ProductLocation"},{"type":"null"}]}}
       },
       "ProductComparisonSource": {
         "type":"object",
@@ -1683,7 +2140,8 @@
         "type":"object",
         "additionalProperties":false,
         "required":["version","operationId","reason","field","revision","action","actorId","decidedAt","comparedSources"],
-        "properties":{"version":{"type":"integer","minimum":0},"operationId":{"type":"string","format":"uuid"},"reason":{"type":"string"},"field":{"enum":["suggestedHs","manufacturingOrigin","declaredOrigin"]},"revision":{"type":"string"},"action":{"enum":["rely_on_source","keep_baseline","unresolved"]},"assertionId":{"anyOf":[{"$ref":"#/components/schemas/ReviewAssertionId"},{"type":"null"}]},"actorId":{"type":"string","format":"uuid"},"decidedAt":{"type":"string","format":"date-time"},"comparedBaseline":{"anyOf":[{"$ref":"#/components/schemas/ProductValue"},{"type":"null"}]},"comparedSources":{"type":"array","items":{"$ref":"#/components/schemas/ProductComparisonSource"}},"comparedBaselineEligibleForReliance":{"type":"boolean"},"comparedBaselineRestriction":{"type":["string","null"]}}
+        "properties":{"selectedLinkId":{"type":"string","format":"uuid","description":"Exact link chosen by a scoped rely_on_source decision; omitted for legacy decisions and other choices."},"version":{"type":"integer","minimum":0},"operationId":{"type":"string","format":"uuid"},"reason":{"type":"string"},"field":{"enum":["suggestedHs","manufacturingOrigin","declaredOrigin"]},"revision":{"type":"string"},"action":{"enum":["rely_on_source","keep_baseline","unresolved"]},"assertionId":{"anyOf":[{"$ref":"#/components/schemas/ReviewAssertionId"},{"type":"null"}]},"actorId":{"type":"string","format":"uuid"},"decidedAt":{"type":"string","format":"date-time"},"comparedBaseline":{"anyOf":[{"$ref":"#/components/schemas/ProductValue"},{"type":"null"}]},"comparedSources":{"type":"array","items":{"$ref":"#/components/schemas/ProductComparisonSource"}},"comparedBaselineEligibleForReliance":{"type":"boolean"},"comparedBaselineRestriction":{"type":["string","null"]}},
+        "allOf":[{"if":{"required":["selectedLinkId"]},"then":{"properties":{"action":{"const":"rely_on_source"}}}}]
       },
       "ProductComparison": {
         "type":"object",
@@ -1691,11 +2149,12 @@
         "required":["field","status","revision","sources","history"],
         "properties":{"field":{"enum":["suggestedHs","manufacturingOrigin","declaredOrigin"]},"status":{"enum":["match","conflict","insufficient"]},"baselineEligibleForReliance":{"type":"boolean"},"baselineRestriction":{"type":["string","null"]},"revision":{"type":"string"},"baseline":{"anyOf":[{"$ref":"#/components/schemas/ProductValue"},{"type":"null"}]},"sources":{"type":"array","items":{"$ref":"#/components/schemas/ProductComparisonSource"}},"decision":{"anyOf":[{"$ref":"#/components/schemas/ProductDecision"},{"type":"null"}]},"history":{"type":"array","items":{"$ref":"#/components/schemas/ProductDecision"}}}
       },
+      "TrackerOriginAuthorization": {"type":"object","additionalProperties":false,"required":["linkId","assertionId","version","eligible"],"properties":{"linkId":{"type":"string","format":"uuid"},"assertionId":{"$ref":"#/components/schemas/ReviewAssertionId"},"version":{"type":"integer","minimum":1},"eligible":{"type":"boolean"},"restriction":{"type":"string"}}},
       "ProductLineDetail": {
         "type":"object",
         "additionalProperties":false,
         "required":["line","baselineActive","links","comparisons"],
-        "properties":{"line":{"$ref":"#/components/schemas/ProductLine"},"baselineActive":{"type":"boolean"},"links":{"type":"array","items":{"$ref":"#/components/schemas/ProductLink"}},"comparisons":{"type":"array","items":{"$ref":"#/components/schemas/ProductComparison"}}}
+        "properties":{"trackerOriginAuthorizations":{"type":"array","items":{"$ref":"#/components/schemas/TrackerOriginAuthorization"},"description":"Whether each current compared claim is eligible under the versions pinned to its own tracker link. Not the final coverage calculation."},"line":{"$ref":"#/components/schemas/ProductLine"},"baselineActive":{"type":"boolean"},"links":{"type":"array","items":{"$ref":"#/components/schemas/ProductLink"}},"comparisons":{"type":"array","items":{"$ref":"#/components/schemas/ProductComparison"}}}
       },
       "TrackerCitation": {
         "type": "object",
@@ -1744,18 +2203,32 @@
         "properties": {"value":{"type":"string","minLength":1},"source":{"$ref":"#/components/schemas/TrackerCitation"}},
         "description": "Literal HS suggestion from the cited native input cell and column heading. It is not reviewed, normalized into a determination or proof of origin."
       },
+      "TrackerObservation": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["documentId","projectionVersion","rowKey","sourceFingerprint"],
+        "properties": {"documentId":{"type":"string","format":"uuid"},"projectionVersion":{"type":"integer","minimum":1},"rowKey":{"type":"string","minLength":1,"maxLength":256},"sourceFingerprint":{"type":"string","pattern":"^[a-f0-9]{64}$"}},
+        "description": "A verified same-publication navigation address, not proof."
+      },
+      "TrackerCostBasisDate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["date","source"],
+        "properties": {"date":{"type":"string","format":"date"},"source":{"$ref":"#/components/schemas/TrackerCitation"}}
+      },
       "TrackerInput": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["lineId","partId","description","quantity","unit","lotId","supplierId","supplier","unitCost","extendedCost","source","proofLineId","originStatus","originCountry","originIssue","originProofs","suggestedHs"],
-        "properties": {"lineId":{"type":["string","null"]},"partId":{"type":["string","null"]},"description":{"type":["string","null"]},"quantity":{"type":["number","null"],"minimum":0},"unit":{"type":["string","null"]},"lotId":{"type":["string","null"]},"supplierId":{"type":["string","null"]},"supplier":{"type":["string","null"]},"unitCost":{"anyOf":[{"$ref":"#/components/schemas/TrackerAmount"},{"type":"null"}]},"extendedCost":{"anyOf":[{"$ref":"#/components/schemas/TrackerAmount"},{"type":"null"}]},"source":{"$ref":"#/components/schemas/TrackerCitation"},"proofLineId":{"type":["string","null"],"format":"uuid"},"originStatus":{"enum":["regional","non_regional","unknown"]},"originCountry":{"type":["string","null"],"pattern":"^[A-Z]{2}$"},"originIssue":{"type":["string","null"]},"suggestedHs":{"anyOf":[{"$ref":"#/components/schemas/TrackerHsHint"},{"type":"null"}]},"originProofs":{"type":"array","items":{"$ref":"#/components/schemas/TrackerOriginProof"}}}
+        "required": ["lineId","partId","description","quantity","unit","lotId","supplierId","supplier","unitCost","extendedCost","source","proofLineId","originStatus","originCountry","originIssue","originProofs","suggestedHs","observation","observationIssue"],
+        "properties": {"lineId":{"type":["string","null"]},"partId":{"type":["string","null"]},"description":{"type":["string","null"]},"quantity":{"type":["number","null"],"minimum":0},"unit":{"type":["string","null"]},"lotId":{"type":["string","null"]},"supplierId":{"type":["string","null"]},"supplier":{"type":["string","null"]},"unitCost":{"anyOf":[{"$ref":"#/components/schemas/TrackerAmount"},{"type":"null"}]},"extendedCost":{"anyOf":[{"$ref":"#/components/schemas/TrackerAmount"},{"type":"null"}]},"source":{"$ref":"#/components/schemas/TrackerCitation"},"proofLineId":{"type":["string","null"],"format":"uuid"},"originStatus":{"enum":["regional","non_regional","unknown"]},"originCountry":{"type":["string","null"],"pattern":"^[A-Z]{2}$"},"originIssue":{"type":["string","null"],"description":"Stable reason for withheld coverage, such as origin_bom_review_required for an unresolved review of a conflicting exact BOM country, or origin_conflict until the current competing evidence is explicitly reconciled."},"suggestedHs":{"anyOf":[{"$ref":"#/components/schemas/TrackerHsHint"},{"type":"null"}]},"originProofs":{"type":"array","items":{"$ref":"#/components/schemas/TrackerOriginProof"}},"observation":{"anyOf":[{"$ref":"#/components/schemas/TrackerObservation"},{"type":"null"}]},"observationIssue":{"enum":[null,"observation_unavailable","observation_ambiguous"]}},
+        "allOf": [{"if":{"properties":{"observation":{"type":"null"}}},"then":{"properties":{"observationIssue":{"type":"string"}}},"else":{"properties":{"observationIssue":{"type":"null"}}}}]
       },
       "PrivateValueTracker": {
         "type": "object",
         "additionalProperties": false,
-        "allOf": [{"if":{"properties":{"denominatorComplete":{"const":false}}},"then":{"properties":{"totalValue":{"type":"null"},"evidenceCoveragePercent":{"type":"null"},"regionalEvidencePercent":{"type":"null"}}}}],
-        "required": ["productKey","revision","bomReceiptId","costingReceiptId","bomRevision","finishedUnitCost","costCompatibility","currency","denominatorComplete","totalValue","knownValue","regionalValue","nonRegionalValue","unknownOriginValue","evidenceCoveragePercent","regionalEvidencePercent","costedLineCount","missingCostLineCount","lines","issues"],
-        "properties": {"productKey":{"type":"string"},"revision":{"type":"string"},"bomReceiptId":{"type":"string","format":"uuid"},"costingReceiptId":{"type":["string","null"],"format":"uuid"},"bomRevision":{"anyOf":[{"$ref":"#/components/schemas/TrackerRevision"},{"type":"null"}]},"finishedUnitCost":{"anyOf":[{"$ref":"#/components/schemas/TrackerAmount"},{"type":"null"}]},"costCompatibility":{"enum":["not_selected","revision_unconfirmed","revision_mismatch","revision_matched","unavailable"]},"currency":{"type":["string","null"],"pattern":"^[A-Z]{3}$"},"denominatorComplete":{"type":"boolean"},"totalValue":{"type":["number","null"],"minimum":0,"description":"Only returned when the complete selected input population has usable amounts of one currency and basis."},"knownValue":{"type":["number","null"],"minimum":0,"description":"Subtotal of known comparable material values. Not a denominator when denominatorComplete is false."},"regionalValue":{"type":["number","null"],"minimum":0},"nonRegionalValue":{"type":["number","null"],"minimum":0},"unknownOriginValue":{"type":["number","null"],"minimum":0},"evidenceCoveragePercent":{"type":["number","null"],"minimum":0,"maximum":100,"description":"100 × (regionalValue + nonRegionalValue) / totalValue, rounded to two decimal places; null for incomplete or zero denominator."},"regionalEvidencePercent":{"type":["number","null"],"minimum":0,"maximum":100,"description":"100 × regionalValue / totalValue, rounded to two decimal places; null for incomplete or zero denominator. Not regional value content."},"costedLineCount":{"type":"integer","minimum":0},"missingCostLineCount":{"type":"integer","minimum":0},"lines":{"type":"array","items":{"$ref":"#/components/schemas/TrackerInput"}},"issues":{"type":"array","items":{"type":"string"}}},
+        "allOf": [{"if":{"properties":{"denominatorComplete":{"const":false}}},"then":{"properties":{"totalValue":{"type":"null"},"evidenceCoveragePercent":{"type":"null"},"regionalEvidencePercent":{"type":"null"},"priorityIndex":{"type":"null"}}}},{"if":{"properties":{"totalValue":{"enum":[0,null]}}},"then":{"properties":{"priorityIndex":{"type":"null"}}}}],
+        "required": ["productKey","revision","bomReceiptId","costingReceiptId","bomRevision","finishedUnitCost","costCompatibility","currency","denominatorComplete","totalValue","knownValue","regionalValue","nonRegionalValue","unknownOriginValue","evidenceCoveragePercent","regionalEvidencePercent","costedLineCount","missingCostLineCount","lines","issues","asOf","costBasisDate","priorityIndex"],
+        "properties": {"productKey":{"type":"string"},"revision":{"type":"string"},"bomReceiptId":{"type":"string","format":"uuid"},"costingReceiptId":{"type":["string","null"],"format":"uuid"},"bomRevision":{"anyOf":[{"$ref":"#/components/schemas/TrackerRevision"},{"type":"null"}]},"finishedUnitCost":{"anyOf":[{"$ref":"#/components/schemas/TrackerAmount"},{"type":"null"}]},"costCompatibility":{"enum":["not_selected","revision_unconfirmed","revision_mismatch","revision_matched","unavailable"]},"currency":{"type":["string","null"],"pattern":"^[A-Z]{3}$"},"denominatorComplete":{"type":"boolean"},"totalValue":{"type":["number","null"],"minimum":0,"description":"Only returned when the complete selected input population has usable amounts of one currency and basis."},"knownValue":{"type":["number","null"],"minimum":0,"description":"Subtotal of known comparable material values. Not a denominator when denominatorComplete is false."},"regionalValue":{"type":["number","null"],"minimum":0},"nonRegionalValue":{"type":["number","null"],"minimum":0},"unknownOriginValue":{"type":["number","null"],"minimum":0},"evidenceCoveragePercent":{"type":["number","null"],"minimum":0,"maximum":100,"description":"100 × (regionalValue + nonRegionalValue) / totalValue, rounded to two decimal places; null for incomplete or zero denominator."},"regionalEvidencePercent":{"type":["number","null"],"minimum":0,"maximum":100,"description":"100 × regionalValue / totalValue, rounded to two decimal places; null for incomplete or zero denominator. Not regional value content."},"costedLineCount":{"type":"integer","minimum":0},"missingCostLineCount":{"type":"integer","minimum":0},"lines":{"type":"array","items":{"$ref":"#/components/schemas/TrackerInput"}},"issues":{"type":"array","items":{"type":"string"}},"asOf":{"type":"string","format":"date","description":"Actual UTC calendar date used to assess current proof."},"costBasisDate":{"anyOf":[{"$ref":"#/components/schemas/TrackerCostBasisDate"},{"type":"null"}],"description":"Optional printed native date of the selected BOM basis, separate from the proof clock."},"priorityIndex":{"type":["integer","null"],"minimum":0,"description":"Zero-based index in lines of the largest strictly positive comparable unknown-origin cost; physical order breaks ties."}},
         "description": "Private evidence coverage of BOM material value per finished unit. Amount buckets may be known subtotals; this is not net cost, regional value content or legal eligibility."
       },
       "DocumentInventoryPage":{
@@ -2004,6 +2477,15 @@
           "locator": {"$ref":"#/components/schemas/Locator"}
         }
       },
+      "CsvReadingLayout": {
+        "type": "object",
+        "required": ["rowCount","blankCells"],
+        "properties": {
+          "rowCount": {"type":"integer","minimum":1,"maximum":5000,"description":"One-based logical CSV record count; newlines inside a quoted field are not record separators."},
+          "blankCells": {"type":"array","maxItems":5000,"items":{"type":"object","required":["kind","row","column"],"properties":{"kind":{"const":"csvCell"},"row":{"type":"integer","minimum":1},"column":{"type":"integer","minimum":1}}}}
+        },
+        "description": "Coordinate-only explicit empty fields. Do not treat them as zero or coerce a missing coordinate to an empty field."
+      },
       "ReadResult": {
         "type": "object",
         "required": ["documentId","version","readerVersion","fragments","warnings"],
@@ -2013,6 +2495,7 @@
           "readerVersion": {"type":"string","minLength":1},
           "fragments": {"type":"array","items":{"$ref":"#/components/schemas/Fragment"}},
           "warnings": {"type":"array","items":{"$ref":"#/components/schemas/Warning"}},
+          "csv": {"$ref":"#/components/schemas/CsvReadingLayout"},
           "workbook": {
             "type":"object",
             "required":["sheets"],
@@ -2024,6 +2507,19 @@
           {
             "if": {"properties":{"fragments":{"maxItems":0}}},
             "then": {"properties":{"warnings":{"minItems":1}}}
+          },
+          {
+            "if": {"properties":{"readerVersion":{"const":"native-csv/1"}}},
+            "then": {
+              "required":["csv"],
+              "properties":{"fragments":{"maxItems":5000,"items":{
+                "properties":{
+                  "method":{"const":"native"},
+                  "locator":{"properties":{"kind":{"const":"csvCell"}}},
+                  "text":{"maxLength":32767}
+                }
+              }}}
+            }
           },
           {
             "if": {"properties":{"readerVersion":{"const":"workbook/1"}}},

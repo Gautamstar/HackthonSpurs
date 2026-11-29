@@ -35,8 +35,8 @@ public sealed class ProductLineQueries(IProductLineReads reads, ProductReviewRow
         var links = await reads.LinksAsync(id, ct);
         var history = await reads.DecisionsAsync(id, ct);
         var baselineRow = await CurrentRowAsync(line.Source, ct);
-        var baselineActive = line.Source is null || baselineRow is not null &&
-            baselineRow.Location == line.Location && ProductProofRules.WorkbookIdentity(baselineRow) == line.Identity;
+        var baselineActive = ProductScopeEvidence.Verify(line) && (line.Source is null || baselineRow is not null &&
+            baselineRow.Location == line.Location && ProductProofRules.WorkbookIdentity(baselineRow) == line.Identity);
         var baseline = !baselineActive ? [] : baselineRow is not null ? BaselineValues(baselineRow) : line.Values;
 
         var uniquePart = links.Any(link => link.UniquePartHsOnly) && await reads.UniquePartAsync(line.Identity.PartId, ct);
@@ -49,7 +49,7 @@ public sealed class ProductLineQueries(IProductLineReads reads, ProductReviewRow
                 (link.ReviewedBlanketSupplier ? BlanketSupplierLink.Allows(line, baselineRow, row, link.Source, today, pinVersions: false)
                     : link.UniquePartHsOnly ? uniquePart && PartOnlyClassification.Allows(line.Identity, row, link.Source)
                     : ProductProofRules.Links(line.Identity, row));
-            var metadata = row is null ? new(null, null, null, false) : ProductSourceQualifications.Metadata(row);
+            var metadata = row is null ? new(null, null, null, false) : ProductSourceQualifications.ForLink(row, link);
             current.Add(new(link with
             {
                 Active = active, DocumentType = metadata.DocumentType, DocumentDate = metadata.DocumentDate,
@@ -57,10 +57,20 @@ public sealed class ProductLineQueries(IProductLineReads reads, ProductReviewRow
             }, row, metadata));
         }
 
+        var comparisons = ProductProofRules.Fields.Select(field => ProductComparisons.Build(field, today, line.Identity,
+            baselineActive, baseline, baselineRow, current, history)).ToArray();
+        comparisons = ProductOriginIntegrity.Bind(line, comparisons, current);
+        var authorizations = TrackerOriginAuthority.Read(line, baselineRow, current, comparisons, today);
+        var disagreement = ProductDeclaredOriginPolicy.Conflict(line, baselineRow, current, comparisons, authorizations);
+        comparisons = ProductDeclaredOriginPolicy.Bind(comparisons, disagreement);
         return new(new(line, baselineActive, current.Select(item => item.Link with
-            { Certificate = ProductSourceQualifications.Certificate(item.Metadata, today, item.Link.Active) }).ToArray(),
-            ProductProofRules.Fields.Select(field => ProductComparisons.Build(field, today, line.Identity, baselineActive, baseline,
-                baselineRow, current, history)).ToArray()));
+        {
+            Certificate = ProductSourceQualifications.Certificate(item.Metadata, today, item.Link.Active)
+        }).ToArray(), comparisons)
+        {
+            TrackerOriginAuthorizations = authorizations,
+            DeclaredOriginConflict = disagreement
+        });
     }
 
     /// <summary>Return unambiguous latest reviewed baseline values with the original assertion still visible.</summary>
@@ -72,5 +82,5 @@ public sealed class ProductLineQueries(IProductLineReads reads, ProductReviewRow
 
     /// <summary>Read current reviews for an existing source, treating absent or unprojectable provenance as unavailable.</summary>
     private async Task<ProductReviewedRow?> CurrentRowAsync(ProductSourceRef? source, CancellationToken ct) =>
-        source is not null ? (await rows.GetAsync(source, false, ct)).Value : null;
+        source is not null ? (await rows.GetAsync(source, false, ct, includeFingerprint: true)).Value : null;
 }

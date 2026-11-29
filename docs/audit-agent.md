@@ -4,9 +4,10 @@
 single claim against indexed evidence excerpts and returns advisory findings. It follows
 the same gated pattern as [HS suggestions](api/README.md#workspace-controls-restored-after-pr-24):
 no retrieved evidence means no chat call, every finding must cite a retrieved chunk, and
-nothing is saved or published. Evidence includes SPUR OCR transcripts, native workbook
-readings (chunked per sheet) and local-PDF readings — see
-[semantic search](semantic-search.md). The synthetic fixture is never indexed.
+nothing is saved or published. Only explicit submissions search the workspace's eligible corpus: receipts previously authorized for SPUR
+OCR. Native XLSX, CSV and PDF readings and the synthetic fixture remain local and are not indexed or sent.
+An explicit search may send the query to the embedding service, and the chat service receives the claim
+with matching authorized excerpts only when at least one is returned. See [semantic search](semantic-search.md).
 
 ## Model chain
 
@@ -54,7 +55,8 @@ models failed), plus the standard search/auth problems.
 
 Administrators see an **Audit a claim against indexed evidence** panel in Documents →
 Search tools, below semantic search, and an **Audit claims** card on each product line
-detail (Products → a line), pre-filled with that part's Canadian-origin claim. Both
-submit the claim, then render findings with kind, evidence, confidence, model/fallback
+detail (Products → a line), pre-filled with an editable question about evidence for or against Canadian origin,
+not a declaration about the line. Opening the card sends nothing. Both forms describe the
+external transfer and require explicit submission, then render findings with kind, evidence, confidence, model/fallback
 status, and source links back to the receipt. When the agent is disabled the panel reports
 unavailable instead of inventing a result. Readers never see the panel (the endpoint is admin-only).

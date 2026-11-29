@@ -1,27 +1,29 @@
-# Explicit opt-in. For the API + workers using a managed database (Neon).
-# Add after compose.yaml and compose.spur.yaml. Every database consumer is listed here;
-# an unlisted service keeps pointing at local postgres and splits the queue.
-# The local postgres service is profile-gated off under this overlay.
+# Explicit opt-in for a separately authorized managed database. Apply last.
+# This keeps each selected database consumer on the same queue and gates off local postgres.
+# The optional external lanes additionally require compose.spur.yaml and their named profiles.
+x-runtime-connection: &runtime-connection
+  ConnectionStrings__Documents: ${DATABASE_URL_POOLED:-${DATABASE_URL:?Set the direct DB connection}}
+
 services:
   postgres:
     profiles: [local-db]
   api:
     depends_on: !reset {}
     environment:
-      ConnectionStrings__Documents: ${DATABASE_URL_POOLED:-${DATABASE_URL:?Set the direct DB connection}}
+      <<: *runtime-connection
       ConnectionStrings__Migrations: ${DATABASE_URL:?Set the direct DB connection}
   workbook-worker:
-    environment:
-      ConnectionStrings__Documents: ${DATABASE_URL_POOLED:-${DATABASE_URL:?Set the direct DB connection}}
-  worker:
-    environment:
-      ConnectionStrings__Documents: ${DATABASE_URL_POOLED:-${DATABASE_URL:?Set the direct DB connection}}
+    # Native lanes need the default bridge only in this explicitly authorized managed mode.
+    networks: !override [default]
+    environment: *runtime-connection
   pdf-worker:
-    environment:
-      ConnectionStrings__Documents: ${DATABASE_URL_POOLED:-${DATABASE_URL:?Set the direct DB connection}}
+    networks: !override [default]
+    environment: *runtime-connection
+  worker:
+    environment: *runtime-connection
   spur-worker:
-    environment:
-      ConnectionStrings__Documents: ${DATABASE_URL_POOLED:-${DATABASE_URL:?Set the direct DB connection}}
+    profiles: [managed-ocr]
+    environment: *runtime-connection
   spur-index-worker:
-    environment:
-      ConnectionStrings__Documents: ${DATABASE_URL_POOLED:-${DATABASE_URL:?Set the direct DB connection}}
+    profiles: [semantic-index]
+    environment: *runtime-connection

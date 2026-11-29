@@ -38,6 +38,24 @@ public static class TrackerMaterialCoverage
             comparable.Length, missing, complete && known == 0 ? TrackerWire.MaterialZeroDenominator : null);
     }
 
+    /// <summary>Identify the largest comparable unknown amount within the complete result, preserving physical ties.</summary>
+    public static int? PriorityIndex(IReadOnlyList<TrackerInput> lines, TrackerCoverage coverage)
+    {
+        if (!coverage.DenominatorComplete || coverage.TotalValue is not > 0) return null;
+        int? priority = null;
+        decimal largest = 0;
+        for (int index = 0; index < lines.Count; index++)
+        {
+            var line = lines[index];
+            if (line.OriginStatus is TrackerWire.Regional or TrackerWire.NonRegional ||
+                line.ExtendedCost is not { Basis: ValueTrackerWire.MaterialPerFinishedUnit, Amount: > 0 } cost ||
+                cost.Currency != coverage.Currency || priority is not null && cost.Amount <= largest) continue;
+            priority = index;
+            largest = cost.Amount;
+        }
+        return priority;
+    }
+
     /// <summary>Report the numerator's rounded percentage only for a complete positive denominator.</summary>
     private static decimal? Percent(decimal numerator, decimal? denominator) => denominator is { } basis
         ? decimal.Round(numerator / basis * TrackerWire.PercentScale, TrackerWire.PercentDecimals, MidpointRounding.AwayFromZero)

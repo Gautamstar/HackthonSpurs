@@ -1,0 +1,131 @@
+.receipt-passport-list {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.receipt-passport-list h2 {
+  margin: 0 0 16px;
+}
+
+.receipt-passport-list__table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: start;
+}
+
+.receipt-passport-list__table thead {
+  color: var(--ink-2);
+  background: var(--surface-2);
+  font-size: .8125rem;
+}
+
+.receipt-passport-list__table :is(th, td) {
+  padding: 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: start;
+  vertical-align: middle;
+}
+
+.receipt-passport-list__table tbody tr:hover,
+.receipt-passport-list__table tbody tr:focus-within {
+  background: var(--surface-2);
+}
+
+.receipt-passport-list__table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.receipt-passport-list__table tbody th {
+  width: 30%;
+}
+
+.receipt-passport-list__meta {
+  display: block;
+  margin-top: 4px;
+  color: var(--ink-2);
+  font-size: .8125rem;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.receipt-passport-list__table time {
+  font-variant-numeric: tabular-nums;
+}
+
+.receipt-passport-list__status[data-draft] {
+  color: var(--ok-fg);
+  font-weight: 600;
+}
+
+.receipt-passport-list__action a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 38px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.receipt-passport-list__mobile-label {
+  display: none;
+}
+
+.receipt-passport-list .fiche-actions {
+  margin-top: 16px;
+}
+
+@media (max-width: 720px) {
+  .receipt-passport-list__table,
+  .receipt-passport-list__table tbody,
+  .receipt-passport-list__table tbody tr {
+    display: block;
+  }
+
+  .receipt-passport-list__table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .receipt-passport-list__table tbody tr {
+    padding-block: 10px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .receipt-passport-list__table tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .receipt-passport-list__table tbody :is(th, td) {
+    display: block;
+    width: auto;
+    border: 0;
+    padding: 4px 0;
+  }
+
+  .receipt-passport-list__table tbody th {
+    margin-bottom: 6px;
+  }
+
+  .receipt-passport-list__table tbody td:not(.receipt-passport-list__action) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .receipt-passport-list__table tbody .receipt-passport-list__action {
+    margin-top: 6px;
+  }
+
+  .receipt-passport-list__action a {
+    min-block-size: 44px;
+  }
+
+  .receipt-passport-list__mobile-label {
+    display: block;
+    color: var(--ink-2);
+    font-size: .8125rem;
+  }
+}

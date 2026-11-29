@@ -1,4 +1,5 @@
 import { t as msg } from "../i18n/messages";
+import { apiMode } from "../api/client";
 import { useEffect, useRef } from "react";
 import { LockIcon, LogoIcon, MenuIcon, SearchIcon } from "./icons";
 import { startTour } from "../data/tourSteps";
@@ -42,7 +43,7 @@ export function TopBar({ onToggleSidebar, sidebarOpen }: TopBarProps) {
         <MenuIcon />
       </button>
 
-      <a href="#/products" className="brand">
+      <a href={apiMode === "http" ? "#/documents" : "#/products"} className="brand">
         <LogoIcon size={20} className="brand__mark" />
         <span className="brand__name">Origin Vault</span>
       </a>
@@ -58,7 +59,8 @@ export function TopBar({ onToggleSidebar, sidebarOpen }: TopBarProps) {
           <LockIcon size={14} />
           <span className="vault-status__text">{msg("topBar.localVault")}</span>
         </span>
-        <button type="button" className="btn btn--sm tour-start" onClick={startTour} aria-label={msg("tour.start")}>
+        <button type="button" className="btn btn--sm tour-start" onClick={(event) => startTour(event.currentTarget)}
+          aria-haspopup="dialog" aria-label={msg("tour.start")}>
           <span aria-hidden="true">?</span> <span className="tour-start__label">{msg("tour.startShort")}</span>
         </button>
         <LangToggle />

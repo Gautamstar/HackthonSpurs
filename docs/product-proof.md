@@ -34,6 +34,19 @@ or an incomplete block rules out a complete denominator. The standard finished-u
 substituted for material cost. A printed HS is a purchasing suggestion: inspect the cited header/cell and review its
 basis as a component rather than assigning a finished-goods classification.
 
+From an existing scope, the tracker lists every material in the original BOM order, with its supplier and lot,
+reported extended cost and basis, documentary status, and an exact investigation action. **Inspect material evidence**
+opens the published row and keeps recorded links distinct from possible matches. If the exact row is unavailable
+or more than one published row matches, use **Inspect BOM details** to see the original cells instead. No candidate
+is reviewed or linked by opening it. **Back to value tracker** or browser Back restores the selected BOM/revision,
+optional costing and saved web citation, and the original control when that publication is still available. If the
+priority changes, the previous material's table action is restored, not the new priority.
+
+The date used to evaluate origin validity and the printed/cited BOM material cost date are independent. An unread or
+ambiguous cost date stays unknown. A readable cost subtotal is not documented origin; unavailable comparisons are never
+treated as zero or used to choose a priority. Zero-cost materials with unknown origin remain in the table even when
+all positive material value is documented.
+
 1. Review the BOM product, line, part and supplier, then create a workbook-backed reference for that physical input.
 2. Link independent reviewed source evidence on the product line. For the narrow single-goods blanket certificate
    option the **local PDF reader** must reconstruct a physical part/country row and locate the explicit certificate
@@ -47,12 +60,32 @@ basis as a component rather than assigning a finished-goods classification.
 4. Optionally select **Choose a saved website capture**. Upload a dated, attributable PDF capture or explicitly
    labelled excerpt with separate printed lines `Source URL: https://…` and `Captured: YYYY-MM-DD` on the cited
    page. Select the literal claim to include its receipt/line coordinate in this private tracker link. The URL and
-   date are shown as transcribed, not fetched or independently authenticated. Website selections are link-specific,
+   date are shown as transcribed, not fetched or independently authenticated. A saved fragment needs exactly one
+   source and one valid calendar date; contradictory or malformed extra markers are not selectable as quotes.
+   Distinguish equal quotes by their capture date, host, page, excerpt and line. Website selections are link-specific,
    not product decisions; marketing claims never enter either numerator. Do not put quotes or client names into the URL.
 
-This tracker is not a statutory regional value content calculation or a trade eligibility decision. An unselected
-revision is never assumed current. Existing reference-line uniqueness means a second revision of the same product/line
-may require a separate workspace for proof setup; the tracker does not carry an older revision's evidence forward.
+Tracker coverage additionally checks the exact assertion IDs and review versions recorded with each
+source link. A later reviewed claim that was not selected, a reapproval of the same text at a new
+version, or a newly approved qualification field does not expand or revive that authorization.
+A bound legacy header can qualify a row only when its current approval was already recorded
+strictly before the link was created; equal timestamps do not establish causal order. Raw contradictions remain visible: a changed previously selected
+country cannot silently settle a conflict in favor of a different source.
+
+In Product detail, `eligibleForReliance` describes whether a **new explicit Product decision** can
+use the current comparison, not whether its original link authorizes tracker origin coverage.
+`trackerOriginAuthorizations` reports the current authorization candidate and restriction keyed by
+link ID, assertion ID and review version. Eligibility is necessary but not sufficient for credit:
+the selected BOM/revision, independent source boundary and unresolved conflicts still matter.
+A new Product reliance decision may choose only the comparison's current operands; it does not
+renew the tracker pins. Retrying the same operation does not replace them, and a new duplicate
+link to the same source remains a conflict. Existing historical decisions and links are retained.
+
+This tracker is not a statutory regional value content calculation or a trade eligibility decision.
+An unselected revision is never assumed current. Legacy creation retains the unqualified
+product/line identity. Only an enabled, authorized [scoped case action](#guarded-version-pinned-proof-cases)
+can establish a distinct baseline for the same line in a different exact BOM receipt/revision.
+The tracker never carries an older revision's evidence forward.
 
 - Identify a physical row inside its own receipt: a native sheet, contiguous header block and row,
   or an unambiguous OCR table header and row within one physical page fragment. Page-wide proximity
@@ -108,6 +141,39 @@ may require a separate workspace for proof setup; the tracker does not carry an 
   secret storage keys or excerpts. Private product evidence and decisions do not use the fixture
   store, localStorage, public QR, passport, semantic search or an external provider.
 
+## Guarded version-pinned proof cases
+
+Use the [exact-case API](api/README.md#guarded-exact-proof-cases) to inspect a native BOM
+material and, optionally, a specific declaration observation. The effective identity includes
+the BOM receipt, publication generation, result fingerprint, physical row, product and revision.
+The case pairs each original candidate citation with its current review ID, version and effective
+value. Approval records what the source says; it does not associate a second receipt.
+
+An administrator first establishes that exact scoped baseline (or explicitly adopts the one
+matching its exact legacy row), then names current approved source pins to link one qualified
+independent row. Linking requires reviewed identity, one supported country, applicable document
+qualification and current pinned review versions. V2 records the necessary detached qualification
+pins separately from the physical row; it does not accept the legacy blanket or unique-part HS
+options. Selecting a currently eligible link and exact assertion for one comparison is another
+explicit, versioned reliance action. None of these steps edits the original or groups reviews.
+
+If an old link's review pins change, inspect the quote and compare the new review heads. Only
+an explicit renewal of the current stale leaf appends a successor with a `renewedFrom` reference.
+It does not rewrite a parent, relabel earlier decisions or choose a reliance action. A replay of
+the same authorized operation returns its original receipt, even after that successor has been
+superseded. The case response exposes recent action/reason/actor history plus the existing
+comparison audit data; it does not elevate provisional observations or resolve an unknown origin.
+
+The [V1 compatibility floor](scoped-product-floor.md) preserves scoped reads and refuses legacy
+writes to scoped targets. V2's `20261129113000_ScopedProofActionsExpand` additively supplies action
+and renewal storage. V2 POST additionally needs `ProductProof:ScopedWritesEnabled=true` and a
+separately authorized database switch record with the expected old constraint fences removed.
+Neither boot nor the migration runs [the operator switch](../deploy/scoped-proof-switch.sql).
+Before any shared switch, drain older V0 proof readers, rehearse backup/restore of database and
+private originals, and bind an exact replacement rollback artifact independently tested on contradictory origins (historical V1 is insufficient). Keep newer
+tables, links, pins and decisions when rolling back binaries; V1 does not serve the V2 case route.
+Local synthetic evidence does not authorize a shared switch or staging release.
+
 ## Validate and roll back safely
 
 The authenticated collection is `GET /api/documents`. Product lines live under
@@ -124,6 +190,11 @@ volumes, loopback gateway and native XLSX worker. Set `SPURS_BROWSER_CHANNEL` or
 `SPURS_TEST_SUBNET` if a system browser or an unused Docker subnet is required.
 Run the Application checks, OpenAPI contract, backend resource/size checks and frontend lint/build.
 This synthetic workflow does not establish accuracy on private scans.
+
+For the guarded V2 flow use `python -B tests/integration/test_explicit_scoped_proof.py -v` with
+Docker, PowerShell 7.6 and `SPURS_SCOPE_FLOOR_MANIFEST` pointing to the retained, hash-verified
+V1b test image archive manifest, plus the separately pinned source, image and archive digest documented in [scoped proof actions](scoped-proof-actions.md). It checks actual case responses against OpenAPI in the same
+synthetic stack, alongside populated-clone rollback and independent tracker/applicability reads.
 
 `python -B tests/integration/test_product_table_proof.py -v` exercises a two-page synthetic
 declaration via the real review, comparison and storage APIs. Only the reading result is injected

@@ -1,8 +1,10 @@
 import { isLanguage, useLanguage, type Language } from "./i18n/locale";
 import { useEffect, useState } from "react";
+import { isDirectoryCollection } from "./api/evidenceDirectory";
 import { allNav, type RouteId } from "./components/nav";
 import { sampleData } from "./data/sample";
-import { parseReadingLocator } from "./data/receiptRoutes";
+import { parseDirectoryScope } from "./data/directoryNavigation";
+import { parseDocumentAddress } from "./data/receiptRoutes";
 import { parseTrackerAddress } from "./data/trackerAddress";
 import { useApplyAppearance, useSettings } from "./data/settings";
 import { PublicPassport } from "./pages/PublicPassport";
@@ -17,8 +19,10 @@ type Route = WorkspaceRoute
  */
 function parseHash(hash: string, startPage: RouteId): Route {
   const raw = hash.replace(/^#\/?/, "");
-  const [path, query = ""] = raw.split("?");
-  const parts = path.split("/");
+  const queryStart = raw.indexOf("?");
+  const path = queryStart < 0 ? raw : raw.slice(0, queryStart);
+  const query = queryStart < 0 ? "" : raw.slice(queryStart + 1);
+  const parts = path.replace(/\/$/, "").split("/");
 
   // Buyer-facing link opened from the QR code: #/p/<productId>?share=0,2&lots=1
   if (parts[0] === "p" && parts[1]) {
@@ -41,8 +45,9 @@ function parseHash(hash: string, startPage: RouteId): Route {
     kind: "app",
     id: allNav.find((n) => n.id === id)?.id ?? startPage,
     documentId: parts[1] ?? "",
-    documentLocator: id === "documents" ? parseReadingLocator(parts[2], parts[3] ?? "", query) : undefined,
-    documentQuote: id === "documents" ? new URLSearchParams(query).get("quote")?.slice(0, 200) || undefined : undefined,
+    documentAddress: id === "documents" && parts[1] ? parseDocumentAddress(parts.slice(2), query) : undefined,
+    directoryScope: isDirectoryCollection(id) && (!parts[1] || path === "products/revisions") ? (id === "documents" && query === "upload=1" ? undefined : parseDirectoryScope(query)) : undefined,
+    addressKey: raw,
     assertionId: id === "review" && parts[2] === "assertion" ? parts[3] ?? "" : undefined,
     productLineId: id === "products" && parts[1] === "line" ? parts[2] ?? "" : undefined,
     tracker: id === "products" && path === "products/tracker" ? parseTrackerAddress(query) : undefined,

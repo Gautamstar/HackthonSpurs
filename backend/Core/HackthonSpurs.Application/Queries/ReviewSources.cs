@@ -8,10 +8,10 @@ namespace HackthonSpurs.Application.Queries;
 /// <param name="extract">Read-only receipt candidate use case.</param>
 public sealed class ReviewSources(ExtractEvidenceCandidates extract)
 {
-    /// <summary>Load the reviewable projection for documentId, returning only a safe error on unavailable reading.</summary>
-    public async Task<ReviewResult<CandidateProjection>> LoadAsync(Guid documentId, CancellationToken ct)
+    /// <summary>Load the reviewable projection for documentId, with optional internal binding to the technical publication.</summary>
+    public async Task<ReviewResult<CandidateProjection>> LoadAsync(Guid documentId, CancellationToken ct, bool includeFingerprint = false)
     {
-        var view = await extract.ExecuteAsync(documentId, ct);
+        var view = await extract.ExecuteAsync(documentId, ct, includeFingerprint);
         return view switch
         {
             null => new(Error: Errors.DocumentNotFound),

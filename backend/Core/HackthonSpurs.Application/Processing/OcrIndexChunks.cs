@@ -16,11 +16,8 @@ public static class OcrIndexChunks
             var root = doc.RootElement;
             var reader = root.GetProperty(WireFields.ReaderVersion).GetString();
             if (root.GetProperty(WireFields.DocumentId).GetGuid() != id || root.GetProperty(WireFields.Version).GetString() != Wire.Version ||
-                reader is null)
-                return null;
-            if (reader == Wire.WorkbookVersion) return WorkbookChunks(root);
-            if (!(reader.StartsWith(Wire.SpurPrefix, StringComparison.Ordinal) || reader.StartsWith(Wire.SpurTablePrefix, StringComparison.Ordinal)
-                || reader == Wire.LocalPdfVersion))
+                reader is null || !(reader.StartsWith(Wire.SpurPrefix, StringComparison.Ordinal) ||
+                    reader.StartsWith(Wire.SpurTablePrefix, StringComparison.Ordinal)))
                 return null;
             List<OcrIndexChunk> chunks = [];
             int previousPage = 0;
@@ -61,27 +58,4 @@ public static class OcrIndexChunks
         }
     }
 
-    /// <summary>Group native workbook cells by sheet in tab order and chunk each sheet's address/value text.</summary>
-    /// <param name="root">Validated workbook reading root element.</param>
-    private static List<OcrIndexChunk>? WorkbookChunks(JsonElement root)
-    {
-        var sheets = new List<(string Name, List<string> Cells)>();
-        foreach (var fragment in root.GetProperty(WireFields.Fragments).EnumerateArray())
-        {
-            var locator = fragment.GetProperty(WireFields.Locator);
-            if (fragment.GetProperty(WireFields.Method).GetString() != Wire.Native ||
-                locator.GetProperty(WireFields.Kind).GetString() != Wire.Cells ||
-                locator.GetProperty(Wire.Sheet).GetString() is not { Length: > 0 and <= Policy.MaxWorkbookSheetName } sheet ||
-                locator.GetProperty(CandidateLexicon.Range).GetString() is not { Length: > 0 and <= 16 } range ||
-                fragment.GetProperty(WireFields.Text).GetString() is not { Length: > 0 and <= Policy.MaxWorkbookCellText } text ||
-                string.IsNullOrWhiteSpace(text) || text.Contains('\0'))
-                return null;
-            if (sheets.Count == 0 || sheets[^1].Name != sheet) sheets.Add((sheet, []));
-            sheets[^1].Cells.Add(range + "=" + text);
-        }
-        List<OcrIndexChunk> chunks = [];
-        for (int i = 0; i < sheets.Count; i++)
-            Split(string.Join("; ", sheets[i].Cells), i + 1, Wire.Cells, chunks);
-        return chunks.Count > 0 ? chunks : null;
-    }
 }

@@ -98,7 +98,7 @@ internal static class CandidateValues
         CandidateFields.DeclaredOrigin or CandidateFields.ManufacturingOrigin => CountryAliases.GetValueOrDefault(value),
         CandidateFields.Supplier => value.Any(char.IsLetterOrDigit) && !value.Any(char.IsControl) &&
             !SupplierProse.IsMatch(value) ? value : null,
-        CandidateFields.SuggestedHs => Hs.IsMatch(value) ? value : null,
+        CandidateFields.SuggestedHs or CandidateFields.DocumentConfirmedHs => Hs.IsMatch(value) ? value : null,
         _ => IsIdentity(value) ? value : null
     };
 

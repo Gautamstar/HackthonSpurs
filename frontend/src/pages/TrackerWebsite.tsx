@@ -9,6 +9,16 @@ import { DocumentInventory } from "./DocumentInventory";
 
 type Ref = { receipt: string; line: string };
 
+/** Label each saved line with its literal, capture date and printed-source context so identical text stays distinguishable. */
+export function WebsiteClaimChoices({ lines }: { lines: ReturnType<typeof websiteLines> }) {
+  return <>{lines.map(x => {
+    const [excerpt, line] = x.index.split(":");
+    return <option key={x.index} value={x.index}>
+      {t("tracker.webCaptureChoice", x.quote, x.captured, new URL(x.url).host, x.page, excerpt, line)}
+    </option>;
+  })}</>;
+}
+
 /** Reopen an immutable literal web claim from a private saved receipt; never fetch a URL from the document. */
 function SavedClaim({ receipt, scope, index }: { receipt: string; scope: TrackerSelection; index?: string }) {
   const read = useCallback(async (signal: AbortSignal) =>
@@ -21,12 +31,12 @@ function SavedClaim({ receipt, scope, index }: { receipt: string; scope: Tracker
   return <>
     {!index && state.data.length > 0 && <label>{t("tracker.webPickLine")} <select value={picked} onChange={e => setPicked(e.target.value)}>
       <option value="">{t("tracker.webChoose")}</option>
-      {state.data.map(x => <option key={x.index} value={x.index}>{x.page} · {x.quote}</option>)}
+      <WebsiteClaimChoices lines={state.data} />
     </select></label>}
     {(index && !line || !state.data.length) && <p role="status">{t("tracker.webUnavailable")}</p>}
     {line && <>
       <blockquote>{line.quote}</blockquote>
-      <p>{line.url} · <time>{line.captured}</time> · <a href={readingHref(receipt, { kind: "page", page: line.page })}>
+      <p>{line.url} · <time dateTime={line.captured}>{line.captured}</time> · <a href={readingHref(receipt, { kind: "page", page: line.page })}>
         {t("tracker.webOpenPage", line.page)}</a></p>
       {!index && <a href={trackerHref(scope) + "&" + new URLSearchParams({ webReceiptId: receipt, webLine: line.index })}>
         {t("tracker.webInclude")}</a>}

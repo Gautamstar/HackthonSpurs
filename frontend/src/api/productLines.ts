@@ -1,3 +1,4 @@
+import type { TrackerOriginAuthorization } from "./trackerOriginAuthorization";
 import { getJson, toProblem } from "./client";
 import { ApiError } from "./errors";
 import type { ReviewField, ReviewSource } from "./reviews";
@@ -50,6 +51,7 @@ export interface ProductLine {
 }
 
 export interface ProductLink {
+  location?: { sheet?: string; row?: number; headerRow?: number; page?: number } | null;
   reviewedBlanketSupplier?: boolean;
   uniquePartHsOnly?: boolean;
   id: string;
@@ -109,6 +111,7 @@ export interface ProductComparison {
 }
 
 export interface ProductDetail {
+  trackerOriginAuthorizations?: TrackerOriginAuthorization[];
   line: ProductLine;
   baselineActive: boolean;
   links: ProductLink[];

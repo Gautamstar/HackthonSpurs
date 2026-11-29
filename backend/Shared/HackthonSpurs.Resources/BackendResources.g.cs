@@ -6,7 +6,16 @@ namespace HackthonSpurs.Resources;
 
 public static class Errors
 {
+    public static readonly BackendError InvalidProofCase = new("invalid_proof_case", "Select one exact proof case and one supported action.", 400, false);
+    public static readonly BackendError ProofCaseDisabled = new("proof_case_disabled", "Scoped proof writes are disabled.", 409, false);
+    public static readonly BackendError ProofCaseChanged = new("proof_case_changed", "This proof case changed. Reopen it before making another decision.", 409, false);
+    public static readonly BackendError ProofCaseUnavailable = new("proof_case_unavailable", "The exact material, source or decision cannot support this action.", 409, false);
     public static readonly BackendError InvalidRequest = new("invalid_request", "Exactly one non-empty file and a valid Idempotency-Key are required.", 400, false);
+    public static readonly BackendError InvalidWorkContinuationRequest = new("invalid_work_continuation_request", "Check the continuation target and version.", 400, false);
+    public static readonly BackendError WorkContinuationBodyTooLarge = new("work_continuation_body_too_large", "The continuation request exceeds its size limit.", 413, false);
+    public static readonly BackendError WorkContinuationVersionConflict = new("work_continuation_version_conflict", "Your saved task changed. Reload it before saving again.", 409, false);
+    public static readonly BackendError WorkContinuationOperationConflict = new("work_continuation_operation_conflict", "This continuation operation ID was used for a different request.", 409, false);
+    public static readonly BackendError WorkContinuationTargetUnavailable = new("work_continuation_target_unavailable", "This task is no longer available at the selected source and version.", 409, false);
     public static readonly BackendError InvalidDocumentId = new("invalid_document_id", "Invalid document ID.", 400, false);
     public static readonly BackendError DocumentNotFound = new("document_not_found", "Document not found.", 404, false);
     public static readonly BackendError IdempotencyConflict = new("idempotency_conflict", "This upload key was used for different file content.", 409, false);
@@ -92,37 +101,49 @@ public static class Errors
     public static readonly BackendError InvalidObjectName = new("invalid_object_name", "Invalid object name.", 400, false);
     public static readonly BackendError LegacyStorageDisabled = new("storage_not_configured", "The administrative bucket is not configured.", 503, false);
     public static readonly BackendError ObjectNotFound = new("object_not_found", "Storage object not found.", 404, false);
+    public static readonly BackendError CsvNoValues = new("csv_no_values", "The CSV contains no nonempty field values.", null, false);
+    public static readonly BackendError CsvOverBudget = new("csv_over_budget", "The native CSV reading exceeds the supported file, cell or text limits.", null, false);
+    public static readonly BackendError CsvUnreadable = new("csv_unreadable", "This file does not contain readable UTF-8 CSV using commas and valid quoting.", null, false);
+    public static readonly BackendError InvalidObservationQuery = new("invalid_observation_query", "Check the selected row, version, or page and try again.", 400, false);
+    public static readonly BackendError ObservationRowNotFound = new("observation_row_not_found", "This row was not found in the selected document.", 404, false);
+    public static readonly BackendError ObservationVersionChanged = new("observation_version_changed", "This version is no longer current. Reopen the document to inspect the current result.", 409, false);
+    public static readonly BackendError InvalidEvidenceDirectoryRequest = new("invalid_evidence_directory_request", "Check the evidence filters, page limit or cursor, then try again.", 400, false);
 
     public static readonly FrozenDictionary<string, BackendError> ByCode =
         new BackendError[]
         {
-            InvalidRequest, InvalidDocumentId, DocumentNotFound, IdempotencyConflict,
-            IndexNotReady, ResultNotReady, ProcessingFailed, FileTooLarge,
-            UnsupportedMediaType, CandidatesOverBudget, OcrDisabled, ServiceUnavailable,
-            AuthenticationRequired, InvalidCredentials, Forbidden, WorkspaceRequestRequired,
-            LoginRateLimited, InvalidAuthRequest, UserNotFound, UsernameTaken,
-            LastActiveAdmin, SelfLockout, InvalidSearch, EmbeddingsNotConfigured,
-            EmbeddingProviderTimeout, EmbeddingProviderUnavailable, EmbeddingProviderRejected, EmbeddingResponseInvalid,
-            InvalidReaderRequest, UnsupportedImageType, LengthRequired, ImageTooLarge,
-            EmptyImage, IncompleteImage, InvalidReaderResult, ReaderCredentialsRejected,
-            ReaderRequestRejected, ReaderTimeout, ReaderUnavailable, ReaderRejected,
-            OriginalMismatch, OriginalUnavailable, DocumentTimeout, UnsupportedDocument,
-            DocumentNotRenderable, TooManyPages, RendererUnavailable, LeaseExpired,
-            IndexLeaseExpired, IndexSourceInvalid, NoReadableText, OcrRecordBoundariesUnverified,
-            WorkbookUnreadable, WorkbookOverBudget, WorkbookNoValues, WorkbookSheetSkipped,
-            FixtureMismatch, InvalidFixtureRequest, UnsupportedFixture, OcrPageOverBudget,
-            OcrJsonOverBudget, UnreadableRegion, InvalidDocumentInventoryRequest, InvalidReviewRequest,
-            ReviewAssertionNotFound, ReviewSourceUnresolved, ReviewVersionConflict, ReviewOperationConflict,
-            ReviewBodyTooLarge, InvalidProductRequest, ProductLineNotFound, ProductLineExists,
-            ProductSourceUnconfirmed, ProductVersionConflict, ProductOperationConflict, ProductLinkConflict,
-            ProductLinkLimit, ProductRelianceUnavailable, ProductBodyTooLarge, HsUnavailable,
-            HsProviderFailed, AuditUnavailable, AuditProviderFailed, InvalidObjectName,
-            LegacyStorageDisabled, ObjectNotFound,
+            InvalidProofCase, ProofCaseDisabled, ProofCaseChanged, ProofCaseUnavailable,
+            InvalidRequest, InvalidWorkContinuationRequest, WorkContinuationBodyTooLarge, WorkContinuationVersionConflict,
+            WorkContinuationOperationConflict, WorkContinuationTargetUnavailable, InvalidDocumentId, DocumentNotFound,
+            IdempotencyConflict, IndexNotReady, ResultNotReady, ProcessingFailed,
+            FileTooLarge, UnsupportedMediaType, CandidatesOverBudget, OcrDisabled,
+            ServiceUnavailable, AuthenticationRequired, InvalidCredentials, Forbidden,
+            WorkspaceRequestRequired, LoginRateLimited, InvalidAuthRequest, UserNotFound,
+            UsernameTaken, LastActiveAdmin, SelfLockout, InvalidSearch,
+            EmbeddingsNotConfigured, EmbeddingProviderTimeout, EmbeddingProviderUnavailable, EmbeddingProviderRejected,
+            EmbeddingResponseInvalid, InvalidReaderRequest, UnsupportedImageType, LengthRequired,
+            ImageTooLarge, EmptyImage, IncompleteImage, InvalidReaderResult,
+            ReaderCredentialsRejected, ReaderRequestRejected, ReaderTimeout, ReaderUnavailable,
+            ReaderRejected, OriginalMismatch, OriginalUnavailable, DocumentTimeout,
+            UnsupportedDocument, DocumentNotRenderable, TooManyPages, RendererUnavailable,
+            LeaseExpired, IndexLeaseExpired, IndexSourceInvalid, NoReadableText,
+            OcrRecordBoundariesUnverified, WorkbookUnreadable, WorkbookOverBudget, WorkbookNoValues,
+            WorkbookSheetSkipped, FixtureMismatch, InvalidFixtureRequest, UnsupportedFixture,
+            OcrPageOverBudget, OcrJsonOverBudget, UnreadableRegion, InvalidDocumentInventoryRequest,
+            InvalidReviewRequest, ReviewAssertionNotFound, ReviewSourceUnresolved, ReviewVersionConflict,
+            ReviewOperationConflict, ReviewBodyTooLarge, InvalidProductRequest, ProductLineNotFound,
+            ProductLineExists, ProductSourceUnconfirmed, ProductVersionConflict, ProductOperationConflict,
+            ProductLinkConflict, ProductLinkLimit, ProductRelianceUnavailable, ProductBodyTooLarge,
+            HsUnavailable, HsProviderFailed, AuditUnavailable, AuditProviderFailed,
+            InvalidObjectName, LegacyStorageDisabled, ObjectNotFound, CsvNoValues,
+            CsvOverBudget, CsvUnreadable, InvalidObservationQuery, ObservationRowNotFound,
+            ObservationVersionChanged, InvalidEvidenceDirectoryRequest,
         }.ToFrozenDictionary(error => error.Code, StringComparer.Ordinal);
 }
 
 public static class SettingNames
 {
+    public const string ScopedProofWritesEnabled = "ProductProof:ScopedWritesEnabled";
     public const string DocumentConnection = "Documents";
     public const string StorageRoot = "Storage:Root";
     public const string MaxFileBytes = "Storage:MaxFileBytes";
@@ -133,6 +154,8 @@ public static class SettingNames
     public const string BootstrapPassword = "Auth:BootstrapPassword";
     public const string OcrEnabled = "Spur:Enabled";
     public const string IndexWorker = "Indexing:Worker";
+    public const string ObservationWorker = "Observations:Worker";
+    public const string ObservationDisabled = "Observations:Disabled";
     public const string WorkbookWorker = "Workbook:Worker";
     public const string PdfWorker = "Pdf:Worker";
     public const string ReaderEndpoint = "Reader:Endpoint";
@@ -178,6 +201,7 @@ public static class SettingNames
     public const string LegacyEndpoint = "AWS_ENDPOINT_URL_S3";
     public const string LegacyRegion = "AWS_REGION";
     public const string LegacyBucket = "S3_BUCKET";
+    public const string ReserveFixtureCsv = "Workbook:ReserveFixtureCsv";
 }
 
 public static class ServiceDefaults
@@ -203,6 +227,25 @@ public static class ServiceDefaults
     public const string AuditFallbackModel = "spur-gemma4";
     public const string LegacyRegion = "us-east-2";
     public const string LegacyBucket = "originals";
+}
+
+public static class ObservationQueue
+{
+    public const string RefreshInvoiceCommand = "refresh-invoice";
+    public const string RepairInvoiceSupplierCommand = "repair-invoice-supplier";
+    public const string RefreshPrintedBomCommand = "refresh-printed-bom";
+    public const int Version = 1;
+    public const int BatchSize = 64;
+    public const int SweepSeconds = 300;
+    public const int LeaseSeconds = 90;
+    public const int ProcessingSeconds = 30;
+    public const int MaxSourceBytes = 16777216;
+    public const string Unavailable = "unavailable";
+    public const string SourceMissing = "observation_source_missing";
+    public const string SourceChanged = "observation_source_changed";
+    public const string OverBudget = "observation_source_over_budget";
+    public const string JobLog = "Observation projection {Id}, attempt {Attempt}: {Outcome}";
+    public const string QueueUnavailable = "Observation queue unavailable; retrying without assuming publication.";
 }
 
 public static class Policy
@@ -333,6 +376,9 @@ public static class Policy
     public const int MirrorRetrySeconds = 5;
     public const int MirrorMaxRetrySeconds = 300;
     public const int MirrorPollSeconds = 2;
+    public const int MaxCsvCellText = 32767;
+    public const int MaxCsvCells = 5000;
+    public const int MaxCsvText = 524288;
 }
 
 public static class ResourceText
@@ -418,6 +464,7 @@ public static class TrackerWire
     public const string OriginUnlinked = "origin_unlinked";
     public const string OriginProofUnavailable = "origin_proof_unavailable";
     public const string OriginConflict = "origin_conflict";
+    public const string OriginBomReviewRequired = "origin_bom_review_required";
     public const string OriginUnresolved = "origin_unresolved";
     public const string MaterialCurrencyMismatch = "material_currency_mismatch";
     public const string MaterialZeroDenominator = "material_zero_denominator";
@@ -507,6 +554,7 @@ public static class Wire
     public const string ParentPath = "..";
     public const string PostgresUrl = "postgresql://";
     public const string PostgresShortUrl = "postgres://";
+    public const string CsvVersion = "native-csv/1";
 }
 
 public static class Media
@@ -653,6 +701,8 @@ public static class WireFields
 
 public static class ValueTrackerWire
 {
+    public const string ObservationUnavailable = "observation_unavailable";
+    public const string ObservationAmbiguous = "observation_ambiguous";
     public const string NotSelected = "not_selected";
     public const string Unavailable = "unavailable";
     public const string RevisionUnconfirmed = "revision_unconfirmed";
@@ -758,6 +808,7 @@ public static class CandidateFields
     public const string Quantity = "quantity";
     public const string NetMass = "netMass";
     public const string SuggestedHs = "suggestedHs";
+    public const string DocumentConfirmedHs = "documentConfirmedHs";
     public const string DocumentDate = "documentDate";
     public const string DocumentType = "documentType";
     public const string ValidFrom = "validFrom";
@@ -951,8 +1002,315 @@ public static class HsWire
     public const string CodePattern = "\\A[0-9]{4}\\.[0-9]{2}\\z";
 }
 
+public static class ObservationWire
+{
+    public const string Available = "available";
+    public const string Partial = "partial";
+    public const string Unclassified = "unclassified";
+    public const string Unavailable = "unavailable";
+    public const string DocumentContext = "document_context";
+    public const string Material = "material";
+    public const string Declaration = "declaration";
+    public const string SourceRow = "source_row";
+    public const string SourceText = "sourceText";
+    public const string Header = "header";
+    public const string Missing = "missing";
+    public const string Observed = "observed";
+    public const string SupplierName = "supplierName";
+    public const string Unit = "unit";
+    public const string Scope = "scope";
+    public const string DocumentIssue = "unmapped_reading";
+    public const string MissingFields = "missing_fields";
+    public const string UnmappedFields = "unmapped_fields";
+    public const string Uncertain = "unresolved_fields";
+    public const string MixedHeader = "ambiguous_columns";
+    public const string RawOnly = "unclassified_row";
+    public const string Invalid = "invalid_publication";
+    public const string Limit = "projection_limit";
+    public const string Hidden = "hidden_sheet_not_read";
+    public const string NoRows = "no_visible_rows";
+    public const string Unsupported = "unsupported_reader";
+    public const string Unattributed = "unattributed_text";
+    public const string PossibleCrop = "incomplete_or_unclassified_text";
+    public const string MissingPriceBasis = "cost_basis_unavailable";
+    public const string CostBasisDate = "costBasisDate";
+    public const int MaxJsonChars = 12582912;
+    public const string CsvInfo = "csv";
+    public const string BlankCells = "blankCells";
+    public const string RowCount = "rowCount";
+}
+
+public static class ObservationDetail
+{
+    public const string SourceFingerprint = "sourceFingerprint";
+    public const string Route = "/{id}/observations";
+    public const string RowKey = "rowKey";
+    public const int DefaultLimit = 10;
+    public const int MaxLimit = 25;
+    public const int MaxRowKeyBytes = 256;
+    public const string Version = "projectionVersion";
+}
+
+public static class ObservationHeaders
+{
+    public const string Aliases = "article=partId|ligne=lineId|référence=partId|reference=partId|quantité=quantity|unité=quantityUnit|coût unitaire=unitCost|coût étendu=extendedCost|devise=currency|révision=revision|revision=revision|origine=declaredOrigin|fournisseur=supplier|nº de lot=lotId|confirmed hs code=documentConfirmedHs|código sa confirmado=documentConfirmedHs|código arancelario confirmado=documentConfirmedHs|code sh confirmé=documentConfirmedHs";
+    public const string BasisDatePrefix = "Cost basis date:";
+}
+
+public static class PrintedInvoiceTable
+{
+    public const int MaxLines = 160;
+    public const string BilingualTitle = "Factura / Invoice ";
+    public const string FrenchTitle = "FACTURE N° ";
+    public const string NumberLabel = "Factura / Invoice No.";
+    public const string FrenchNumberLabel = "Numéro de facture";
+    public const string BilingualSection = "Conceptos / Line Items";
+    public const string FrenchSection = "Détail des articles facturés";
+    public const string BilingualColumns = "Partida / Item|Código / Part No.|Descripción / Description|Fracción / HS|Cantidad / Qty|Precio Unit. / Unit Price (USD)|Importe / Amount (USD)";
+    public const string FrenchColumns = "Code article|Description|Lot|Quantité|Unité|Prix unitaire|Montant";
+    public const string FrenchSummary = "Sommaire des taxes et du total";
+    public const string BilingualSubtotal = "Subtotal (USD)";
+    public const string FrenchCurrency = "Devise";
+    public const string Cad = "CAD";
+    public const string Usd = "USD";
+    public const string Freight = "TRANSPORT";
+    public const string FreightDescription = "Frais de transport";
+    public const string FlatRate = "forfait";
+    public const string FrenchMoney = "^(?:0|[1-9][0-9]{0,8}|[1-9][0-9]{0,2}(?:[ \\u00a0\\u202f][0-9]{3}){1,2}),[0-9]{2} *\\$$";
+    public const string UsdMoney = "^(?:0|[1-9][0-9]{0,8}|[1-9][0-9]{0,2}(?:,[0-9]{3}){1,2})\\.[0-9]{2}$";
+    public const string RowId = "^[A-Za-z0-9][A-Za-z0-9.-]*(?: [A-Za-z0-9.-]+)*$";
+    public const string Unit = "kg";
+}
+
+public static class InvoiceObservation
+{
+    public const string DocumentType = "supplier_invoice";
+    public const string ItemKeySuffix = "/invoice-item";
+    public const int MaxLines = 64;
+    public const int MaxComparisonDigits = 12;
+    public const string SupplierHeading = "Proveedor";
+    public const string BuyerHeading = "Comprador";
+    public const string BuyerHeadings = "comprador|buyer|acheteur";
+    public const string SinglePageMark = "1/1";
+    public const string Titles = "factura de materiales|materials invoice|supplier invoice|invoice|facture de matériaux|facture fournisseur";
+    public const string Sections = "detalle del suministro|supply details|material details|item details|détail de la fourniture|détail des articles";
+    public const string HeaderLabels = "invoiceNumber=factura|número de factura|invoice number|invoice no.|numéro de facture;supplier=proveedor|supplier|fournisseur;documentDate=fecha|fecha de factura|invoice date|date de la facture";
+    public const string ItemLabels = "partId=código de pieza|part number|part code|numéro de pièce;description=descripción|description|désignation;lotId=lote|lot|lot number|batch|numéro de lot;declaredOrigin=país de origen declarado|declared country of origin|pays d’origine déclaré|pays d'origine déclaré;quantity=cantidad|quantity|quantité;unitCost=precio unitario|unit price|unit cost|prix unitaire";
+    public const string Totals = "total facturado|invoice total|total invoiced|total facturé|total de la facture";
+    public const string SpanishUnits = "unidades";
+    public const string QuantityUnits = "units";
+    public const string SpanishCanada = "Canadá";
+    public const string SpanishDateFormat = "d 'de' MMMM 'de' yyyy";
+}
+
+public static class WorkspaceAutomationWire
+{
+    public const string Route = "/api/workspace/automation-summary";
+}
+
+public static class EvidenceDirectoryWire
+{
+    public const string Route = "/api/workspace/evidence/{collection}";
+    public const string Documents = "documents";
+    public const string Results = "results";
+    public const string Products = "products";
+    public const string Materials = "materials";
+    public const string Suppliers = "suppliers";
+    public const string Certificates = "certificates";
+    public const string Exceptions = "exceptions";
+    public const string Query = "q";
+    public const string Status = "status";
+    public const string Kind = "kind";
+    public const string Sort = "sort";
+    public const string ScopeKey = "scopeKey";
+    public const string DocumentId = "documentId";
+    public const string Limit = "limit";
+    public const string Cursor = "cursor";
+    public const string Newest = "newest";
+    public const string Oldest = "oldest";
+    public const string Name = "name";
+    public const string NameDescending = "name-desc";
+    public const string AwaitingReading = "awaiting_reading";
+    public const string Queued = "queued";
+    public const string Processing = "processing";
+    public const string AwaitingProjection = "awaiting_projection";
+    public const string Document = "document";
+    public const string Bom = "bill_of_materials";
+    public const string Mixed = "mixed_document";
+    public const string ProductRevision = "product_revision";
+    public const string SupplierMention = "supplier_mention";
+    public const int CursorVersion = 1;
+    public const int CursorLength = 87;
+    public const int MaxLimit = 50;
+    public const int DefaultLimit = 25;
+    public const int MaxScopeBytes = 256;
+    public const int MaxQueryChars = 128;
+    public const int MaxLabelChars = 256;
+    public const int MaxFieldsPerItem = 32;
+    public const int QuerySeconds = 8;
+}
+
+public static class ProofCaseWire
+{
+    public const string Route = "/{id}/proof-case";
+    public const string SourceDocumentId = "sourceDocumentId";
+    public const string SourceProjectionVersion = "sourceProjectionVersion";
+    public const string SourceRowKey = "sourceRowKey";
+    public const string RowClaim = "row";
+    public const string MetadataClaim = "metadata";
+    public const string Establish = "establish";
+    public const string Link = "link";
+    public const string Renew = "renew";
+    public const string Rely = "rely";
+    public const string Missing = "missing";
+    public const string Legacy = "legacy";
+    public const string Scoped = "scoped";
+    public const string Ambiguous = "ambiguous";
+    public const string Unsupported = "unsupported";
+    public const string Unreviewable = "proof_case_row_not_reviewable";
+    public const string IdentityReviewRequired = "proof_case_identity_review_required";
+    public const string BaselineRequired = "proof_case_baseline_required";
+    public const string SelectedSourceRequired = "proof_case_source_required";
+    public const string ExactSourceUnconfirmed = "proof_case_source_unconfirmed";
+    public const string RenewalRequired = "proof_case_source_requires_renewal";
+    public const string BaselineAmbiguous = "proof_case_baseline_ambiguous";
+    public const string BaselineInactive = "proof_case_baseline_inactive";
+    public const string AlreadyLinked = "proof_case_source_already_linked";
+    public const string Disabled = "proof_case_disabled";
+}
+
+public static class ApplicabilityWire
+{
+    public const string Route = "/{id}/applicability";
+    public const int MaxMatches = 20;
+    public const string Usable = "usable";
+    public const string Restricted = "restricted";
+    public const string Historical = "historical";
+    public const string Candidate = "candidate";
+    public const string Ambiguous = "ambiguous";
+    public const string IdentityMismatch = "applicability_identity_mismatch";
+    public const string LotMismatch = "applicability_lot_mismatch";
+    public const string SupplierMismatch = "applicability_supplier_mismatch";
+    public const string RevisionMismatch = "applicability_revision_mismatch";
+    public const string IdentityUncertain = "applicability_identity_uncertain";
+    public const string ScopeUnconfirmed = "applicability_scope_unconfirmed";
+    public const string DateUnconfirmed = "applicability_validity_unconfirmed";
+    public const string Expired = "applicability_expired";
+    public const string NotCurrent = "applicability_not_yet_valid";
+    public const string NotConfirmed = "applicability_unconfirmed";
+    public const string MatchNotUnique = "applicability_match_not_unique";
+    public const string SourceVersionChanged = "applicability_source_version_changed";
+    public const string LinkInactive = "applicability_link_inactive";
+    public const string CurrentTrackerProof = "applicability_current_tracker_proof";
+    public const string NotCurrentTrackerProof = "applicability_not_current_tracker_proof";
+    public const string LookupUnsupported = "unsupported_kind";
+    public const string LookupInsufficient = "insufficient_identity";
+    public const string LookupLimited = "limited";
+    public const string LookupSearched = "searched";
+    public const string OriginConflict = "applicability_origin_conflict";
+    public const string OriginUnconfirmed = "applicability_origin_unconfirmed";
+}
+
+public static class WorkContinuationWire
+{
+    public const string Route = "/api/workspace/continuation";
+    public const string Empty = "empty";
+    public const string Ready = "ready";
+    public const string Unavailable = "unavailable";
+    public const string ReadOnly = "read_only";
+    public const string Row = "row";
+    public const string Exception = "exception";
+    public const string Review = "review";
+    public const int MaxBody = 4096;
+    public const int RequestShape = 1;
+}
+
+public static class TabularSchemas
+{
+    public const string CustomerMaster = "cust_code=customerId|name=customerName|status=recordStatus|currency=currency";
+    public const string VendorMaster = "vendor_code=supplierId|vendor_name=supplier|status=recordStatus|currency=currency";
+    public const string ErpBom = "parent_item=productId|parent_rev=revision|seq=lineId|component_item=partId|component_desc=description|qty_per=quantity|uom=quantityUnit|std_cost=unitCost|ext_std_cost=extendedCost|vendor_code=supplierId|currency=currency";
+    public const string InvoiceRegister = "invoice no.=invoiceNumber|invoice date=documentDate|vendor=supplierId|vendor name=supplier|po ref=purchaseOrder|description=description|cur=currency|total=invoiceTotal|total cad=invoiceTotalCad|status=recordStatus";
+    public const string ApprovedSupplierRegister = "code=supplierId|supplier=supplier|commodity=description|status=recordStatus";
+    public const string DrawingRegister = "drawing no.=drawingId|rev=revision|title=description|part no.=partId|rev date=documentDate|status=recordStatus";
+    public const string RoutingRegister = "op=operationId|operation=description|work centre=workCenter|equipment / gauge=equipment";
+    public const string CustomerIdentity = "customerId";
+    public const string CustomerName = "customerName";
+    public const string DrawingIdentity = "drawingId";
+    public const string OperationIdentity = "operationId";
+    public const string InvoiceTotal = "invoiceTotal";
+    public const string InvoiceTotalCad = "invoiceTotalCad";
+    public const string CurrencyCad = "CAD";
+    public const string CustomerAnchors = "cust_id|cust_code|name|address1|country|status";
+    public const string VendorAnchors = "vendor_id|vendor_code|vendor_name|address1|country|status";
+    public const string ErpBomAnchors = "parent_item|parent_rev|seq|component_item|component_desc|qty_per|uom";
+    public const string InvoiceAnchors = "vendor|vendor name|invoice no.|invoice date|cur|total|total cad";
+    public const string ApprovedSupplierAnchors = "code|supplier|commodity|basis of approval|status";
+    public const string DrawingAnchors = "drawing no.|rev|title|part no.|rev date";
+    public const string RoutingAnchors = "op|operation|work centre|equipment / gauge";
+}
+
+public static class PrintedBom
+{
+    public const string Section = "BOM Details";
+    public const string KeySuffix = "/printed-bom-component";
+}
+
+public static class PrintedRecord
+{
+    public const int LineBudget = 45;
+    public const int TitleBudget = 16;
+    public const string KeySuffix = "/printed-record";
+    public const string IdentifierBoundary = "(?=$|[\\s|,;])";
+    public const string DatePattern = "^(?:invoice date|document date|date de facture|date)\\s*[:#]?\\s*(?<id>\\d{4}-\\d{2}-\\d{2})(?=$|[\\s|,;])";
+    public const string IsoDate = "yyyy-MM-dd";
+    public const string IdentifierCapture = "id";
+    public const string InvoiceType = "supplier_invoice";
+    public const string InvoiceHeading = "^\\s*(?:(?:(?:commercial |supplier )?invoice|facture(?: commerciale)?)(?:\\s*(?:(?:no\\.?|n[°º]|number|#)\\s*[:.#-]?\\s*)?[A-Z0-9][A-Z0-9./_-]*\\d[A-Z0-9./_-]*)?)\\s*[:#|-]?\\s*$";
+    public const string InvoiceReference = "^(?:(?:invoice(?:\\s+(?:no\\.?|number)|\\s*#)|inv[.#]|facture\\s*(?:n[°ºo]\\.?|#)))\\s*[:#]?\\s+(?<id>[A-Z0-9][A-Z0-9./_-]{1,45})(?=$|[\\s|,;])";
+    public const string InvoiceField = "invoiceNumber";
+    public const string PackingType = "packing_list";
+    public const string PackingHeading = "^\\s*(?:(?:packing (?:list|slip)|liste de colisage|bordereau de livraison)(?:\\s*(?:(?:no\\.?|n[°º]|number|#)\\s*[:.#-]?\\s*)?[A-Z0-9][A-Z0-9./_-]*\\d[A-Z0-9./_-]*)?)\\s*[:#|-]?\\s*$";
+    public const string PackingReference = "^(?:packing (?:slip|list)(?:\\s+(?:no\\.?|number)|\\s*#)?)\\s*[:#]?\\s+(?<id>[A-Z0-9][A-Z0-9./_-]{1,45})(?=$|[\\s|,;])";
+    public const string PackingField = "shipmentReference";
+    public const string PurchaseType = "purchase_order";
+    public const string PurchaseHeading = "^\\s*(?:(?:purchase order|bon de commande)(?:\\s*(?:(?:no\\.?|n[°º]|number|#)\\s*[:.#-]?\\s*)?[A-Z0-9][A-Z0-9./_-]*\\d[A-Z0-9./_-]*)?)\\s*[:#|-]?\\s*$";
+    public const string PurchaseReference = "^(?:(?:purchase order|p\\.?o\\.?)(?:\\s+(?:no\\.?|number)|\\s*#)?)\\s*[:#]?\\s+(?<id>[A-Z0-9][A-Z0-9./_-]{1,45})(?=$|[\\s|,;])";
+    public const string PurchaseField = "purchaseOrder";
+    public const string QuoteType = "quotation";
+    public const string QuoteHeading = "^\\s*(?:(?:(?:sales )?(?:quote|quotation)|devis)(?:\\s*(?:(?:no\\.?|n[°º]|number|#)\\s*[:.#-]?\\s*)?[A-Z0-9][A-Z0-9./_-]*\\d[A-Z0-9./_-]*)?)\\s*[:#|-]?\\s*$";
+    public const string QuoteReference = "^(?:(?:quote|quotation|devis)(?:\\s+(?:no\\.?|number)|\\s*#)?)\\s*[:#]?\\s+(?<id>[A-Z0-9][A-Z0-9./_-]{1,45})(?=$|[\\s|,;])";
+    public const string QuoteField = "quotationReference";
+    public const string MillType = "mill_test_report";
+    public const string MillHeading = "^\\s*(?:(?:mill test report(?:\\s*[/–—-]\\s*certificate of inspection)?|material test report)(?:\\s*(?:(?:no\\.?|n[°º]|number|#)\\s*[:.#-]?\\s*)?[A-Z0-9][A-Z0-9./_-]*\\d[A-Z0-9./_-]*)?)\\s*[:#|-]?\\s*$";
+    public const string MillReference = "^(?:(?:heat|lot|batch)\\s+(?:number|no\\.?))\\s*[:#]?\\s+(?<id>[A-Z0-9][A-Z0-9./_-]{1,45})(?=$|[\\s|,;])";
+    public const string MillField = "lotId";
+    public const string CalibrationType = "calibration_certificate";
+    public const string CalibrationHeading = "^\\s*(?:(?:calibration certificate|certificat d[’']étalonnage)(?:\\s*(?:(?:no\\.?|n[°º]|number|#)\\s*[:.#-]?\\s*)?[A-Z0-9][A-Z0-9./_-]*\\d[A-Z0-9./_-]*)?)\\s*[:#|-]?\\s*$";
+    public const string CalibrationReference = "^(?:(?:certificate|certificat)(?:\\s+(?:number|no\\.?|n[°º])|\\s*#)?)\\s*[:#]?\\s+(?<id>[A-Z0-9][A-Z0-9./_-]{1,45})(?=$|[\\s|,;])";
+    public const string CalibrationField = "certificateReference";
+    public const string ConformanceType = "certificate_of_conformance";
+    public const string ConformanceHeading = "^\\s*(?:(?:certificate of (?:conformance|conformity)|certificat de conformité)(?:\\s*(?:(?:no\\.?|n[°º]|number|#)\\s*[:.#-]?\\s*)?[A-Z0-9][A-Z0-9./_-]*\\d[A-Z0-9./_-]*)?)\\s*[:#|-]?\\s*$";
+    public const string ConformanceReference = "^(?:(?:lot|heat)\\s+(?:number|no\\.?)|numéro de lot)\\s*[:#]?\\s+(?<id>[A-Z0-9][A-Z0-9./_-]{1,45})(?=$|[\\s|,;])";
+    public const string ConformanceField = "lotId";
+    public const string SpecType = "product_specification";
+    public const string SpecHeading = "^\\s*(?:(?:product specification sheet)(?:\\s*(?:(?:no\\.?|n[°º]|number|#)\\s*[:.#-]?\\s*)?[A-Z0-9][A-Z0-9./_-]*\\d[A-Z0-9./_-]*)?)\\s*[:#|-]?\\s*$";
+    public const string SpecReference = "^(?:part\\s+(?:number|no\\.?))\\s*[:#]?\\s+(?<id>[A-Z0-9][A-Z0-9./_-]{1,45})(?=$|[\\s|,;])";
+    public const string SpecField = "partId";
+    public const string ChangeType = "engineering_change_notice";
+    public const string ChangeHeading = "^\\s*(?:(?:engineering change notice)(?:\\s*(?:(?:no\\.?|n[°º]|number|#)\\s*[:.#-]?\\s*)?[A-Z0-9][A-Z0-9./_-]*\\d[A-Z0-9./_-]*)?)\\s*[:#|-]?\\s*$";
+    public const string ChangeReference = "^(?:part\\s+(?:number|no\\.?))\\s*[:#]?\\s+(?<id>[A-Z0-9][A-Z0-9./_-]{1,45})(?=$|[\\s|,;])";
+    public const string ChangeField = "partId";
+    public const string BomType = "bill_of_materials";
+    public const string BomHeading = "^\\s*(?:(?:bill of materials)(?:\\s*(?:(?:no\\.?|n[°º]|number|#)\\s*[:.#-]?\\s*)?[A-Z0-9][A-Z0-9./_-]*\\d[A-Z0-9./_-]*)?)\\s*[:#|-]?\\s*$";
+    public const string BomReference = "^(?:part\\s+(?:number|no\\.?))\\s*[:#]?\\s+(?<id>[A-Z0-9][A-Z0-9./_-]{1,45})(?=$|[\\s|,;])";
+    public const string BomField = "partId";
+    public const int PatternTimeoutMs = 100;
+}
+
 public static class AuditWire
 {
+    public const string Excerpt = "excerpt";
     public const string Conflict = "conflict";
     public const string MissingEvidence = "missing_evidence";
     public const string Mismatch = "mismatch";

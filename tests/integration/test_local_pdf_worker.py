@@ -49,7 +49,7 @@ class LocalPdfWorker(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         """Start a disposable API and database with no reader, model service or embedding lane."""
-        cls.addClassCleanup(api.compose, "--profile", "local-pdf", "down", "-v", "--remove-orphans", "--rmi", "local")
+        cls.addClassCleanup(api.compose, "down", "-v", "--remove-orphans", "--rmi", "local")
         api.compose("up", "--build", "-d", "--wait", "api")
         api.DocumentsAPI.ready()
 
@@ -63,12 +63,12 @@ class LocalPdfWorker(unittest.TestCase):
         return result["id"]
 
     def test_local_receipt_publishes_bounded_geometry_without_indexing(self):
-        """Check opt-in activation, original pages, exact word text, box coordinates and disjoint queue selection."""
+        """Verify backlogged work is claimed when the PDF service starts beside the running API."""
         doc = self.upload("invented-colors.pdf", "application/pdf", synthetic_pdf())
         csv = self.upload("unrelated.csv", "text/csv", b"unrelated,item\nNO-OP,42\n")
         wait_state(doc, "Queued", 0)
         # Do not recreate the already healthy API and its reserved ephemeral test port.
-        api.compose("--profile", "local-pdf", "up", "--build", "--no-deps", "-d", "--wait", "pdf-worker")
+        api.compose("up", "--build", "--no-deps", "-d", "--wait", "pdf-worker")
         wait_state(doc, "Completed", 1, 60)
         result = api.DocumentsAPI.http(f"/api/documents/{doc}/result")[2]
         self.assertEqual(result["readerVersion"], "local-pdf/1:tesseract")
@@ -110,7 +110,7 @@ class LocalPdfWorker(unittest.TestCase):
 
     def test_reviewed_certificate_period(self):
         """Read a fresh optical table, approve its envelope progressively and recheck evidence after withdrawal."""
-        api.compose("--profile", "local-pdf", "up", "--build", "--no-deps", "-d", "--wait", "pdf-worker")
+        api.compose("up", "--build", "--no-deps", "-d", "--wait", "pdf-worker")
         today = datetime.now(timezone.utc).date()
         period = [(today + timedelta(days=delta)).isoformat() for delta in (-30, 30)]
         doc = self.upload("synthetic-period.pdf", "application/pdf", reverse_text_table(period))

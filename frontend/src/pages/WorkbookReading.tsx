@@ -14,10 +14,11 @@ const absenceLabels = {
 export function WorkbookReading({ sheets, fragments, target }: { sheets: WorkbookSheet[]; fragments: Fragment[];
   target?: { sheet: string; range: string } }) {
   const targetCell = useRef<HTMLTableCellElement>(null);
+  const blankTarget = useRef<HTMLLIElement>(null);
   const targetSheet = target?.sheet;
   const targetRange = target?.range;
   useEffect(() => {
-    const cell = targetCell.current;
+    const cell = targetCell.current ?? blankTarget.current;
     if (!cell || !targetSheet || !targetRange) return;
     const details = cell.closest("details");
     if (details) details.open = true;
@@ -53,7 +54,8 @@ export function WorkbookReading({ sheets, fragments, target }: { sheets: Workboo
         {sheet.nonValueCells.length > 0 && <>
           <h4>{t("workbook.emptyHeading")}</h4>
           <ul>{sheet.nonValueCells.map(({ address, state }) =>
-            <li key={address}><strong>{address}</strong> · {t(absenceLabels[state])}</li>,
+            <li key={address} tabIndex={-1} data-reading-cell={address}
+              ref={sheet.name === targetSheet && address === targetRange ? blankTarget : undefined}><strong>{address}</strong> · {t(absenceLabels[state])}</li>,
           )}</ul>
         </>}
       </details>;

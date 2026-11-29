@@ -20,7 +20,7 @@ namespace HackthonSpurs.Worker.Composition;
 
 internal static class WorkerComposition
 {
-    /// <summary>Register shared persistence and exactly one document or index lane.</summary>
+    /// <summary>Register shared persistence and the selected queue lanes.</summary>
     /// <param name="builder">Worker builder supplying services, configuration and hosting settings.</param>
     /// <returns>True when the index lane was selected and needs a provider validation at startup.</returns>
     internal static bool Register(HostApplicationBuilder builder)
@@ -28,6 +28,12 @@ internal static class WorkerComposition
         var config = builder.Configuration;
         var connection = DocumentConnections.Runtime(config);
         builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(connection));
+
+        if (config.GetValue<bool>(SettingNames.ObservationWorker))
+        {
+            RegisterObservationLane(builder.Services, config);
+            return false;
+        }
 
         if (config.GetValue<bool>(SettingNames.MirrorWorker))
         {
@@ -57,6 +63,17 @@ internal static class WorkerComposition
             throw new InvalidOperationException(ResourceText.RequireIndexing);
     }
 
+    /// <summary>Enable provider-free projection polling unless disabled for this host.</summary>
+    /// <param name="services">Host service registrations.</param>
+    /// <param name="config">Observation worker settings.</param>
+    private static void RegisterObservationLane(IServiceCollection services, IConfiguration config)
+    {
+        if (config.GetValue<bool>(SettingNames.ObservationDisabled)) return;
+        services.AddSingleton<IObservationJobs, PostgresObservationJobs>();
+        services.AddSingleton<ProcessObservationJob>();
+        services.AddHostedService<ObservationWorker>();
+    }
+
     /// <summary>Configure one document queue, its private reader and the corresponding processing limits.</summary>
     /// <param name="services">Host registrations for the document lane.</param>
     /// <param name="config">Settings for originals, the private reader and OCR budgets.</param>
@@ -78,8 +95,10 @@ internal static class WorkerComposition
         if (config.GetValue<bool>(SettingNames.WorkbookWorker))
         {
             services.AddSingleton<IReadingJobs>(sp =>
-                new PostgresReadingJobs(sp.GetRequiredService<NpgsqlDataSource>(), ReadingLane.Workbook, string.Empty));
-            services.AddSingleton<IDocumentReader, NativeWorkbookReader>();
+                new PostgresReadingJobs(sp.GetRequiredService<NpgsqlDataSource>(), ReadingLane.Workbook, FixtureLane.Hash,
+                    config.GetValue<bool>(SettingNames.ReserveFixtureCsv)));
+            services.AddSingleton<IDocumentReader, NativeTabularReader>();
+            RegisterObservationLane(services, config);
             return;
         }
 

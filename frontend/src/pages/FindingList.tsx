@@ -1,3 +1,4 @@
+import { LocalChecksHelp } from "../components/LocalChecksHelp";
 import { sourceHref } from "../data/sourceHref";
 import type { Finding } from "../data/types";
 import { t as msg } from "../i18n/messages";
@@ -30,9 +31,9 @@ function ForgetSources({ finding, onForget }: { finding: Finding; onForget: (id:
   const ids = [...new Set(finding.sources.flatMap((s) => (s.documentId ? [s.documentId] : [])))];
   if (!ids.length) return null;
   return (
-    <button type="button" className="btn btn--sm btn--ghost pr__forget" title={msg("links.forgetHint")}
+    <div className="local-check-actions"><button type="button" className="btn btn--sm btn--ghost pr__forget"
       onClick={() => ids.forEach(onForget)}>
       {msg(ids.length > 1 ? "links.forgetMany" : "links.forget", ids.length)}
-    </button>
+    </button><LocalChecksHelp text={msg("links.forgetHint")} label={msg("links.help")} /></div>
   );
 }

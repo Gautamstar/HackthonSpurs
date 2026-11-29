@@ -80,7 +80,7 @@ internal static class OcrCandidateRules
     }
 
     /// <summary>Read explicit assignments on this line only, appending all usable or explicitly unresolved assertions.</summary>
-    private static List<CandidateAssertion> ReadLine(CandidateLocator locator, string line)
+    internal static List<CandidateAssertion> ReadLine(CandidateLocator locator, string line)
     {
         List<CandidateAssertion> assertions = [];
         foreach (var segment in line.Split(';', '|', '\t')) ReadSegment(locator, segment.TrimStart(), assertions);

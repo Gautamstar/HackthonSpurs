@@ -35,11 +35,12 @@ class DocumentWorker(unittest.TestCase):
     def setUpClass(cls):
         """Start the synthetic Worker stack and wait for the test API."""
         cls.addClassCleanup(compose, "--profile", "synthetic", "down", "-v", "--remove-orphans", "--rmi", "local")
+        api.ENV["RESERVE_FIXTURE_CSV"] = "true"
         compose("--profile", "synthetic", "up", "--build", "-d", "--wait")
         api.DocumentsAPI.ready()
 
     def test_bytes_not_filename_and_idempotent_publication(self):
-        """Verify only allowlisted bytes are read and replay produces the same persisted result."""
+        """Reserve only exact fixture bytes for HTTP; other CSV reads locally and replay preserves the receipt."""
         other = upload(FIXTURE.replace(b"014", b"015"))
         key = str(uuid.uuid4())
         doc = upload(key=key)
@@ -49,7 +50,10 @@ class DocumentWorker(unittest.TestCase):
         self.assertEqual((result["documentId"], result["readerVersion"]), (doc, "synthetic-fixture/1"))
         self.assertEqual(result["fragments"], [{"text": "DEMO-ONLY-014", "method": "native",
                          "locator": {"kind": "csvCell", "row": 2, "column": 1}}])
-        wait_state(other, "Queued", 0)
+        wait_state(other, "Completed", 1)
+        native = api.DocumentsAPI.http("/api/documents/" + other + "/result")[2]
+        self.assertEqual(native["readerVersion"], "native-csv/1")
+        self.assertEqual(len(native["fragments"]), 4)
 
     def test_crash_then_reclaim_and_reject_expired_reply(self):
         """Transfer a lease during reading and verify its previous owner cannot publish stale evidence."""

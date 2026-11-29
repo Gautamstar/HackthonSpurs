@@ -2,32 +2,12 @@ using System.IO.Compression;
 using System.Xml;
 using HackthonSpurs.Application.Processing;
 using HackthonSpurs.Resources;
-using HackthonSpurs.Worker.Processing;
 
 namespace HackthonSpurs.Worker.Workbooks;
 
-/// <summary>Read a local worksheet package without invoking a converter, OCR, or a network client.</summary>
-/// <param name="original">Verified originals loader for this worker.</param>
-internal sealed class NativeWorkbookReader(VerifiedOriginal original) : IDocumentReader
+/// <summary>Interpret a local worksheet package without evaluating formulas or invoking a converter.</summary>
+internal static class NativeWorkbookReader
 {
-    /// <summary>Verify the local claim and parse stored workbook evidence within the job deadline.</summary>
-    /// <param name="claim">Lease and expected original metadata for this attempt.</param>
-    /// <param name="stopping">Worker shutdown signal.</param>
-    public async Task<ReadOutcome> ReadAsync(ReadingClaim claim, CancellationToken stopping)
-    {
-        if (claim.SendToOcr || claim.MediaType != Media.Workbook) return new(Error: Errors.WorkbookUnreadable.Code);
-        if (claim.ByteCount > Policy.MaxDocumentBytes) return new(Error: Errors.WorkbookOverBudget.Code);
-        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(stopping);
-        deadline.CancelAfter(TimeSpan.FromSeconds(Policy.WorkbookSeconds));
-        try
-        {
-            var (bytes, failure) = await original.LoadAsync(claim, Policy.MaxDocumentBytes, claim.Hash, deadline.Token);
-            return bytes is null ? failure! : ReadPackage(claim.Id, bytes, deadline.Token);
-        }
-        catch (OperationCanceledException) when (!stopping.IsCancellationRequested)
-        { return new(Error: Errors.DocumentTimeout.Code); }
-    }
-
     /// <summary>Project only fully read, verified XML parts from bounded XLSX bytes into a single result.</summary>
     /// <param name="id">Receipt attached to this reading.</param>
     /// <param name="bytes">Original XLSX bytes verified by the caller.</param>

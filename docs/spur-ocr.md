@@ -37,7 +37,9 @@ fails locally. Partial readings are not published. Originals remain untouched.
 
 ## Send a document to OCR
 
-Start the frontend with `npm --prefix frontend run dev:api` and open [Documents](http://127.0.0.1:5173/#/documents). Select a file and click **Send to OCR**. There is no checkbox; selecting a file sends nothing. **Upload document locally** remains available for PDF/XLSX/CSV without sending anything to SPUR. To obtain [native XLSX cell locators](api/README.md#native-workbook-evidence) instead of printed pages, use the local action and start the `workbook-worker` service.
+Start the frontend with `npm --prefix frontend run dev:api` and open [Documents](http://127.0.0.1:5173/#/documents). Review the route shown beside each filename and click **Upload and process**. Selecting files alone sends nothing. XLSX and CSV are read by local workers (including [native XLSX cell locators](api/README.md#native-workbook-evidence)); PDF, PNG and JPEG go to SPUR for OCR and optional transcript indexing. A mixed selection uses the same button. Convert legacy XLS to XLSX first: it is not submitted. An error never switches a file to the other route.
+
+The table below describes the explicit OCR **API** contract, which also supports formats not offered for OCR by the Documents UI.
 
 | Original | What SPUR receives |
 |---|---|

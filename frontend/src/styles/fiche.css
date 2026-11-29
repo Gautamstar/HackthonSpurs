@@ -1,0 +1,37 @@
+.fiche { max-width: 74rem; min-width: 0; overflow-wrap: anywhere; }
+.fiche h1 { font-size: clamp(1.4rem, 2vw, 1.9rem); line-height: 1.2; margin-block: .25rem .6rem; }
+.fiche :is(h2, h3) { margin-block: 1.5rem .4rem; }
+.fiche .fiche-eyebrow, .fiche-meta { color: var(--ink-2); font-size: .9rem; }
+.fiche .fiche-eyebrow { margin: .9rem 0 .2rem; font-weight: 700; }
+.fiche-heading > p { max-width: 78ch; }
+.fiche-ready { color: var(--ok-fg); }
+.reading-notes > summary { cursor: pointer; inline-size: fit-content; }
+.fiche aside { border-inline-start: .2rem solid var(--warn-fg); padding: .1rem 1rem; background: var(--warn-bg); color: var(--warn-fg); }
+.fiche aside :is(h2, h3) { margin-block-start: .45rem; }
+.fiche-actions { display: flex; flex-wrap: wrap; gap: .75rem 1.4rem; margin-block: 1.15rem; }
+.fiche-rows, .fiche-relations > ul { list-style: none; padding: 0; margin: .5rem 0; }
+.fiche-rows > li, .fiche-relations > ul > li { border-block-start: 1px solid var(--line); padding: .8rem 0; }
+.fiche-rows > li > a { font-weight: 700; }
+.fiche-rows > li > span { display: block; font-size: .9rem; }
+.fiche-reasons, .fiche-evidence { padding-inline-start: 1.25rem; margin: .35rem 0; }
+.fiche-table-wrap { max-width: 100%; overflow-x: auto; }
+.fiche-fields { width: 100%; border-collapse: collapse; }
+.fiche-fields :is(th,td) { text-align: start; vertical-align: top; padding: .6rem; border-bottom: 1px solid var(--line); }
+.fiche-fields thead { background: var(--surface-2); }
+.fiche-fields td { white-space: pre-wrap; }
+.fiche-relations details { margin-block: .55rem; }
+.fiche-relations summary { cursor: pointer; color: var(--link); }
+.fiche-citation { padding: .8rem; border-inline-start: .25rem solid var(--accent); background: var(--surface-2); }
+.fiche-source-target:focus, [data-reading-cell]:focus, .fiche-relations details[data-fiche-comparison] a:focus {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+@media (max-width: 45rem) {
+  .fiche-fields thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .fiche-fields, .fiche-fields tbody, .fiche-fields tr { display: block; }
+  .fiche-fields tr { padding-block: .6rem; border-bottom: 1px solid var(--line); }
+  .fiche-fields :is(td,th) { display: block; border: none; padding: .15rem 0; }
+  .fiche-fields th { color: var(--ink-2); }
+  .fiche-fields td::before { content: attr(data-label) ": "; font-weight: 700; }
+  .fiche-fields td:last-child .fiche-evidence { display: inline-block; vertical-align: top; }
+}

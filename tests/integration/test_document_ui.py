@@ -23,6 +23,8 @@ class WorkspaceBrowser(unittest.TestCase):
     def setUpClass(cls):
         """Start isolated API, Vite and browser processes and register cleanup."""
         cls.addClassCleanup(compose, *cls.profiles, "down", "-v", "--remove-orphans", "--rmi", "local")
+        if "synthetic" in cls.profiles:
+            backend.ENV["RESERVE_FIXTURE_CSV"] = "true"
         compose(*cls.profiles, "up", "--build", "-d", "--wait")
         backend.DocumentsAPI.ready(authenticate=cls.authenticate_fixture)
         api_port = backend.DocumentsAPI.base.rsplit(":", 1)[1]
@@ -76,7 +78,8 @@ class DocumentBrowser(WorkspaceBrowser):
         page.goto(self.url)
         page.locator("#document-file").set_input_files(
             str(ROOT / "backend/Testing/HackthonSpurs.Reader.Fixture/worker-demo.csv"))
-        page.get_by_role("button", name="Upload document locally", exact=True).click()
+        page.get_by_role("button", name="Upload and process", exact=True).click()
+        page.get_by_role("link", name="Technical reading", exact=True).click()
         expect(self.receipt_status(page)).to_have_text("Completed · Attempt 1", timeout=20000)
         expect(page.get_by_role("heading", name="Reading · synthetic-fixture/1")).to_be_visible()
         expect(page.get_by_text("Row 2, column 1")).to_be_visible()
@@ -103,14 +106,17 @@ class DocumentBrowser(WorkspaceBrowser):
         """Lose the first receipt, replay it, reload and verify a located reading warning."""
         page = self.workspace_page()
         page.goto(self.url)
-        expect(page.get_by_role("button", name="Send to OCR", exact=True)).to_have_count(0)
-        upload = page.get_by_role("button", name="Upload document locally", exact=True)
+        upload = page.get_by_role("button", name="Upload and process", exact=True)
+        expect(upload).to_be_disabled()
         file = page.locator("#document-file")
         file.set_input_files({"name": "empty.csv", "mimeType": "text/csv", "buffer": b""})
-        expect(page.get_by_role("button", name="Send to OCR", exact=True)).to_be_visible()
+        expect(page.get_by_text("Local · spreadsheet", exact=True)).to_be_visible()
         upload.click()
-        expect(page.get_by_role("alert")).to_contain_text("non-empty")
+        expect(page.get_by_role("status").filter(has_text="non-empty")).to_be_visible()
 
+        # Keep this one warning example queued independently of default native CSV processing.
+        compose("stop", "workbook-worker")
+        self.addCleanup(compose, "start", "workbook-worker")
         accepted = {}
         def lose_receipt(route):
             """Lose the first upload response only, never intercept an inventory read or replay."""
@@ -124,23 +130,25 @@ class DocumentBrowser(WorkspaceBrowser):
         page.route("**/api/documents", lose_receipt)
         file.set_input_files({"name": "sample.csv", "mimeType": "text/csv", "buffer": CSV})
         upload.click()
-        expect(page.get_by_role("alert")).to_contain_text("Retry this submission")
+        expect(page.get_by_role("status").filter(has_text="Retry this submission")).to_be_visible()
         upload.click()
-        expect(self.receipt_status(page)).to_have_text("Queued · Attempt 0")
+        expect(page.get_by_text("Waiting for reading", exact=True)).to_be_visible()
         doc = str(uuid.UUID(accepted["id"]))
-        self.assertTrue(page.url.endswith("/documents/" + doc))
+        self.assertTrue(page.url.endswith("/documents/" + doc + "/fiche"))
+        page.get_by_role("link", name="Technical reading", exact=True).click()
+        expect(self.receipt_status(page)).to_have_text("Queued · Attempt 0")
         key = str(uuid.UUID(accepted["key"]))
         self.assertEqual(sql(f"""SELECT "Id" FROM document_jobs WHERE "OperationKey"='{key}';"""), doc)
         page.reload()
         expect(self.receipt_status(page)).to_have_text("Queued · Attempt 0")
 
-        # Private fixture stands in for future Worker publication, not a real reading.
+        # Private fixture stands in for a Worker publication, not a real reading.
         result = dict(RESULT_EXAMPLES["unreadableSection"]["value"], documentId=doc)
         sql(f"""UPDATE document_jobs SET "State"='Completed', "Attempt"=1,
             "ResultJson"=$fixture${json.dumps(result)}$fixture$ WHERE "Id"='{doc}';""")
         expect(page.get_by_role("heading", name="Reading warnings")).to_be_visible(timeout=10000)
         expect(page.get_by_text(result["warnings"][0]["message"], exact=False)).to_be_visible()
-        page.goto(self.url + "/" + str(uuid.uuid4()))
+        page.goto(self.url + "/" + str(uuid.uuid4()) + "/reading")
         expect(self.receipt_status(page)).to_contain_text("unknown")
 
 

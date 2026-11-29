@@ -1,6 +1,15 @@
 {
   "unknown": "Something went wrong. Try again in a moment.",
   "messages": {
+    "invalid_work_continuation_request": "Check the continuation target and version.",
+    "work_continuation_body_too_large": "The continuation request exceeds its size limit.",
+    "work_continuation_version_conflict": "Your saved task changed. Reload it before saving again.",
+    "work_continuation_operation_conflict": "This continuation operation ID was used for a different request.",
+    "work_continuation_target_unavailable": "This task is no longer available at the selected source and version.",
+    "invalid_proof_case": "Select one exact proof case and one supported action.",
+    "proof_case_disabled": "Scoped proof writes are disabled.",
+    "proof_case_changed": "This proof case changed. Reopen it before making another decision.",
+    "proof_case_unavailable": "The exact material, source or decision cannot support this action.",
     "invalid_request": "Exactly one non-empty file and a valid Idempotency-Key are required.",
     "invalid_document_inventory_request": "Check the document inventory page limits and try again.",
     "invalid_review_request": "Check the assertion, review fields and page limits and try again.",
@@ -77,6 +86,9 @@
     "candidate_projection_over_budget": "The reading exceeds the candidate projection limits. Review the original reading.",
     "ocr_record_boundaries_unverified": "OCR did not verify record boundaries on this page. Review the original before treating any lines or fields as part of the same record.",
     "workbook_unreadable": "The workbook is malformed, uses unsupported workbook features, or contains a disallowed active part.",
+    "csv_unreadable": "This file does not contain readable UTF-8 CSV using commas and valid quoting.",
+    "csv_over_budget": "The native CSV reading exceeds the supported file, cell or text limits.",
+    "csv_no_values": "The CSV contains no nonempty field values.",
     "workbook_over_budget": "The native workbook reading exceeds the configured package, cell or text limits.",
     "workbook_no_values": "No nonempty stored values were found in this visible worksheet. Missing formula caches were not calculated.",
     "workbook_sheet_skipped": "This hidden worksheet was not read.",
@@ -86,7 +98,11 @@
     "audit_suggestion_error": "The audit provider could not return usable findings.",
     "invalid_object_name": "Invalid object name.",
     "storage_not_configured": "The administrative bucket is not configured.",
-    "object_not_found": "Storage object not found."
+    "object_not_found": "Storage object not found.",
+    "invalid_observation_query": "Check the selected row, version, or page and try again.",
+    "observation_row_not_found": "This row was not found in the selected document.",
+    "observation_version_changed": "This version is no longer current. Reopen the document to inspect the current result.",
+    "invalid_evidence_directory_request": "Check the evidence filters, page limit or cursor, then try again."
   },
   "uiMessages": {
     "invalid_request": "Select a non-empty document and try again.",

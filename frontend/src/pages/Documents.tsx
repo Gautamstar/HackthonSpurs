@@ -1,125 +1,128 @@
-import { useEffect, useState } from "react";
+import { backToBusinessHref, followFicheLink } from "../data/ficheNavigation";
+import { useEffect, useRef, useState } from "react";
 import { apiMode } from "../api/client";
-import { getSearchStats } from "../api/search";
-import type { SearchStats } from "../api/types";
-import { isReceiptId, readingHref, receiptHref, type ReceiptLocator } from "../data/receiptRoutes";
+import { observationsUrl, type ObservationPage } from "../api/observations";
+import type { DirectoryScope } from "../api/evidenceDirectory";
+import { directoryHref, type DirectoryNavigation } from "../data/directoryNavigation";
+import { ficheHref, isReceiptId, readingHref, receiptHref, type DocumentAddress } from "../data/receiptRoutes";
+import { matchesTrackerObservation, trackerOrigin, trackerReturnHref, withTrackerOrigin } from "../data/trackerNavigation";
 import { t } from "../i18n/messages";
-import { getLanguage } from "../i18n/locale";
+import { EvidenceDirectory } from "./directory/EvidenceDirectory";
+import { DocumentFiche } from "./DocumentFiche";
 import { DocumentReading } from "./DocumentReading";
-import { DocumentInventory } from "./DocumentInventory";
 import { DocumentUploadPanel } from "./DocumentUploadPanel";
-import { SemanticSearchPanel } from "./SemanticSearchPanel";
-import { AuditSuggester } from "../components/AuditSuggester";
-import { ProgressBar } from "../components/ProgressBar";
-import { StorageBucketPanel } from "./StorageBucketPanel";
+import type { LocalSavedChecks } from "../data/useReceiptLinks";
+import { DocumentUtilities } from "./DocumentUtilities";
+import { requestedWorkIssue } from "./work/workTargets";
+import { ResumeWork } from "./work/ResumeWork";
+import { ReadProblem } from "./fiche/ReadProblem";
+import { usePrivateRead } from "./fiche/usePrivateRead";
 import "../styles/ui.css";
 import "./Documents.css";
+import { emptyBatch, type UploadBatch } from "./uploadBatch";
 
 interface DocumentsProps {
   documentId: string;
-  locator?: ReceiptLocator;
-  /** Text cited by a finding, pointed out on the reading. */
-  quote?: string;
+  address?: DocumentAddress;
+  addressKey?: string;
+  scope?: DirectoryScope | false;
+  navigation: DirectoryNavigation;
   canUpload: boolean;
   rememberReceipt: (receipt: string) => void;
+  savedChecks?: LocalSavedChecks;
   /** Receipts this browser feeds into Open problems and the KPIs. */
   saved?: string[];
   forgetReceipt?: (receipt: string) => void;
 }
 
-/** Show the indexed document workspace, optional receipt/locator, and upload and storage controls for an authorized administrator. */
-export function Documents({ documentId, locator, quote, canUpload, rememberReceipt, saved, forgetReceipt }: DocumentsProps) {
-  const [stats, setStats] = useState<SearchStats>();
-  const [statsError, setStatsError] = useState(false);
-  const [refresh, setRefresh] = useState(0);
+/** Open an exact technical reading or provisional fiche with safe, account-local return navigation. */
+function DocumentDetail({ documentId, address, addressKey, navigation, canUpload, rememberReceipt }: DocumentsProps) {
+  const back = useRef<HTMLAnchorElement>(null);
+  const real = apiMode === "http";
+  const origin = navigation.origin(documentId);
+  const returnList = origin?.href ?? directoryHref("documents");
+  const isReading = address?.kind === "reading";
+  const workIssue = requestedWorkIssue(new URLSearchParams(window.location.hash.split("?")[1]));
+  const fromTracker = trackerOrigin(documentId, address, window.location.hash.split("?")[1]);
+  const pin = real && isReading && fromTracker ? fromTracker.focus.pin : undefined;
+  const citationPin = usePrivateRead<ObservationPage>(pin ?
+    observationsUrl(pin.documentId, pin.projectionVersion, pin.rowKey, undefined, pin.sourceFingerprint) : null);
+  const locator = isReading ? address.locator : undefined;
+  useEffect(() => {
+    if (!locator) back.current?.focus();
+  }, [addressKey, locator]);
+
+  if (!isReceiptId(documentId) || address?.kind === "invalid" || fromTracker === false)
+    return <section className="docs">
+      <h1>{t("directory.documents")}</h1>
+      <p role="alert">{t("documents.invalidDocumentLink")}</p>
+      <a href={returnList}>{t("directory.return", t(`directory.${origin?.collection ?? "documents"}`))}</a>
+    </section>;
+
+  if (!real || isReading)
+    return <section className="docs">
+      <nav onClick={followFicheLink} className="directory__back" aria-label={t("directory.navigation")}>
+        <a ref={back} data-fiche-return href={real ?
+          withTrackerOrigin(backToBusinessHref(documentId, address?.rowKey, address?.projectionVersion, workIssue), fromTracker) : returnList}>
+          {real ? t("directory.backToReading") : t("directory.return", t("directory.documents"))}
+        </a>
+        {real && origin && <a href={returnList}>{t("directory.return", t(`directory.${origin.collection}`))}</a>}
+        {fromTracker && <a href={trackerReturnHref(fromTracker)}>{t("tracker.backToTracker")}</a>}
+        {!fromTracker && <a href={receiptHref("review", documentId)}>{t(real ? "receiptReview.openReview" : "intake.reviewYourUploads")}</a>}
+      </nav>
+      <h1>{t(real ? "directory.technicalTitle" : "docs.title")}</h1>
+      {!pin || matchesTrackerObservation(citationPin.data, pin) ?
+        <DocumentReading key={addressKey ?? documentId} id={documentId} locator={locator} quote={address?.kind === "reading" ? address.quote : undefined}
+          canReindex={canUpload} onVerified={real ? rememberReceipt : undefined} /> :
+        citationPin.error ? <ReadProblem code={citationPin.error} retry={citationPin.retry} /> :
+          citationPin.data ? <p role="alert">{t("tracker.materialUnavailableHelp")}</p> : <p role="status">{t("fiche.loading")}</p>}
+    </section>;
+
+  return <section className="docs">
+    <nav onClick={followFicheLink} className="directory__back" aria-label={t("directory.navigation")}>
+      {fromTracker ? <a ref={back} href={trackerReturnHref(fromTracker)}>{t("tracker.backToTracker")}</a>
+        : <a ref={back} href={returnList}>{t("directory.return", t(`directory.${origin?.collection ?? "documents"}`))}</a>}
+    </nav>
+    <DocumentFiche key={addressKey ?? documentId} documentId={documentId}
+      rowKey={address?.rowKey} projectionVersion={address?.projectionVersion} canManage={canUpload} tracker={fromTracker} navigation={navigation} />
+  </section>;
+}
+
+/** Present business discovery first; one explicit admin upload preserves each format’s announced processing route. */
+export function Documents(props: DocumentsProps) {
+  const { documentId, scope, navigation, canUpload, rememberReceipt } = props;
+  const add = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (props.addressKey === "documents?upload=1" && canUpload) add.current?.focus(); }, [props.addressKey, canUpload]);
+  const [batch, setBatch] = useState<UploadBatch>(emptyBatch);
   const real = apiMode === "http";
 
-  useEffect(() => {
-    if (!real) return;
-    const controller = new AbortController();
-    void getSearchStats(controller.signal).then((value) => {
-      if (!controller.signal.aborted) { setStats(value); setStatsError(false); }
-    }).catch(() => {
-      if (!controller.signal.aborted) { setStats(undefined); setStatsError(true); }
-    });
-    return () => controller.abort();
-  }, [real, refresh]);
-
-  /** Reopen the document workspace before selecting a different file. */
-  function startUpload() {
-    if (documentId) window.location.hash = "/documents";
-  }
-
-  /** Navigate to the newly accepted receipt and refresh status without treating it as indexed yet. */
+  /** Route a newly accepted real receipt to its own fiche without asking for another file. */
   function openReceipt(id: string) {
     if (real) rememberReceipt(id);
-    window.location.hash = readingHref(id);
-    setRefresh((n) => n + 1);
+    window.location.hash = real ? ficheHref(id) : readingHref(id);
   }
 
-  const loadingState = t(statsError ? "docs.offline" : "docs.connecting");
-  return (
-    <section className="docs">
-      <header className="docs__hero">
-        <div>
-          <h1>{t("docs.title")}</h1>
-          <p className="docs__subtitle">{t(real ? "hybrid.inboxIntro" : "documents.mockModeResultsAreInventedKeptIn")}</p>
-        </div>
-        {real && <button type="button" className="btn btn--sm" onClick={() => setRefresh((n) => n + 1)}>{t("docs.refresh")}</button>}
-      </header>
-      {statsError && <div className="docs__alert docs__alert--error" role="alert">
-        {t("documentsSearch.cannotCheckSearchAvailabilityRefreshToTry")}
-      </div>}
-      {!canUpload && <p className="notice">{t("documents.readOnlyAccessOpenAReceiptLink")}</p>}
-      {documentId && (isReceiptId(documentId)
-        ? <>
-          <p><a href={receiptHref("review", documentId)}>{t(real ? "receiptReview.openReview" : "intake.reviewYourUploads")}</a></p>
-          <DocumentReading key={documentId} id={documentId} locator={locator} quote={quote} canReindex={canUpload}
-            onVerified={real ? rememberReceipt : undefined} />
-        </>
-        : <p className="docs__alert docs__alert--error" role="alert">{t("documents.invalidDocumentLink")}</p>)}
-      {real && (documentId ? <a href="#/documents">{t("hybrid.allDocs")}</a> :
-        <button className="btn btn--sm" onClick={() => document.getElementById("hybrid-inventory")?.focus()}>{t("hybrid.skipInventory")}</button>)}
-      <div className={documentId ? "hybrid-docs-reading" : "hybrid-docs-inbox"}>
-        {canUpload && <DocumentUploadPanel onSelect={startUpload} onAccepted={openReceipt}
-          onQueued={(id) => { rememberReceipt(id); setRefresh((n) => n + 1); }} />}
-        {real && !documentId && <div tabIndex={-1} id="hybrid-inventory"><DocumentInventory key={refresh} screen="documents"
-          saved={saved && forgetReceipt ? { ids: saved, add: rememberReceipt, remove: forgetReceipt } : undefined} /></div>}
-      </div>
-      {real && <details className="panel hybrid-tools"><summary>{t("hybrid.searchTools")}</summary>
-        <SemanticSearchPanel enabled={stats?.embeddingsConfigured === true} />
-        {canUpload && <AuditSuggester enabled={real} />}
-        {real && <section className="docs__metrics" aria-label={t("docs.indexingStatus")}>
-          <div className="docs__metric">
-            <span className="docs__metric-label">{t("docs.embeddings")}</span>
-            <span className={`stamp ${stats?.embeddingsConfigured ? "docs__stamp--ok" : "docs__stamp--warn"}`}>
-              {stats ? (stats.embeddingsConfigured ? stats.model : t("docs.off")) : loadingState}
-            </span>
-          </div>
-          <div className="docs__metric">
-            <span className="docs__metric-label">{t("docs.visionOcr")}</span>
-            <span className={`stamp ${stats?.visionOcrConfigured ? "docs__stamp--ok" : "docs__stamp--muted"}`}>
-              {typeof stats?.visionOcrConfigured === "boolean" ? (stats.visionOcrConfigured ? (stats.visionModel ?? t("docs.enabled")) : t("docs.off")) : "—"}
-            </span>
-          </div>
-          <div className="docs__metric">
-            <span className="docs__metric-label">{t("docs.indexedDocs")}</span>
-            <span className="docs__metric-value">{stats ? `${stats.indexedDocuments} / ${stats.totalDocuments}` : "—"}</span>
-            {stats && stats.totalDocuments > 0 && (
-              <ProgressBar
-                percent={(stats.indexedDocuments / stats.totalDocuments) * 100}
-                tone={stats.indexedDocuments === stats.totalDocuments ? "ok" : "accent"}
-                label={t("documentIndex.indexingProgress")}
-              />
-            )}
-          </div>
-          <div className="docs__metric">
-            <span className="docs__metric-label">{t("docs.vectorChunks")}</span>
-            <span className="docs__metric-value">{stats ? stats.totalChunks.toLocaleString(getLanguage()) : "—"}</span>
-          </div>
-        </section>}
-        {canUpload && <StorageBucketPanel refreshKey={refresh} />}
-      </details>}
-    </section>
-  );
+  if (documentId) return <DocumentDetail {...props} />;
+  if (real && scope === false)
+    return <section className="docs"><h1>{t("directory.documents")}</h1>
+      <p role="alert">{t("directory.invalidScope")}</p><a href={directoryHref("documents")}>{t("directory.clearScope")}</a>
+    </section>;
+
+  return <section className="docs">
+    {real ? <div id="hybrid-inventory">
+      <EvidenceDirectory key={directoryHref("documents", scope || undefined)}
+        collection="documents" scope={scope || undefined} navigation={navigation}
+        beforeFilters={canUpload && !scope && <ResumeWork />} savedChecks={props.savedChecks}
+        action={canUpload && <button className="btn directory__add" type="button" onClick={() => add.current?.focus()}>
+          {t("hybrid.addDocument")}
+        </button>} />
+    </div> : <header className="docs__hero"><div>
+      <h1>{t("docs.title")}</h1>
+      <p className="docs__subtitle">{t("documents.mockModeResultsAreInventedKeptIn")}</p>
+    </div></header>}
+    {canUpload && <div ref={add} className="directory__upload" tabIndex={-1}>
+      <DocumentUploadPanel batch={batch} setBatch={setBatch} onSelect={() => undefined} onAccepted={openReceipt} />
+    </div>}
+    {real && <DocumentUtilities canManage={canUpload} />}
+  </section>;
 }

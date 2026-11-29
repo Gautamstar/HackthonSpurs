@@ -30,7 +30,7 @@ public static class FileIdentification
         else if (spur && declared == Media.Plain)
             actual = IsPlainText(stream) ? declared : null;
         else
-            actual = IsCsv(stream, declared == Csv) ? Csv : null;
+            actual = CsvSyntax.Read(stream, declared == Csv, default) ? Csv : null;
         return declared == Media.Binary || declared == actual ? actual : null;
     }
 
@@ -45,44 +45,6 @@ public static class FileIdentification
             while ((c = reader.Read()) >= 0)
                 if (char.IsControl((char)c) && c is not ('\r' or '\n' or '\t' or '\f')) return false;
             return true;
-        }
-        catch (DecoderFallbackException) { return false; }
-    }
-
-    // Validate CSV syntax without retaining rows or evaluating cell contents.
-    // A single-column file has no identifying delimiter: require explicit text/csv.
-    /// <summary>Validate UTF-8 CSV syntax without evaluating or retaining cell contents.</summary>
-    /// <param name="stream">Input positioned at the start of the file.</param>
-    /// <param name="explicitCsv">Whether the uploader declared text/csv.</param>
-    private static bool IsCsv(Stream stream, bool explicitCsv)
-    {
-        using var reader = new StreamReader(stream, new UTF8Encoding(false, true), detectEncodingFromByteOrderMarks: false);
-        bool quoted = false, closed = false, fieldStart = true, comma = false, content = false;
-        try
-        {
-            if (reader.Peek() == 0xfeff) reader.Read();
-            int c;
-            while ((c = reader.Read()) >= 0)
-            {
-                if (char.IsControl((char)c) && c is not ('\r' or '\n' or '\t')) return false;
-                if (!char.IsWhiteSpace((char)c)) content = true;
-                if (quoted)
-                {
-                    if (c != '"') continue;
-                    if (reader.Peek() == '"') { reader.Read(); continue; }
-                    quoted = false; closed = true;
-                }
-                else if (c is ',' or '\r' or '\n')
-                {
-                    comma |= c == ',';
-                    fieldStart = true; closed = false;
-                }
-                else if (closed) return false;
-                else if (c == '"' && fieldStart) { quoted = true; fieldStart = false; }
-                else if (c == '"') return false;
-                else fieldStart = false;
-            }
-            return content && !quoted && (comma || explicitCsv);
         }
         catch (DecoderFallbackException) { return false; }
     }

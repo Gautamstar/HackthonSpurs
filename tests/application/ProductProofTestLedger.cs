@@ -5,8 +5,14 @@ using HackthonSpurs.Resources;
 namespace HackthonSpurs.Application.Tests;
 
 /// <summary>Simulate only product appends and replay; SQL constraints are covered by disposable end-to-end tests.</summary>
-internal sealed class ProductProofTestLedger : IProductLineReads, IProductLineWriter
+internal sealed class ProductProofTestLedger : IProductLineReads, IProductLineWriter, IProofCaseAvailability
 {
+    /// <inheritdoc />
+    public Task<bool> SwitchedAsync(CancellationToken ct) => Task.FromResult(true);
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<ProofCaseAuditEvent>> RecentAsync(Guid lineId, int limit, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<ProofCaseAuditEvent>>([]);
     /// <inheritdoc />
     public Task LockPartAsync(string partId, CancellationToken ct) => Task.CompletedTask;
 
@@ -21,8 +27,29 @@ internal sealed class ProductProofTestLedger : IProductLineReads, IProductLineWr
 
     internal Dictionary<Guid, string> ReceiptHashes { get; } = [];
 
+    /// <summary>Hydrate an existing exact line with the same scope shape as the real storage adapter in a projection-only fixture.</summary>
+    internal ProductLine ScopeForReadFixture(ProductLine line, ProductScopeBinding scope)
+    {
+        var index = lines.FindIndex(item => item.Value.Id == line.Id);
+        var hydrated = line with { Scope = scope };
+        lines[index] = lines[index] with { Value = hydrated };
+        return hydrated;
+    }
+
+    /// <summary>Model the committed child event without pretending the in-memory adapter verifies PostgreSQL writes.</summary>
+    internal void AppendRenewalForReadFixture(Guid line, ProductLink child) =>
+        links.Add((line, child.OperationId), new(child, string.Empty));
+
+
     /// <inheritdoc />
-    public Task<T> ReadSnapshotAsync<T>(Func<CancellationToken, Task<T>> read, CancellationToken ct) => read(ct);
+    public async Task<T> ReadSnapshotAsync<T>(Func<CancellationToken, Task<T>> read, CancellationToken ct)
+    {
+        ReadingSnapshot = true;
+        try { return await read(ct); }
+        finally { ReadingSnapshot = false; }
+    }
+
+    internal bool ReadingSnapshot { get; private set; }
 
     /// <inheritdoc />
     public Task<IReadOnlyList<ProductLine>> ListAsync(int offset, int limit, CancellationToken ct) =>

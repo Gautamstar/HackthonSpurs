@@ -9,6 +9,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a local database password}
     volumes:
       - database:/var/lib/postgresql
+    networks: [default, local-reading]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U documents -d documents"]
       interval: 2s
@@ -63,10 +64,12 @@ services:
       PGPASSWORD: ${POSTGRES_PASSWORD:?Set a local database password}
       Storage__Root: /data/originals
       Workbook__Worker: "true"
+      Workbook__ReserveFixtureCsv: ${RESERVE_FIXTURE_CSV:-false}
     read_only: true
     tmpfs: [/tmp]
     volumes:
       - originals:/data/originals:ro
+    networks: [local-reading]
     depends_on:
       api:
         condition: service_started
@@ -75,11 +78,16 @@ services:
     build:
       context: .
       dockerfile: backend/Hosts/HackthonSpurs.Worker/Dockerfile
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - 'test "$$RESERVE_FIXTURE_CSV" = true || { echo "Set RESERVE_FIXTURE_CSV=true for the synthetic worker." >&2; exit 1; }; exec dotnet HackthonSpurs.Worker.dll'
     environment:
       ConnectionStrings__Documents: "Host=postgres;Database=documents;Username=documents;Timeout=5;Command Timeout=10"
       PGPASSWORD: ${POSTGRES_PASSWORD:?Set a local database password}
       Storage__Root: /data/originals
       Reader__Endpoint: http://fixture-reader:8080/internal/read
+      RESERVE_FIXTURE_CSV: ${RESERVE_FIXTURE_CSV:-false}
     volumes:
       - originals:/data/originals:ro
     depends_on:
@@ -87,8 +95,9 @@ services:
         condition: service_started
       fixture-reader:
         condition: service_started
+      workbook-worker:
+        condition: service_started
   pdf-worker:
-    profiles: [local-pdf]
     build:
       context: .
       dockerfile: backend/Hosts/HackthonSpurs.Worker/Dockerfile
@@ -104,6 +113,7 @@ services:
       - /tmp:size=256m,mode=1777
     volumes:
       - originals:/data/originals:ro
+    networks: [local-reading]
     depends_on:
       api:
         condition: service_started
@@ -118,3 +128,7 @@ services:
 volumes:
   database:
   originals:
+
+networks:
+  local-reading:
+    internal: true

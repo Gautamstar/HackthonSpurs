@@ -21,7 +21,7 @@ RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-ins
 WORKDIR /app
 ENTRYPOINT ["dotnet", "HackthonSpurs.Worker.dll"]
 
-# The opt-in local PDF lane needs no Office renderer, model service or API credential.
+# The local PDF lane needs no Office renderer, model service or API credential.
 FROM runtime AS local-pdf
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
     poppler-utils fonts-liberation tesseract-ocr tesseract-ocr-eng tesseract-ocr-fra tesseract-ocr-spa \

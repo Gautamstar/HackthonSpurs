@@ -24,7 +24,7 @@ internal sealed class TrackerOriginChecks
     {
         var rows = new ProductReviewRows(new ReviewSources(new ExtractEvidenceCandidates(originals)), originals);
         var products = new ProductLineQueries(ledger, rows, clock);
-        tracker = new(new NativeBomProjection(originals), ledger, products, clock);
+        tracker = new(new NativeBomProjection(originals), ledger, products, clock, TrackerObservationFixture.None);
         create = new(rows, ledger, clock);
         link = new(ledger, rows, products, ledger, clock);
         rely = new(ledger, products, ledger, clock);
@@ -40,7 +40,8 @@ internal sealed class TrackerOriginChecks
     /// <summary>Compare the same selected scope before and after current independent decisions.</summary>
     private async Task CurrentProofAsync()
     {
-        clock.Now = Instant;
+        // The legacy certificate's separately bound header reviews predate the actual link event.
+        clock.Now = Instant.AddSeconds(1);
         Guid bom = Guid.NewGuid();
         var selection = new TrackerSelection(Product, "A", bom, null);
         var baselineSource = await originals.ApproveAsync(bom, Bom(bom, "A"));
@@ -131,7 +132,7 @@ internal sealed class TrackerOriginChecks
     }
 
     /// <summary>Construct a factored native BOM reading with one synthetic line and its explicit finished-unit basis.</summary>
-    private static string Bom(Guid receipt, string revision)
+    internal static string Bom(Guid receipt, string revision)
     {
         string[][] rows = [[Product + " Invented bracket - Engineering BOM"], [$"Drawing DWG-1 Rev {revision} | Status: Released"],
             ["Line", "Input P/N", "Description", "Qty", "UoM", "Unit cost CAD", "Ext cost CAD", "Product", "Supplier",

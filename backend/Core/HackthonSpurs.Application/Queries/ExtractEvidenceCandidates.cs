@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using HackthonSpurs.Resources;
 
@@ -10,14 +12,19 @@ public sealed class ExtractEvidenceCandidates(IDocumentReads reads)
     /// <summary>Project only a published, matching result; preserve unknown, pending and failed states.</summary>
     /// <param name="id">Opaque document receipt to inspect.</param>
     /// <param name="ct">Cancellation for reading and projecting the stored result.</param>
-    public async Task<CandidateProjectionView?> ExecuteAsync(Guid id, CancellationToken ct)
+    /// <param name="includeFingerprint">Bind the exact technical publication when the private proof caller needs it.</param>
+    public async Task<CandidateProjectionView?> ExecuteAsync(Guid id, CancellationToken ct, bool includeFingerprint = false)
     {
         var result = await reads.GetResultAsync(id, ct);
         if (result is null) return null;
         try
         {
-            return new(result.Availability, result.Availability == ReadingAvailability.Published &&
-                result.ResultJson is { } json ? Project(id, json, ct) : null);
+            if (result.Availability != ReadingAvailability.Published || result.ResultJson is not { } json ||
+                Project(id, json, ct) is not { } projection) return new(result.Availability);
+            return new(result.Availability, includeFingerprint ? projection with
+            {
+                SourceFingerprint = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(json)))
+            } : projection);
         }
         catch (CandidateProjectionLimitException)
         {
@@ -43,7 +50,9 @@ public sealed class ExtractEvidenceCandidates(IDocumentReads reads)
             if (reader == Wire.WorkbookVersion) return WorkbookCandidateRules.Project(id, root, fragments, ct);
             var structured = reader?.StartsWith(Wire.SpurTablePrefix, StringComparison.Ordinal) == true;
             var prior = OcrCandidateRules.Project(id, fragments, ct, structured);
-            return reader == Wire.LocalPdfVersion || structured ? BlanketGoodsCertificate.Extend(prior, fragments, ct, structured) : prior;
+            var evidence = reader == Wire.LocalPdfVersion || structured
+                ? BlanketGoodsCertificate.Extend(prior, fragments, ct, structured) : prior;
+            return structured ? PrintedBomReviewCandidates.Extend(evidence, fragments, ct) : evidence;
         }
         catch (Exception error) when (error is JsonException or KeyNotFoundException or FormatException or InvalidOperationException or ArgumentException)
         {

@@ -73,7 +73,7 @@ function LoadedProductLine({ detail, canManage, reload }: { detail: ProductDetai
     <LinkedCertificateComparison links={detail.links} />
     <Baseline line={line} active={detail.baselineActive} />
     <LinkedSources detail={detail} />
-    {canManage && <AuditSuggester enabled defaultClaim={t("audit.productClaim", line.identity.productId, line.identity.partId)} />}
+    {canManage && <AuditSuggester key={line.id} enabled defaultClaim={t("audit.productClaim", line.identity.productId, line.identity.partId)} />}
     {canManage && (linking ? <ProductLinkForm id={line.id} close={() => setLinking(false)} reload={reload} />
       : <button className="btn btn--primary" type="button" onClick={() => setLinking(true)}>{t("privateProduct.linkSource")}</button>)}
     {detail.comparisons.map((comparison) => <ProductComparisonCard key={comparison.field}

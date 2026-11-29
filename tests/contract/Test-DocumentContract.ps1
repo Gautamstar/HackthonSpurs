@@ -70,7 +70,20 @@ $reindex = $spec.paths['/api/documents/{id}/reindex'].post
 $tracker = $spec.paths['/api/product-lines/tracker'].get
 $trackerScopes = $spec.paths['/api/product-lines/tracker/scopes'].get
 Require ($spec.paths['/api/hs-codes/suggest'].post -and $spec.paths['/api/documents/{id}/original'].get -and $spec.paths['/api/storage/objects/{name}'].delete) 'Missing workspace tools.'
-Require ($spec.paths.Count -eq 30 -and $tracker -and $trackerScopes -and $spec.paths['/api/product-lines/{id}/history'].get -and $spec.paths['/api/documents'].get -and $spec.paths['/api/product-lines'].post -and $spec.paths['/api/product-lines/{id}'].get -and $spec.paths['/api/product-lines/{id}/links'].post -and $spec.paths['/api/product-lines/{id}/reliance'].post -and $reviews -and $reviewDetail -and $reviewSave -and $chunks -and $reindex -and $upload -and $status -and $result -and $candidates -and $index -and $search -and $stats) 'Unexpected public routes.'
+$observations = $spec.paths['/api/documents/{id}/observations'].get
+$directory = $spec.paths['/api/workspace/evidence/{collection}'].get
+$applicability = $spec.paths['/api/documents/{id}/applicability'].get
+$continuation = $spec.paths['/api/workspace/continuation']
+$caseRoute = $spec.paths['/api/documents/{id}/proof-case']
+$automation = $spec.paths['/api/workspace/automation-summary']
+Require ($automation.Count -eq 1 -and $automation.get.responses['200'].headers['Cache-Control'] -and
+    $automation.get.responses['401'] -and $automation.get.responses['503']) 'The automation summary must remain private and read-only.'
+foreach ($example in $automation.get.responses['200'].content['application/json'].examples.Values) {
+    $v = $example.value
+    Require ($v.totalDocuments -eq ($v.availableDocuments + $v.partialDocuments + $v.pendingDocuments +
+        $v.unavailableDocuments + $v.unclassifiedDocuments)) 'Automation buckets must partition the whole workspace.'
+}
+Require ($spec.paths.Count -eq 36 -and $caseRoute.get -and $caseRoute.post -and $continuation.get -and $continuation.post -and $applicability -and $directory -and $observations -and $tracker -and $trackerScopes -and $spec.paths['/api/product-lines/{id}/history'].get -and $spec.paths['/api/documents'].get -and $spec.paths['/api/product-lines'].post -and $spec.paths['/api/product-lines/{id}'].get -and $spec.paths['/api/product-lines/{id}/links'].post -and $spec.paths['/api/product-lines/{id}/reliance'].post -and $reviews -and $reviewDetail -and $reviewSave -and $chunks -and $reindex -and $upload -and $status -and $result -and $candidates -and $index -and $search -and $stats) 'Unexpected public routes.'
 Require ($upload.parameters[0].name -ceq 'Idempotency-Key' -and $upload.parameters[0].required) 'Missing upload key.'
 $ocr = $upload.parameters | Where-Object name -CEQ 'X-OCR-Provider'
 Require ($ocr -and !$ocr.required -and $ocr.schema.enum -ccontains 'spur') 'SPUR must be an explicit optional header.'
@@ -100,6 +113,10 @@ Require (Matches-Schema $spec.components.schemas.WorkspaceUser $account) 'Invali
 $unsafe = $account.Clone()
 $unsafe.password = 'not-a-returned-field'
 Require (-not (Matches-Schema $spec.components.schemas.WorkspaceUser $unsafe)) 'Credential material allowed in user projection.'
+$pinnedClaim = @{linkId='10000000-0000-4000-8000-000000000001';assertionId=('0' * 64);version=3;eligible=$false;restriction='applicability_source_version_changed'}
+Require (Matches-Schema $spec.components.schemas.TrackerOriginAuthorization $pinnedClaim) 'A newer review must allow an explicitly ineligible origin claim.'
+$pinnedClaim.Remove('version')
+Require (-not (Matches-Schema $spec.components.schemas.TrackerOriginAuthorization $pinnedClaim)) 'A claim without its review version cannot express tracker authorization.'
 $count = 0
 foreach ($op in @($tracker, $trackerScopes)) {
     $media = $op.responses['200'].content['application/json']
@@ -111,6 +128,7 @@ foreach ($op in @($tracker, $trackerScopes)) {
 $partialTracker = $tracker.responses['200'].content['application/json'].examples.allOriginUnknown.value.Clone()
 $partialTracker.denominatorComplete = $false
 $partialTracker.totalValue = $null
+$partialTracker.priorityIndex = $null
 $partialTracker.evidenceCoveragePercent = $null
 $partialTracker.regionalEvidencePercent = $null
 Require (Matches-Schema $spec.components.schemas.PrivateValueTracker $partialTracker) 'Incomplete tracker should allow a compatible known subtotal without a percentage.'
@@ -119,8 +137,32 @@ Require (-not (Matches-Schema $spec.components.schemas.PrivateValueTracker $part
 $partialTracker.evidenceCoveragePercent = $null
 $partialTracker.regionalEvidencePercent = 20
 Require (-not (Matches-Schema $spec.components.schemas.PrivateValueTracker $partialTracker)) 'Incomplete tracker must not claim demonstrated regional percentage.'
+$partialTracker.regionalEvidencePercent = $null
+$partialTracker.priorityIndex = 0
+Require (-not (Matches-Schema $spec.components.schemas.PrivateValueTracker $partialTracker)) 'Incomplete tracker must not rank a material by value.'
+$trackerLine = $tracker.responses['200'].content['application/json'].examples.allOriginUnknown.value.lines[0].Clone()
+$pointer = $trackerLine.observation.Clone()
+$pointer.Remove('sourceFingerprint')
+Require (-not (Matches-Schema $spec.components.schemas.TrackerObservation $pointer)) 'A navigation pointer must bind its publication fingerprint.'
+$trackerLine.observation = $null
+Require (-not (Matches-Schema $spec.components.schemas.TrackerInput $trackerLine)) 'Unavailable tracker navigation needs an explanatory reason.'
+$trackerLine.observationIssue = 'observation_ambiguous'
+Require (Matches-Schema $spec.components.schemas.TrackerInput $trackerLine) 'Ambiguous tracker navigation preserves the native cited row.'
+$pin = $observations.parameters | Where-Object name -CEQ 'sourceFingerprint'
+Require ($pin -and (Matches-Schema $pin.schema ('a' * 64)) -and !(Matches-Schema $pin.schema ('A' * 64))) 'An optional observation fingerprint must be lowercase and complete.'
 Require (-not (Matches-Schema $spec.components.schemas.TrackerHsHint @{value='8479.90'})) 'A documentary HS hint requires the exact source citation.'
-foreach ($op in @($upload, $status, $result, $candidates, $reviews, $reviewDetail, $reviewSave, $index, $search, $stats, $chunks, $reindex)) {
+$ocrLabel = $observations.responses['200'].content['application/json'].examples.readableLoneLabel.value.items[0]
+Require (Matches-Schema $spec.components.schemas.ObservedRow $ocrLabel) 'A fully located lone OCR label should disclose unavailable value.'
+$headingOnly = $ocrLabel.Clone()
+$headingOnly.kind = 'header'
+Require (-not (Matches-Schema $spec.components.schemas.ObservedRow $headingOnly)) 'Headings cannot expose an unavailable value.'
+$fakeValue = $ocrLabel.unavailableValue.Clone()
+$fakeValue.value = 'GUESSED'
+Require (-not (Matches-Schema $spec.components.schemas.ObservedUnavailableValue $fakeValue)) 'A label disclosure cannot carry a value.'
+$typedLabel = $ocrLabel.unavailableValue.Clone()
+$typedLabel.field = 'partId'
+Require (-not (Matches-Schema $spec.components.schemas.ObservedUnavailableValue $typedLabel)) 'A standalone title or homonym cannot be assigned a field.'
+foreach ($op in @($caseRoute.get, $caseRoute.post, $continuation.get, $continuation.post, $applicability, $directory, $automation.get, $observations, $upload, $status, $result, $candidates, $reviews, $reviewDetail, $reviewSave, $index, $search, $stats, $chunks, $reindex)) {
     foreach ($entry in $op.responses.GetEnumerator()) {
         $response = $entry.Value
         if ($response.'$ref') { $response = Resolve-LocalRef $response.'$ref' }
@@ -136,6 +178,72 @@ foreach ($op in @($upload, $status, $result, $candidates, $reviews, $reviewDetai
         }
     }
 }
+
+$caseParams = @($caseRoute.parameters | Where-Object in -CEQ 'query')
+$mandatory = @($caseParams | Where-Object required | ForEach-Object name)
+$optional = @($caseParams | Where-Object { -not $_.required } | ForEach-Object name)
+Require (($mandatory -join ',') -ceq 'projectionVersion,rowKey' -and
+    ($optional -join ',') -ceq 'sourceDocumentId,sourceProjectionVersion,sourceRowKey') 'Exact proof-case query operands drifted.'
+foreach ($item in $caseParams) {
+    Require (Matches-Schema $item.schema $item.example) "Invalid exact selector example: $($item.name)"
+}
+Require (-not (Matches-Schema $spec.components.schemas.ProofCaseRowKey ' guessed-row ')) 'Proof case must reject padded row selectors.'
+$caseMedia = $caseRoute.post.requestBody.content['application/json']
+Require ($caseRoute.post.requestBody.required) 'Scoped proof actions must require an intent body.'
+foreach ($caseExample in $caseMedia.examples.GetEnumerator()) {
+    Require (Matches-Schema $caseMedia.schema $caseExample.Value.value) "Invalid proof action example: $($caseExample.Key)"
+}
+$wrong = $caseMedia.examples.link.value.Clone()
+$wrong.actorId = $caseMedia.examples.renew.value.linkId
+Require (-not (Matches-Schema $caseMedia.schema $wrong)) 'Proof action allowed a caller-supplied actor.'
+$wrong = $caseMedia.examples.renew.value.Clone()
+$wrong.linkId = $null
+Require (-not (Matches-Schema $caseMedia.schema $wrong)) 'Renewal must name its exact prior authorization.'
+$wrong = $caseMedia.examples.relyOnSource.value.Clone()
+$wrong.Remove('assertionId')
+Require (-not (Matches-Schema $caseMedia.schema $wrong)) 'Reliance cannot omit the selected link assertion.'
+$wrong = $caseMedia.examples.unresolved.value.Clone()
+$wrong.linkId = $caseMedia.examples.renew.value.linkId
+Require (-not (Matches-Schema $caseMedia.schema $wrong)) 'An unresolved action cannot also select a link.'
+$wrong = $caseMedia.examples.establish.value.Clone()
+$wrong.assertions = @(@{assertionId=('a' * 64);version=0})
+Require (-not (Matches-Schema $caseMedia.schema $wrong)) 'An unreviewed assertion is not an approved pin.'
+$wrong = $caseRoute.get.responses['200'].content['application/json'].examples.disabledPending.value.Clone()
+$wrong.availableActions = @('establish')
+Require (-not (Matches-Schema $spec.components.schemas.ProofCaseView $wrong)) 'Disabled installations must not advertise case actions.'
+
+$continueInput = $continuation.post.requestBody.content['application/json']
+$continueOutput = $continuation.get.responses['200'].content['application/json']
+Require ($continuation.post.requestBody.required) 'Continuation must require a save/clear envelope.'
+foreach ($side in @($continuation.get, $continuation.post)) {
+    $header = Resolve-LocalRef $side.responses['200'].headers['Cache-Control'].'$ref'
+    Require ($header.required -and $header.schema.const -ceq 'no-store') 'Continuation response must be private and noncacheable.'
+}
+foreach ($case in $continueInput.examples.GetEnumerator()) {
+    Require (Matches-Schema $continueInput.schema $case.Value.value) "Invalid continuation request example: $($case.Key)"
+}
+$write = $continueInput.examples.saveException.value.Clone()
+$write.target = $write.target.Clone()
+$write.target.issueCode = $null
+Require (-not (Matches-Schema $continueInput.schema $write)) 'An exception requires a non-null allowed issue for the exact row.'
+$write.target.issueCode = 'missing_fields'
+$write.target.rowKey = "Nomenclature/4`n"
+Require (-not (Matches-Schema $continueInput.schema $write)) 'A row key cannot contain a trailing newline.'
+$write.Remove('target')
+Require (-not (Matches-Schema $continueInput.schema $write)) 'Omitting target must not clear continuation.'
+$write.target = $null
+$write.accountId = $continueInput.examples.saveException.value.target.documentId
+Require (-not (Matches-Schema $continueInput.schema $write)) 'Caller-supplied account selection is not accepted.'
+$ready = $continueOutput.examples.readyRow.value.Clone()
+$ready.target = $ready.target.Clone()
+$ready.target.issueCode = $null
+Require (-not (Matches-Schema $continueOutput.schema $ready)) 'A returned row must omit issueCode, even if input may send null.'
+$ready.target = $continueOutput.examples.readyRow.value.target
+$ready.state = 'unavailable'
+Require (-not (Matches-Schema $continueOutput.schema $ready)) 'Unavailable continuation must not expose stale coordinates.'
+$ready.target = $null
+$ready.state = 'read_only'
+Require (-not (Matches-Schema $continueOutput.schema $ready)) 'Read-only continuation must not expose the private head version.'
 
 $reviewBody = $reviewSave.requestBody.content['application/json']
 $inventory = @{items=@();nextOffset=$null;nextCursor=$null}

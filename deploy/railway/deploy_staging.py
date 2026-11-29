@@ -23,6 +23,10 @@ SERVICES = {
     "spur-index-worker": "bb13ea14-1bce-4d98-99be-2279a005054b",
     "web": "699610b4-7981-4700-beb5-75a0ec451e06",
 }
+ADDITIONAL_SERVICES = {
+    "local-reading-worker": "RAILWAY_STAGING_LOCAL_READING_SERVICE_ID",
+    "observations-worker": "RAILWAY_STAGING_OBSERVATIONS_SERVICE_ID",
+}
 
 
 def railway(*args):
@@ -33,19 +37,35 @@ def railway(*args):
     return result.stdout
 
 
-def deploy(name, parent):
+def bound_services(config):
+    """Validate required dedicated service IDs and staging membership before any deployment."""
+    services = dict(SERVICES)
+    for name, key in ADDITIONAL_SERVICES.items():
+        value = config.get(key, "").strip().lower()
+        if not re.fullmatch(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", value) or value in services.values():
+            raise RuntimeError(f"Missing or invalid dedicated staging binding: {key}")
+        services[name] = value
+    if not config.get("RAILWAY_TOKEN", "").strip() or config.get("RAILWAY_API_TOKEN"):
+        raise RuntimeError("Staging requires its environment-scoped project token")
+    rows = json.loads(railway("service", "status", "--all", "--environment", STAGING, "--json"))
+    members = {row["id"]: row["name"] for row in rows}
+    if not set(services.values()) <= members.keys() or any(members[services[n]] != n for n in ADDITIONAL_SERVICES):
+        raise RuntimeError("Staging worker bindings do not match the actual service inventory")
+    return services
+
+
+def deploy(name, parent, services):
     """Wait for this upload, not a previously healthy instance."""
     path = parent / name
-    build(name, path)
     result = railway("up", str(path), "--path-as-root", "--no-gitignore", "--project", PROJECT,
-                     "--environment", STAGING, "--service", SERVICES[name], "--detach")
+                     "--environment", STAGING, "--service", services[name], "--detach")
     match = re.search(r"[?&]id=([0-9a-f-]{36})", result)
     if not match:
         raise RuntimeError(f"{name}: upload did not return a deployment ID")
     deployment = match[1]
     print(f"{name}: {deployment}", flush=True)
     for _ in range(120):
-        rows = json.loads(railway("deployment", "list", "--service", SERVICES[name], "--environment", STAGING, "--json"))
+        rows = json.loads(railway("deployment", "list", "--service", services[name], "--environment", STAGING, "--json"))
         state = next((r["status"] for r in rows if r["id"] == deployment), None)
         if state == "SUCCESS":
             print(f"{name}: healthy", flush=True)
@@ -81,12 +101,18 @@ if __name__ == "__main__":
         raise RuntimeError("Refusing unbound CI release")
     if subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT):
         raise RuntimeError("Refusing to stamp an uncommitted tree")
+    services = bound_services(os.environ)
     parent = ROOT / ".local"
     parent.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=parent) as tmp:
         build_root = Path(tmp)
-        deploy("api", build_root)  # applies additive staging migrations before new consumers start
-        with ThreadPoolExecutor(max_workers=3) as pool:
-            list(pool.map(lambda name: deploy(name, build_root), ("spur-reader", "spur-worker", "spur-index-worker")))
-        deploy("web", build_root)
+        for service in services:
+            build(service, build_root / service)
+        deploy("api", build_root, services)
+        # Start the new native lanes before replacing the old combined SPUR/workbook service.
+        deploy("local-reading-worker", build_root, services)
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            list(pool.map(lambda name: deploy(name, build_root, services),
+                          ("spur-reader", "spur-worker", "spur-index-worker", "observations-worker")))
+        deploy("web", build_root, services)
     verify(revision)

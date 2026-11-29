@@ -42,12 +42,12 @@ class LiveProductProof(unittest.TestCase):
         return body
 
     def upload(self, page, part, code):
-        """Submit a synthetic PDF through the OCR button and wait for its actual reader publication."""
+        """Submit a synthetic PDF through the unified upload action and wait for its actual reader publication."""
         page.goto(self.base + "/#/documents")
         page.locator('input[type="file"]').first.set_input_files(dict(
             name=f"synthetic-{code}.pdf", mimeType="application/pdf", buffer=sample(part, code)))
         with page.expect_response(lambda r: r.request.method == "POST" and r.url.endswith("/api/documents")) as sent:
-            page.get_by_role("button", name="Send to OCR", exact=True).click()
+            page.get_by_role("button", name="Upload and process", exact=True).click()
         self.assertEqual(sent.value.status, 202)
         self.assertEqual(sent.value.request.headers.get("x-ocr-provider"), "spur")
         doc = str(uuid.UUID(sent.value.json()["id"]))

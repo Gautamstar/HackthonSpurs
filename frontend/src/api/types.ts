@@ -49,6 +49,7 @@ export interface ReadResult {
   fragments: Fragment[];
   warnings: ReadWarning[];
   workbook?: { sheets: WorkbookSheet[] };
+  csv?: { rowCount: number; blankCells: Extract<Locator, { kind: "csvCell" }>[] };
 }
 
 export interface Problem {

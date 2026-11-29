@@ -17,30 +17,33 @@
 }
 
 .btn {
-  min-height: 44px;
-  padding: 0 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 36px;
+  max-inline-size: 100%;
+  padding: 6px 14px;
   border-radius: var(--radius);
   border: 1px solid var(--control-border);
   background: var(--surface);
   color: var(--ink);
-  font-size: 14px;
-  font-weight: 500;
+  font: 600 14px/1.3 var(--font);
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
-.btn:hover {
-  background: var(--bg);
-}
-.btn {
-  min-height: 36px;
-  font-weight: 700;
-}
+.btn > svg { flex: none; }
+.btn:not(:disabled):hover { background: var(--surface-2); }
+.btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .btn--primary {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--on-accent);
   font-weight: 600;
 }
-.btn--primary:hover {
+.btn--primary:not(:disabled):hover {
   background: var(--accent-hover);
 }
 
@@ -88,7 +91,7 @@
   color: var(--ok-fg);
   font-weight: 600;
 }
-.btn--ok:hover {
+.btn--ok:not(:disabled):hover {
   background: var(--ok-bg);
 }
 .btn--ghost {
@@ -139,3 +142,10 @@
   color: var(--ink-2);
   font-size: 13px;
 }
+
+@media (pointer: coarse) {
+  .btn, .btn.btn--sm { min-block-size: 44px; }
+}
+
+/* Keep browser-only controls visually secondary and let the help trigger wrap on narrow rows. */
+.local-check-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }

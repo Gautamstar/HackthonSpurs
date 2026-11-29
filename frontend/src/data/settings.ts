@@ -1,6 +1,6 @@
 import { t as msg } from "../i18n/messages";
 import { useEffect, useSyncExternalStore } from "react";
-import type { RouteId } from "../components/nav";
+import { mainNav, type RouteId } from "../components/nav";
 
 export type ThemeChoice = "system" | "light" | "dark";
 export type Density = "comfortable" | "compact";
@@ -68,7 +68,8 @@ function load(): State {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const s = JSON.parse(raw) as Partial<State>;
-      return { settings: { ...DEFAULTS, ...s.settings }, log: s.log ?? [] };
+      const startPage = mainNav.find(item => item.id === s.settings?.startPage)?.id ?? DEFAULTS.startPage;
+      return { settings: { ...DEFAULTS, ...s.settings, startPage }, log: s.log ?? [] };
     }
   } catch {
     /* Storage blocked or corrupt: fall back to defaults. */

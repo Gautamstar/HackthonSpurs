@@ -1,7 +1,8 @@
 import { t as msg } from "../i18n/messages";
 import type { WorkspaceUser } from "../api/auth";
+import { apiMode } from "../api/client";
 import type { NavItem, RouteId } from "./nav";
-import { navGroups, secondaryNav } from "./nav";
+import { businessMoreGroups, businessNavGroups, navGroups, secondaryNav } from "./nav";
 import { UserCard } from "./UserCard";
 
 /** Live counts shown next to a section, e.g. values waiting for review. */
@@ -60,6 +61,8 @@ function NavLinks({
 
 /** Show navigation and the current user; use the active route, badge counts and drawer state to render it, then invoke the navigation callback. */
 export function Sidebar({ active, badges, open, user, onDismiss, onNavigate, onSignOut, signingOut }: SidebarProps) {
+  const primary = apiMode === "http" ? businessNavGroups : navGroups.slice(0, 1);
+  const more = !primary.some(g => g.items.some(item => item.id === active));
   const group = (g: typeof navGroups[number]) => (
     <div key={g.label} className="nav-group">
       <div className="nav-group__label" id={`nav-${g.label}`}>
@@ -75,11 +78,10 @@ export function Sidebar({ active, badges, open, user, onDismiss, onNavigate, onS
       {open && <button className="btn sidebar-close" onClick={onDismiss}>
         {msg("topBar.closeNavigation")}</button>}
       <nav className="sidebar__nav" aria-label={msg("sidebar.main")}>
-        {group(navGroups[0])}
-        <details className="hybrid-more" key={String(!navGroups[0].items.some(i => i.id === active))}
-          open={!navGroups[0].items.some(i => i.id === active) || undefined}>
+        {primary.map(group)}
+        <details className="hybrid-more" key={String(more)} open={more || undefined}>
           <summary>{msg("hybrid.moreTools")}</summary>
-          {navGroups.slice(1).map(group)}
+          {(apiMode === "http" ? businessMoreGroups : navGroups.slice(1)).map(group)}
           <NavLinks items={secondaryNav.filter((item) => item.id !== "users" || user.role === "admin")}
             active={active} onNavigate={onNavigate} />
         </details>

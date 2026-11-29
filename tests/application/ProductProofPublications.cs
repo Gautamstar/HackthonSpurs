@@ -27,12 +27,13 @@ internal sealed class ProductProofPublications : IDocumentReads, ICandidateRevie
             .Select(item => new ProductAssertionRef(item.AssertionId, 1)).ToArray());
     }
 
-    /// <summary>Set a new reviewed head for assertionId on receipt with the stated action and optional revised value.</summary>
-    internal void Review(Guid receipt, string assertionId, string action, string? value = null)
+    /// <summary>Set a new reviewed head for assertionId on receipt with the given action, optional revised value and optional decidedAt instant.</summary>
+    internal void Review(Guid receipt, string assertionId, string action, string? value = null,
+        DateTimeOffset? decidedAt = null)
     {
         var key = (receipt, assertionId);
         var version = (heads.GetValueOrDefault(key)?.Version ?? 0) + 1;
-        heads[key] = new(version, Guid.NewGuid(), action, value, null, "Invented source checked.", Actor, Instant);
+        heads[key] = new(version, Guid.NewGuid(), action, value, null, "Invented source checked.", Actor, decidedAt ?? Instant);
     }
 
     /// <summary>Build a native workbook publication with independent original cells in one fictitious BOM row.</summary>

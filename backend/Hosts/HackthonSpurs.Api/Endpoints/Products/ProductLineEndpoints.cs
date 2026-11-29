@@ -76,7 +76,7 @@ internal static class ProductLineEndpoints
             : Task.FromResult<IResult>(ApiProblems.Error(Errors.InvalidProductRequest));
 
     /// <summary>Parse strict bounded request JSON and invoke run with the server-authenticated actor on success.</summary>
-    private static async Task<IResult> RunBodyAsync<TInput, TOutput>(HttpContext context,
+    internal static async Task<IResult> RunBodyAsync<TInput, TOutput>(HttpContext context,
         Func<TInput, Guid, CancellationToken, Task<ReviewResult<TOutput>>> run, CancellationToken ct)
         where TInput : class where TOutput : class
     {

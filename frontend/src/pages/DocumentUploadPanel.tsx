@@ -1,94 +1,81 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { api, ApiError, apiMode, describeProblem } from "../api/client";
+import { useEffect, useRef, useState, type FormEvent, type Dispatch, type SetStateAction } from "react";
+import { api, apiMode } from "../api/client";
 import { ACCEPT_ATTRIBUTE } from "../api/types";
 import { FileIcon } from "../components/icons";
 import { registerDocument } from "../data/intake/store";
 import { t } from "../i18n/messages";
-import { useNotice } from "../i18n/useNotice";
-import { formatSize } from "./fileSize";
-import { UploadQueue } from "./UploadQueue";
+import { UploadBatchProgress } from "./UploadBatchProgress";
+import { eligibleUploads, failedUpload, prepareBatch, uploadBatchLimit, type UploadBatch, type UploadEntry } from "./uploadBatch";
+import "./DocumentUploadBatch.css";
 
 interface UploadPanelProps {
   onSelect: () => void;
   onAccepted: (receipt: string) => void;
-  /** Remember a receipt from a multi-file upload without leaving the page. */
-  onQueued: (receipt: string) => void;
+  batch: UploadBatch;
+  setBatch: Dispatch<SetStateAction<UploadBatch>>;
 }
 
-/** Submit one selected file in the chosen mode; notify onSelect before sending and onAccepted after a durable receipt. */
-export function DocumentUploadPanel({ onSelect, onAccepted, onQueued }: UploadPanelProps) {
-  const [submission, setSubmission] = useState<{ file: File; localKey: string; ocrKey: string }>();
-  const [accepted, setAccepted] = useState<{ name: string; id: string; ocr: boolean }>();
-  const [queue, setQueue] = useState<File[]>();
+/** Submit one or more explicit file operations; continue to the fiche automatically only for a single success. */
+export function DocumentUploadPanel({ onSelect, onAccepted, batch, setBatch }: UploadPanelProps) {
   const [dragActive, setDragActive] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useNotice();
+  const [navigating, setNavigating] = useState(false);
   const inFlight = useRef(false);
   const mounted = useRef(false);
   const form = useRef<HTMLFormElement>(null);
   const real = apiMode === "http";
-  const name = submission?.file.name ?? "";
-  // Only the local reader returns worksheet cells, which passports and spreadsheet checks need.
-  const workbook = real && /\.xlsx$/i.test(name);
+  const eligible = eligibleUploads(batch);
 
   useEffect(() => {
     mounted.current = true;
     return () => { mounted.current = false; };
   }, []);
 
-  /** One file keeps the single-file form; several open the queue, where each still gets its own decision. */
-  function selectFiles(list?: FileList | null) {
-    if (real && list && list.length > 1) {
-      onSelect();
-      setSubmission(undefined);
-      setAccepted(undefined);
-      setError(null);
-      setQueue(Array.from(list));
-      return;
-    }
-    selectFile(list?.[0]);
-  }
-
-  /** Keep distinct retry keys for this file's OCR and local submissions without uploading it yet. */
-  function selectFile(file?: File) {
+  /** Prepare files and retry keys without sending anything. */
+  function selectFiles(files: File[]) {
+    if (inFlight.current) return;
     onSelect();
-    setSubmission(file ? { file, localKey: crypto.randomUUID(), ocrKey: crypto.randomUUID() } : undefined);
-    setAccepted(undefined);
-    setError(null);
+    setBatch(prepareBatch(files, real));
   }
 
-  /** Send the form using the explicitly selected action and preserve the key when acceptance is uncertain. */
-  async function upload(event: FormEvent, ocr = false) {
+  /** Replace only this file's outcome without touching other rows or their operation keys. */
+  function update(entry: UploadEntry, state: UploadEntry["state"]) {
+    setBatch(current => ({ ...current, entries: current.entries.map(value =>
+      value.key === entry.key ? { ...value, state } : value) }));
+  }
+
+  /** Submit only the files described by this action, in bounded sequence and with the same key on retry. */
+  async function upload(event: FormEvent) {
     event.preventDefault();
-    if (!submission || inFlight.current) return;
-    if (ocr && !real) return;
-    if (real && !ocr && !/\.(pdf|xlsx|csv)$/i.test(submission.file.name)) return;
+    if (inFlight.current) return;
+    const entries = eligible;
+    if (!entries.length) return;
+    const one = batch.entries.length === 1 && !batch.duplicated && !batch.omitted;
     inFlight.current = true;
     setBusy(true);
-    setAccepted(undefined);
-    setError(null);
+    let success: string | undefined;
     try {
-      const { id } = await api.upload(submission.file, ocr ? submission.ocrKey : submission.localKey, ocr);
-      if (!real) registerDocument(id, submission.file.name);
-      if (!mounted.current) return;
-      setAccepted({ name: submission.file.name, id, ocr });
-      setSubmission(undefined);
-      form.current?.reset();
-      onAccepted(id);
-    } catch (reason) {
-      if (!mounted.current) return;
-      if (reason instanceof ApiError && reason.problem.code === "ocr_disabled") {
-        setError(() => describeProblem(reason.problem.code));
-      } else if (reason instanceof ApiError && reason.problem.status >= 400 && reason.problem.status < 500) {
-        setError(() => describeProblem(reason.problem.code));
-        setSubmission(undefined);
-        form.current?.reset();
-      } else {
-        setError(() => t("documents.receiptNotConfirmedRetryThisSubmissionTo"));
+      for (const entry of entries) {
+        if (!mounted.current) break;
+        const mode = entry.route;
+        update(entry, { kind: "sending", mode });
+        try {
+          const { id } = await api.upload(entry.file, entry.key, mode === "ocr");
+          if (!real) registerDocument(id, entry.file.name);
+          if (mounted.current && one) setNavigating(true);
+          update(entry, { kind: "accepted", receipt: id, mode });
+          success = id;
+        } catch (reason) {
+          update(entry, failedUpload(reason, mode));
+        }
       }
     } finally {
       inFlight.current = false;
       if (mounted.current) setBusy(false);
+    }
+    if (mounted.current && one && success) {
+      form.current?.reset();
+      onAccepted(success);
     }
   }
 
@@ -105,49 +92,31 @@ export function DocumentUploadPanel({ onSelect, onAccepted, onQueued }: UploadPa
           onDrop={(event) => {
             event.preventDefault();
             setDragActive(false);
-            if (!busy && !queue && event.dataTransfer.files.length) {
+            if (!busy && event.dataTransfer.files.length > 0) {
               form.current?.reset();
-              selectFiles(event.dataTransfer.files);
+              selectFiles(Array.from(event.dataTransfer.files));
             }
           }}>
           <FileIcon size={24} className="docs__dropzone-icon" />
-          <span className="docs__dropzone-title">{t("docs.dropTitle")}</span>
-          <span className="docs__dropzone-hint">{t("docs.dropHint")}</span>
-          <input id="document-file" type="file" className="visually-hidden"
-            accept={real ? undefined : ACCEPT_ATTRIBUTE} disabled={busy || !!queue} multiple={real}
-            onChange={(event) => selectFiles(event.target.files)} />
+          <span className="docs__dropzone-title">{t(real ? "demoUpload.drop" : "docs.dropTitle")}</span>
+          <span id="upload-routes" className="docs__dropzone-hint">{t(real ? "demoUpload.formats" : "docs.dropHint")}</span>
+          <input id="document-file" type="file" className="visually-hidden" multiple={real}
+            accept={real ? ".xlsx,.csv,.pdf,.png,.jpg,.jpeg,.xls" : ACCEPT_ATTRIBUTE} disabled={busy}
+            onChange={(event) => selectFiles(Array.from(event.target.files ?? []))} />
         </label>
-        {queue && <UploadQueue files={queue} onAccepted={onQueued} onClose={() => {
-          form.current?.reset();
-          setQueue(undefined);
-        }} />}
-        {submission && <div className="docs__selected">
-          <span className="docs__selected-name" title={submission.file.name}>{submission.file.name}</span>
-          <span className="muted small mono">{formatSize(submission.file.size)}</span>
-        </div>}
-        {queue ? null : <>
-          {real && <p className="muted small">{t("hybrid.localFormats")}</p>}
-          {workbook && <p id="upload-workbook-hint" className="docs__hint small">{t("documents.spreadsheetUploadHint")}</p>}
-          <div className="docs__upload-actions">
-            <button className="btn btn--primary" type="submit" value="local"
-              disabled={!submission || busy || (real && !/\.(pdf|xlsx|csv)$/i.test(name))}>
-              {t(real ? "documents.uploadDocumentLocally" : "documents.uploadDocument")}
-            </button>
-            {real && submission && <div className="docs__external">
-              <p id="external-processing">{t("hybrid.consent", name)}</p>
-              <button className="btn" type="button" value="ocr" disabled={busy}
-                aria-describedby="external-processing" onClick={(e) => void upload(e, true)}>{t("documents.sendToOCR")}</button>
-            </div>}
-            {submission && !busy && <button type="button" className="btn btn--sm" onClick={() => {
-              form.current?.reset();
-              selectFile();
-            }}>{t("docs.clear")}</button>}
-          </div>
-          {accepted && <div className="docs__alert docs__alert--ok" role="status">
-            {t(accepted.ocr ? "docs.uploadAcceptedOcr" : "docs.uploadAcceptedLocal", accepted.name, accepted.id.slice(0, 8))}
-          </div>}
-          {error && <div className="docs__alert docs__alert--error" role="alert">{error}</div>}
-        </>}
+        {batch.duplicated > 0 && <p role="status">{t("demoUpload.duplicates", batch.duplicated)}</p>}
+        {batch.omitted > 0 && <p role="status">{t("demoUpload.limitSkipped", uploadBatchLimit, batch.omitted)}</p>}
+        {!navigating && <UploadBatchProgress entries={batch.entries} busy={busy} real={real} />}
+        <div className="docs__upload-actions">
+          <button className="btn btn--primary" type="submit" disabled={!eligible.length || busy}
+            aria-describedby={real ? ["upload-routes", ...eligible.map(entry => `upload-route-${entry.key}`)].join(" ") : undefined}>
+            {t(real ? "demoUpload.process" : "documents.uploadDocument")}
+          </button>
+          {batch.entries.length > 0 && !busy && <button type="button" className="btn btn--sm" onClick={() => {
+            form.current?.reset();
+            selectFiles([]);
+          }}>{t("docs.clear")}</button>}
+        </div>
       </form>
     </section>
   );

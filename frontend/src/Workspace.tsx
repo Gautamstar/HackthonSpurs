@@ -2,6 +2,7 @@ import { t as msg } from "./i18n/messages";
 import { useEffect, useState } from "react";
 import type { WorkspaceUser } from "./api/auth";
 import { apiMode } from "./api/client";
+import { isDirectoryCollection } from "./api/evidenceDirectory";
 import { AppShell } from "./components/AppShell";
 import { allNav } from "./components/nav";
 import { PassportView } from "./components/PassportView";
@@ -12,10 +13,12 @@ import { shortName, useIntake } from "./data/intake/useIntake";
 import { sampleData } from "./data/sample";
 import { setActor } from "./data/settings";
 import { useReceiptLinks } from "./data/useReceiptLinks";
+import { catalogHref, createDirectoryNavigation, directoryHref } from "./data/directoryNavigation";
 import { isReceiptId } from "./data/receiptRoutes";
 import { BuyerAccess } from "./pages/BuyerAccess";
 import { DocumentsSearch } from "./pages/DocumentsSearch";
 import { Documents } from "./pages/Documents";
+import { EvidenceDirectory } from "./pages/directory/EvidenceDirectory";
 import { Passports } from "./pages/Passports";
 import { Problems } from "./pages/Problems";
 import { ProductEvidence } from "./pages/ProductEvidence";
@@ -29,7 +32,7 @@ import { RealPassports } from "./pages/RealPassports";
 import { RealProblems } from "./pages/RealProblems";
 import { ReceiptReviewQueue } from "./pages/ReceiptReviewQueue";
 import { Settings } from "./pages/Settings";
-import type { TrackerSelection } from "./data/trackerAddress";
+import { trackerHref, type TrackerSelection } from "./data/trackerAddress";
 import { WorkspaceOverview } from "./pages/WorkspaceOverview";
 import { Users } from "./pages/Users";
 import type { WorkspaceRoute } from "./WorkspaceGate";
@@ -46,6 +49,7 @@ interface WorkspaceProps {
 /** Render the authorized route, keeping persisted receipt data apart from synthetic fixture screens. */
 export function Workspace({ route, user, accountChanged, onSignOut, signingOut, signOutProblem }: WorkspaceProps) {
   const [lastScope, setLastScope] = useState<TrackerSelection>();
+  const [directory] = useState(createDirectoryNavigation);
   const demo = useDemoData();
   const { id } = route;
   const item = allNav.find((n) => n.id === id);
@@ -56,6 +60,7 @@ export function Workspace({ route, user, accountChanged, onSignOut, signingOut, 
   const links = useReceiptLinks(user.id, real);
   const hs = useConfirmedHsCodes();
   const canManage = user.role === "admin";
+  const scope = route.directoryScope;
 
   // The sample company is invented, so claims in real receipts are never checked against its name.
   const scanName = demo.passport === sampleData.passport ? "" : shortName(demo.passport.manufacturer);
@@ -90,8 +95,24 @@ export function Workspace({ route, user, accountChanged, onSignOut, signingOut, 
         canManage ? <Money real={real} receipts={links.ids} manufacturer={scanName} uploads={intake.money} />
           : <p role="alert">{msg("money.adminOnly")}</p>
       ) : id === "documents" ? (
-        <Documents documentId={route.documentId} locator={route.documentLocator} quote={route.documentQuote} canUpload={canManage}
-          rememberReceipt={links.remember} saved={links.ids} forgetReceipt={links.forget} />
+        <Documents documentId={route.documentId} address={route.documentAddress} addressKey={route.addressKey}
+          scope={scope} navigation={directory} canUpload={canManage} rememberReceipt={links.remember}
+          savedChecks={canManage && real ? links : undefined} />
+      ) : real && isDirectoryCollection(id) && (!route.documentId || id === "products" && route.documentId === "revisions") ? (
+        scope === false ? <section className="directory"><h1>{msg(`directory.${id}`)}</h1>
+          <p role="alert">{msg("directory.invalidScope")}</p><a href={directoryHref(id)}>{msg("directory.clearScope")}</a>
+        </section> : <>
+          <EvidenceDirectory key={id === "products" ? catalogHref(!!route.documentId, scope) : directoryHref(id, scope)}
+            collection={id} scope={scope} navigation={directory}
+            catalog={id === "products" ? route.documentId ? "revisions" : "articles" : undefined} />
+          {id === "products" && <nav className="directory__product-tools" aria-label={msg("directory.productTools")}>
+            <a href={directoryHref("materials", scope || undefined)}>{msg("directory.materials")}</a>
+            <a href={directoryHref("results", scope || undefined)}>{msg("directory.results")}</a>
+            <a href="#/products/lines">{msg("privateProduct.title")}</a>
+            <a href={trackerHref(lastScope)}>{lastScope ? msg("hybrid.resume", lastScope.productKey, lastScope.revision) : msg("tracker.open")}</a>
+            <a href="#/products/demo">{msg("tracker.openDemoProduct")}</a>
+          </nav>}
+        </>
       ) : id === "search" ? (
         <DocumentsSearch key={route.documentId} documentId={route.documentId} />
       ) : id === "products" ? (
@@ -120,13 +141,14 @@ export function Workspace({ route, user, accountChanged, onSignOut, signingOut, 
               openId={route.documentId} canReview={canManage} />
           </>
       ) : id === "passports" ? (
-        real && canManage ? <RealPassports address={route.documentId} receipts={links.ids}
+        real && canManage ? <RealPassports address={route.documentId}
           sample={<>{fixtureNotice}<Passports passport={intake.passport} linkFields={sampleLinkFields} hs={hs} /></>} />
-          : <>
-            {real ? fixtureNotice : <p className="notice">{msg("intake.passportNotice")}</p>}
-            {canManage ? <Passports passport={intake.passport} linkFields={sampleLinkFields} hs={hs} />
-              : <PassportView passport={intake.passport} />}
-          </>
+          : real && route.documentId && route.documentId !== "sample" ?
+            <p role="alert">{msg("demoPassport.admin")} <a href="#/documents">{msg("documents.documents")}</a></p> : <>
+              {real ? fixtureNotice : <p className="notice">{msg("intake.passportNotice")}</p>}
+              {canManage ? <Passports passport={intake.passport} linkFields={sampleLinkFields} hs={hs} />
+                : <PassportView passport={intake.passport} />}
+            </>
       ) : id === "access" ? (
         canManage ? <>{real && <p className="notice">{msg("hybrid.buyerDemo")}</p>}<BuyerAccess passport={sampleData.passport} /></>
           : <p role="alert">{msg("workspace.onlyAdministratorsCanManageBuyerAccess")}</p>

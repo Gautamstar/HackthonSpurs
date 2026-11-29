@@ -62,12 +62,10 @@ function useLiveInventory(loaded: DocumentInventoryPage | undefined, cursor: str
 }
 
 /** Let a verified workspace account open or select a receipt without knowing its identifier. */
-export function DocumentInventory({ screen, onSelect, inspect, saved }: {
+export function DocumentInventory({ screen, onSelect, inspect }: {
   screen: "documents" | "review" | "workbook" | "source";
   onSelect?: (item: DocumentInventoryItem) => void;
   inspect?: boolean;
-  /** This browser's list of receipts that feed Open problems, with ways to change it. */
-  saved?: { ids: string[]; add: (id: string) => void; remove: (id: string) => void };
 }) {
   const title = useId();
   const [cursors, setCursors] = useState<(string | undefined)[]>([undefined]);
@@ -100,7 +98,6 @@ export function DocumentInventory({ screen, onSelect, inspect, saved }: {
         </a>}
       {screen === "documents" && item.state === "Completed" && <a href={receiptHref("review", item.id)}>{t("receiptReview.openReview")}</a>}
       {item.state === "Failed" && <FailureReason id={item.id} />}
-      {saved && item.state === "Completed" && <SavedToggle id={item.id} saved={saved} />}
       <details><summary>{t("hybrid.receiptId")}</summary><small className="mono">{item.id}</small></details>
       {inspect && item.state === "Completed" && <a className="tracker-inventory-link"
         href={readingHref(item.id)} target="_blank" rel="noreferrer">{t("tracker.inspectReceipt")}</a>}
@@ -113,15 +110,4 @@ export function DocumentInventory({ screen, onSelect, inspect, saved }: {
       }}>{t("documentInventory.next")}</button>
     </div>}
   </section>;
-}
-
-/** Add a completed receipt to this browser's checks, or take it out. Nothing changes on the server. */
-function SavedToggle({ id, saved }: { id: string; saved: { ids: string[]; add: (id: string) => void; remove: (id: string) => void } }) {
-  const on = saved.ids.includes(id.toLowerCase());
-  return (
-    <button type="button" className="btn btn--sm btn--ghost inventory__saved" aria-pressed={on}
-      title={t(on ? "links.forgetHint" : "links.addHint")} onClick={() => (on ? saved.remove(id) : saved.add(id))}>
-      {t(on ? "links.forget" : "links.add")}
-    </button>
-  );
 }

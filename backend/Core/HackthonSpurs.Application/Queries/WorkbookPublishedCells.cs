@@ -77,7 +77,7 @@ internal static class WorkbookPublishedCells
     }
 
     /// <summary>Return a one-based row and column for an actual native single-cell address in XLSX grid bounds.</summary>
-    private static (int Row, int Column)? Coordinates(string? address)
+    internal static (int Row, int Column)? Coordinates(string? address)
     {
         if (address is null) return null;
         var match = Address.Match(address);

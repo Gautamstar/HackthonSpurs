@@ -50,6 +50,7 @@ internal static class NativeBomProjectionChecks
             "A different requested revision must not silently substitute a released revision for the selected product.");
 
         await ValidateIncompatibleSourcesAsync(queries, sources, bomId, costingId);
+        await ValidatePrintedBasisAsync(sources, bomId, costingId);
         await ValidateReviewAnchoringAsync(bomId);
     }
 
@@ -95,6 +96,30 @@ internal static class NativeBomProjectionChecks
             "Receipt mismatches and missing receipts must not read another workbook.");
     }
 
+    /// <summary>Keep a physically identified printed date distinct from missing monetary values and optional costing.</summary>
+    private static async Task ValidatePrintedBasisAsync(ProductProofPublications sources, Guid bomId, Guid costingId)
+    {
+        var ledger = new ProductProofTestLedger();
+        var proof = new ProductLineQueries(ledger,
+            new ProductReviewRows(new ReviewSources(new ExtractEvidenceCandidates(sources)), sources), TimeProvider.System);
+        var tracker = new PrivateValueTrackerQueries(new NativeBomProjection(sources), ledger, proof, TimeProvider.System,
+            TrackerObservationFixture.None);
+        var selection = new TrackerSelection(Product, "C", bomId, costingId);
+        sources.Publications[costingId] = Cost(costingId, "C");
+        sources.Publications[bomId] = Bom(bomId, datedNotes: [null, "Cost basis date: 2030-04-09"]);
+        var separated = (await tracker.ReadAsync(selection, default)).Value!;
+        Check.Require(separated is { DenominatorComplete: false, CostBasisDate: { Date: var date, Source: var citation } } &&
+            date == new DateOnly(2030, 4, 9) && citation.DocumentId == bomId && citation.Cells.SequenceEqual(["A12"]),
+            "A printed date separated by a visually blank row remains cited for an incomplete, independently selected BOM.");
+        foreach (string?[] notes in new[] { new[] { "Cost basis date: 2030-04-09", "Cost basis date: 2030-05-10" },
+            new[] { "Unrelated footer", "Cost basis date: 2030-04-09" }, new[] { "Cost basis date: not a date" } })
+        {
+            sources.Publications[bomId] = Bom(bomId, datedNotes: notes);
+            Check.Require((await tracker.ReadAsync(selection, default)).Value is { CostBasisDate: null, KnownValue: 10m },
+                "Contradictory, disconnected or invalid date text must not change native amounts or be replaced with an evaluation date.");
+        }
+    }
+
     /// <summary>Prove that title-derived proposals are additive, physically grouped and usable only through real reviewed baseline creation.</summary>
     private static async Task ValidateReviewAnchoringAsync(Guid receipt)
     {
@@ -131,7 +156,7 @@ internal static class NativeBomProjectionChecks
 
     /// <summary>Build invented native BOM cells, including missing and stale exact amounts and a separate footer.</summary>
     private static string Bom(Guid id, string metadata = "Drawing DRAW-7 Rev C | Status: Released",
-        string note = "Costs in CAD per unit.", bool afterTotal = false, bool missingFormulaRow = false, string hsHeading = "HS (suggested)")
+        string note = "Costs in CAD per unit.", bool afterTotal = false, bool missingFormulaRow = false, string hsHeading = "HS (suggested)", IReadOnlyList<string?>? datedNotes = null)
     {
         var cells = Row(1, Product + " Invented bracket - Engineering BOM")
             .Concat(Row(2, metadata))
@@ -143,7 +168,7 @@ internal static class NativeBomProjectionChecks
             .Concat(missingFormulaRow ? [] : Row(7, "30", "PN-3", "Zero line", 0, "ea", 0, 0))
             .Concat(Row(8, null, null, "Total material cost", null, null, null, 10))
             .Concat(afterTotal ? Row(9, "99", "PN-99") : [])
-            .Concat(Row(10, note));
+            .Concat(Row(10, note)).Concat((datedNotes ?? []).SelectMany((text, index) => Row(11 + index, text)));
         return Workbook(id, Product, cells, missingFormulaRow ? ["G7"] : []);
     }
 

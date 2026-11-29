@@ -3,6 +3,7 @@ import { describeProblem } from "../api/client";
 import { ApiError } from "../api/errors";
 import { suggestAuditFindings } from "../api/search";
 import type { AuditSuggestionResponse } from "../api/types";
+import { citedReadingHref, isReceiptId, parseReadingLocator } from "../data/receiptRoutes";
 import { useLang } from "../i18n";
 import { useNotice } from "../i18n/useNotice";
 import { FileIcon } from "./icons";
@@ -11,8 +12,7 @@ import "./HsCodeSuggester.css";
 /** Link a finding source to its receipt, carrying the cited words so the reading highlights them. */
 function auditSourceHref(documentId: string, locator: string, quote: string): string {
   const page = locator.match(/^page (\d+)$/)?.[1];
-  const params = new URLSearchParams({ quote: quote.trim().slice(0, 200) });
-  return `#/documents/${encodeURIComponent(documentId)}${page ? `/page/${page}` : ""}?${params}`;
+  return citedReadingHref(documentId, page ? parseReadingLocator("page", page, "") : undefined, quote);
 }
 
 /** Audit one claim against indexed evidence; findings stay advisory until a person checks the sources. */
@@ -55,7 +55,8 @@ export function AuditSuggester({ enabled, defaultClaim }: { enabled: boolean; de
       </div>
       <div className="hs__body">
         {(!enabled || unavailable) && <p role="status">{t("audit.unavailable")}</p>}
-        <form className="hs__form" onSubmit={(e) => void onSubmit(e)}>
+        <p className="muted small" id="audit-transfer-notice">{t("audit.externalNotice")}</p>
+        <form aria-describedby="audit-transfer-notice" className="hs__form" onSubmit={(e) => void onSubmit(e)}>
           <input
             type="text"
             className="hs__input hs__input--wide"
@@ -65,7 +66,7 @@ export function AuditSuggester({ enabled, defaultClaim }: { enabled: boolean; de
             maxLength={1000}
             aria-label={t("audit.claim")}
           />
-          <button type="submit" className="btn btn--sm btn--primary" disabled={!enabled || unavailable || loading || !claim.trim()}>
+          <button type="submit" className="btn btn--sm btn--primary" aria-describedby="audit-transfer-notice" disabled={!enabled || unavailable || loading || !claim.trim()}>
             {loading ? t("audit.analyzing") : t("audit.btn")}
           </button>
         </form>
@@ -91,10 +92,9 @@ export function AuditSuggester({ enabled, defaultClaim }: { enabled: boolean; de
                     {f.reasoning && <p className="hs__reason">{t("audit.reason")}: {f.reasoning}</p>}
                     {f.sources.length > 0 && (
                       <div className="hs__sources">
-                        {f.sources.map((src) => (
+                        {f.sources.filter(src => isReceiptId(src.documentId)).map((src) => (
                           <a key={src.chunkId} className="hs__source-chip"
-                            href={auditSourceHref(src.documentId, src.locator, f.evidence)}
-                            onClick={() => setTimeout(() => window.scrollTo({ top: 0 }), 50)}>
+                            href={auditSourceHref(src.documentId, src.locator, f.evidence)}>
                             <FileIcon size={12} />
                             <span>{src.sourceName} · {src.locator}</span>
                           </a>

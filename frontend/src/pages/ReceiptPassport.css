@@ -1,0 +1,135 @@
+.receipt-ps {
+  max-width: 1120px;
+}
+.receipt-ps:not(.receipt-ps--buyer) {
+  inline-size: 100%;
+  min-inline-size: 0;
+  container: receipt-editor / inline-size;
+}
+.receipt-ps .ps__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.receipt-ps .ps__preview {
+  min-inline-size: 0;
+  position: static;
+}
+.receipt-ps .share__text {
+  overflow-wrap: anywhere;
+}
+@container receipt-editor (min-width: 640px) {
+  .receipt-ps .ps__grid {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+  .receipt-ps .ps__preview {
+    position: sticky;
+  }
+}
+.receipt-ps .ps__head h2 {
+  margin: 6px 0;
+  font-size: 24px;
+  line-height: 1.25;
+}
+.receipt-ps__document-fields {
+  border-top: 1px solid var(--line);
+}
+.receipt-ps__document-fields > summary {
+  padding: 12px 20px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.receipt-ps__navigation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.receipt-ps__navigation select {
+  max-inline-size: 100%;
+}
+.receipt-pp__sheet .pp__section h4 {
+  margin: 0 0 10px;
+  padding-bottom: 6px;
+  font-size: 16px;
+  border-bottom: 1px solid var(--line);
+}
+.receipt-pp__sheet .pp__field {
+  padding-block: 6px 9px;
+}
+.receipt-pp__sheet .pp__section + .pp__section {
+  padding-top: 4px;
+}
+.receipt-pp__identification > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.receipt-pp__sheet .pp__value {
+  overflow-wrap: anywhere;
+}
+.receipt-ps--buyer {
+  max-width: 720px;
+}
+@media (max-width: 640px) {
+  .receipt-ps__document-fields > summary {
+    padding-inline: 16px;
+  }
+  .receipt-ps .ps__head h2 {
+    font-size: 20px;
+  }
+}
+.receipt-ps .receipt-ps__qr {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: "code text";
+  gap: 12px 20px;
+  padding: 14px 20px;
+}
+.receipt-ps__qr .qr-card__code {
+  grid-area: code;
+  justify-self: start;
+}
+.receipt-ps__qr .qr-card__text {
+  grid-area: text;
+}
+.receipt-ps__qr .qr-card__text:only-child {
+  grid-column: 1 / -1;
+}
+.receipt-ps__qr .qr-card__actions :is(button, a) {
+  min-block-size: 36px;
+}
+@media (max-width: 560px) {
+  .receipt-ps .receipt-ps__qr {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "text" "code";
+    padding-inline: 16px;
+  }
+  .receipt-ps__qr .qr-card__actions :is(button, a) {
+    min-block-size: 44px;
+  }
+}
+
+/* Pair the source and its private link above the two existing editor columns. */
+@media (min-width: 1180px) {
+  .receipt-ps:has(> .receipt-ps__qr) {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-areas: "nav nav" "identity qr" "scope qr" "editor editor";
+    grid-template-rows: auto 1fr auto auto;
+    align-items: start;
+  }
+  .receipt-ps:has(> .receipt-ps__qr) > .receipt-ps__navigation { grid-area: nav; }
+  .receipt-ps:has(> .receipt-ps__qr) > .ps__head { grid-area: identity; align-self: end; }
+  .receipt-ps:has(> .receipt-ps__qr) > .notice { grid-area: scope; margin: 0; align-self: start; }
+  .receipt-ps:has(> .receipt-ps__qr) > .ps__grid { grid-area: editor; }
+  .receipt-ps .receipt-ps__qr { grid-area: qr; min-block-size: 235px; }
+}
+.receipt-ps .qr-card__code svg { display: block; max-inline-size: 100%; height: auto; }
+.receipt-ps .qr-card__actions { align-items: stretch; }
+.receipt-ps__navigation { min-block-size: 32px; }
+.receipt-ps .ps__preview-body { scrollbar-gutter: stable; }
+.receipt-ps .receipt-ps__qr-pending {
+  inline-size: 209px;
+  max-inline-size: 100%;
+  aspect-ratio: 1;
+  background: var(--surface-2);
+}

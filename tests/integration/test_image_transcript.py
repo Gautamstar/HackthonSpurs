@@ -33,7 +33,7 @@ class ImageTranscript(GeometryChecks, ui.DocumentBrowser):
         picker = page.locator("#document-file")
         image = {"name": "test.png", "mimeType": "image/png", "buffer": PNG}
         picker.set_input_files(image)
-        action = page.get_by_role("button", name="Send to OCR")
+        action = page.get_by_role("button", name="Upload and process", exact=True)
         expect(action).to_be_enabled()
         expect(page.get_by_role("checkbox")).to_have_count(0)
         with page.expect_response(lambda r: r.url.endswith("/api/documents") and r.request.method == "POST") as first:
@@ -41,11 +41,13 @@ class ImageTranscript(GeometryChecks, ui.DocumentBrowser):
         self.assertEqual(first.value.status, 202)
         key = first.value.request.headers["idempotency-key"]
         doc = first.value.json()["id"]
-        transcript = page.get_by_role("textbox", name="OCR transcript")
+        page.get_by_role("link", name="Technical reading", exact=True).click()
+        transcript = page.get_by_role("textbox", name="OCR transcript · Page 1", exact=True)
         expect(transcript).to_have_value(TEXT, timeout=20000)
         self.assertTrue(transcript.evaluate("e => e.readOnly"))
         page.reload()
         expect(transcript).to_have_value(TEXT)
+        page.goto(self.url)
         picker.set_input_files(image)
         expect(transcript).to_have_count(0)
         expect(action).to_be_enabled()
@@ -120,7 +122,7 @@ class ImageTranscript(GeometryChecks, ui.DocumentBrowser):
         page.locator("#document-file").set_input_files({"name": "fake.png", "mimeType": "image/png",
                                                        "buffer": PNG + b"OCR-CREDENTIAL-FAILURE"})
         with page.expect_response(lambda r: r.url.endswith("/api/documents") and r.request.method == "POST") as receipt:
-            page.get_by_role("button", name="Send to OCR").click()
+            page.get_by_role("button", name="Upload and process", exact=True).click()
         doc = receipt.value.json()["id"]
         status = wait_state(doc, "Failed", 1)
         self.assertEqual(status["failureCode"], "reader_credentials_rejected")
@@ -128,13 +130,14 @@ class ImageTranscript(GeometryChecks, ui.DocumentBrowser):
         expect(page.get_by_text("private simulated provider body", exact=False)).to_have_count(0)
         self.assertEqual(api.DocumentsAPI.http(f"/api/documents/{doc}/index-status")[2]["state"], "NotApplicable")
 
-    def test_pdf_shows_both_pages_on_upload_screen(self):
-        """Submit a two-page PDF once and read both persisted page transcripts next to the form."""
+    def test_pdf_shows_both_pages_in_technical_reading(self):
+        """Submit a two-page PDF once and read both persisted page transcripts on its receipt."""
         page = self.workspace_page()
         page.goto(self.url)
         page.locator("#document-file").set_input_files({"name": "demo.pdf", "mimeType": "application/pdf", "buffer": pdf(2)})
         expect(page.get_by_role("checkbox")).to_have_count(0)
-        page.get_by_role("button", name="Send to OCR").click()
+        page.get_by_role("button", name="Upload and process", exact=True).click()
+        page.get_by_role("link", name="Technical reading", exact=True).click()
         for n in (1, 2):
             expect(page.get_by_role("textbox", name=f"OCR transcript · Page {n}")).to_have_value(
                 f"Rendered page {n}", timeout=30000)
