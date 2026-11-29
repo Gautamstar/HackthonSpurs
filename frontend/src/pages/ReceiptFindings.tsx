@@ -2,7 +2,6 @@ import { GROUP_LABEL, groupFindings, type GroupId } from "../data/findingGroups"
 import { useReceiptScan } from "../data/intake/useReceiptScan";
 import { t as msg } from "../i18n/messages";
 import { FindingList } from "./FindingList";
-import { KpiStrip } from "./KpiStrip";
 import { ScanStatus } from "./ScanStatus";
 import "./Problems.css";
 
@@ -22,7 +21,6 @@ export function ReceiptFindings({ receipts, manufacturer }: { receipts: string[]
   return (
     <>
       <ScanStatus scan={scan} />
-      {scan.total ? <KpiStrip receipts={receipts} scan={scan} /> : null}
       {scan.total ? (
         <ul className="pr__tiles">
           {groups.map((g) => (
@@ -33,6 +31,9 @@ export function ReceiptFindings({ receipts, manufacturer }: { receipts: string[]
               </button>
             </li>
           ))}
+          <li>
+            <a href="#/money"><strong>{scan.money.length}</strong> <span>{msg("money.found")}</span></a>
+          </li>
         </ul>
       ) : null}
       {groups.filter((g) => g.findings.length).map((g) => (

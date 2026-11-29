@@ -1,9 +1,12 @@
-import type { ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
+import { describeProblem } from "../api/client";
+import { getDocumentInventory } from "../api/documentInventory";
 import { canApprove } from "../data/dpp/items";
 import { useDpp } from "../data/dpp/useDpp";
 import { GROUP_LABEL, groupFindings } from "../data/findingGroups";
 import type { MoneyItem } from "../data/intake/money";
-import type { Finding } from "../data/types";
+import { useReceiptScan } from "../data/intake/useReceiptScan";
+import { usePrivateQuery } from "../data/usePrivateQuery";
 import { decimal } from "../i18n/number";
 import { t as msg } from "../i18n/messages";
 import "./KpiStrip.css";
@@ -42,35 +45,48 @@ function Split({ parts }: { parts: { id: string; count: number; label: string }[
   );
 }
 
-/** Headline numbers for the workspace, each one linking to the page that explains it. */
-export function KpiStrip({ receipts, scan }: {
-  receipts: string[];
-  scan: { read: number; total: number; failed: number; findings: Finding[]; money: MoneyItem[] };
-}) {
-  const dpp = useDpp(receipts);
+/** Only the first inventory page is read, as on the rest of the Workspace page. */
+const readInventory = (signal: AbortSignal) => getDocumentInventory(undefined, signal);
+
+/** Headline numbers for the shared workspace, each one linking to the page that explains it. */
+export function KpiStrip({ manufacturer }: { manufacturer: string }) {
+  const { state } = usePrivateQuery(readInventory);
+  const items = useMemo(() => state.kind === "ready" ? state.data.items : [], [state]);
+  const completed = useMemo(() => items.filter((i) => i.state === "Completed").map((i) => i.id), [items]);
+  if (state.kind === "loading") return <p role="status">{msg("documentInventory.loading")}</p>;
+  if (state.kind === "error") return <p role="alert">{describeProblem(state.code)}</p>;
+  return <Strip ids={completed} manufacturer={manufacturer}
+    reading={items.filter((i) => i.state === "Queued" || i.state === "Processing").length}
+    failed={items.filter((i) => i.state === "Failed").length} />;
+}
+
+function Strip({ ids, manufacturer, reading, failed }: { ids: string[]; manufacturer: string; reading: number; failed: number }) {
+  const scan = useReceiptScan(ids, manufacturer);
+  const dpp = useDpp(ids);
   const items = dpp.built?.items ?? [];
   const answered = items.filter(canApprove).length;
   const groups = groupFindings(scan.findings);
   const high = groups[0].findings.length;
   const amounts = totals(scan.money);
-  const waiting = Math.max(scan.total - scan.read - scan.failed, 0);
+  const total = ids.length + reading + failed;
 
   const kpis: Kpi[] = [
     {
       id: "read", tone: "plain",
       label: msg("kpi.documentsChecked"),
-      value: msg("kpi.ofTotal", scan.read, scan.total),
+      value: msg("kpi.ofTotal", scan.read, total),
       href: "#/documents",
       visual: <Split parts={[
         { id: "ok", count: scan.read, label: msg("kpi.read") },
-        { id: "wait", count: waiting, label: msg("kpi.waiting") },
-        { id: "high", count: scan.failed, label: msg("kpi.failed") },
+        { id: "wait", count: total - scan.read - failed, label: msg("kpi.waiting") },
+        { id: "high", count: failed, label: msg("kpi.failed") },
       ].filter((p) => p.id === "ok" || p.count)} />,
     },
     {
       id: "issues", tone: high ? "high" : "plain",
       label: msg("kpi.issuesFound"),
       value: String(scan.findings.length),
+      href: "#/problems",
       visual: <Split parts={groups.map((g) => ({
         id: g.id === "now" ? "high" : g.id === "renew" ? "medium" : "info",
         count: g.findings.length,

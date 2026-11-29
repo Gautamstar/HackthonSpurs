@@ -3,6 +3,7 @@ import { describeProblem } from "../api/client";
 import { usePrivateQuery } from "../data/usePrivateQuery";
 import { trackerHref, type TrackerSelection } from "../data/trackerAddress";
 import { t } from "../i18n/messages";
+import { KpiStrip } from "./KpiStrip";
 import { ReceiptPending } from "./ReceiptPending";
 import "./PrivateProducts.css";
 
@@ -25,9 +26,12 @@ function CurrentWork() {
 }
 
 /** Open the core work areas without manufacturing a product revision or a pending review count. */
-export function WorkspaceOverview({ real, lastScope }: { real: boolean; lastScope?: TrackerSelection }) {
+export function WorkspaceOverview({ real, lastScope, manufacturer = "", canScan = false }: {
+  real: boolean; lastScope?: TrackerSelection; manufacturer?: string; canScan?: boolean;
+}) {
   return <section className="private-proof"><header><h1>{t("hybrid.workspace")}</h1>
     <p>{t("hybrid.workspaceIntro")}</p></header>
+  {real && canScan ? <KpiStrip manufacturer={manufacturer} /> : null}
   <section className="panel private-proof"><h2>{t("productEvidence.products")}</h2>
     <a className="btn btn--primary" href={lastScope ? trackerHref(lastScope) : "#/products"}>{lastScope ? t("hybrid.resume", lastScope.productKey, lastScope.revision) : t("hybrid.openProducts")}</a></section>
   <section className="panel private-proof"><h2>{t("hybrid.work")}</h2>

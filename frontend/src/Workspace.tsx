@@ -79,7 +79,7 @@ export function Workspace({ route, user, accountChanged, onSignOut, signingOut, 
             : msg(id === "problems" ? "intake.unreviewedListed" : "intake.addedOnceApproved")}
         </p>
       ) : null}
-      {id === "workspace" ? <WorkspaceOverview real={real} lastScope={lastScope} /> : id === "problems" ? (
+      {id === "workspace" ? <WorkspaceOverview real={real} lastScope={lastScope} manufacturer={scanName} canScan={canManage} /> : id === "problems" ? (
         real ? <RealProblems address={route.documentId} receipts={links.ids} manufacturer={scanName} canScan={canManage}
           sample={<>{fixtureNotice}<Problems product={intake.product} certificates={intake.certificates}
             unread={intake.unread.length} canUpload={canManage} nested /></>} />
