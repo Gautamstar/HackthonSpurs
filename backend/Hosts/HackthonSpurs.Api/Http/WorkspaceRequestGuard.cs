@@ -1,3 +1,4 @@
+using HackthonSpurs.Api.Auth;
 using HackthonSpurs.Resources;
 
 namespace HackthonSpurs.Api.Http;
@@ -11,10 +12,13 @@ internal static class WorkspaceRequestGuard
     {
         var request = context.Request;
         if (HttpMethods.IsGet(request.Method) || HttpMethods.IsHead(request.Method) ||
-            HttpMethods.IsOptions(request.Method) || HttpMethods.IsTrace(request.Method) ||
-            (request.Headers.TryGetValue(Wire.WorkspaceRequestHeader, out var header) &&
-                header.Count == 1 && header[0] == Wire.WorkspaceRequestValue))
+            HttpMethods.IsOptions(request.Method) || HttpMethods.IsTrace(request.Method))
             return next(context);
-        return ApiProblems.Error(Errors.WorkspaceRequestRequired).ExecuteAsync(context);
+        if (!request.Headers.TryGetValue(Wire.WorkspaceRequestHeader, out var header) ||
+            header.Count != 1 || header[0] != Wire.WorkspaceRequestValue)
+            return ApiProblems.Error(Errors.WorkspaceRequestRequired).ExecuteAsync(context);
+        if (context.User.IsInRole(Wire.JudgeRole) && context.GetEndpoint()?.Metadata.GetMetadata<JudgeWrite>() is null)
+            return ApiProblems.Error(Errors.Forbidden).ExecuteAsync(context);
+        return next(context);
     }
 }

@@ -4,12 +4,13 @@ import { ApiError } from "./errors";
 import { workspaceFetch } from "./workspaceFetch";
 
 export type WorkspaceRole = "admin" | "reader";
+export type SessionRole = WorkspaceRole | "judge";
 
 export interface WorkspaceUser {
   id: string;
   username: string;
   displayName: string;
-  role: WorkspaceRole;
+  role: SessionRole;
   active: boolean;
 }
 
@@ -23,7 +24,9 @@ export interface CreateUser {
 export type UpdateUser = Partial<Omit<CreateUser, "username"> & { active: boolean }>;
 
 export const accountLimits = { username: 64, displayName: 120, minPassword: 12, password: 128 };
-export const roleLabel: Record<WorkspaceRole, MessageKey> = { admin: "userEditor.administrator", reader: "userEditor.reader" };
+export const roleLabel: Record<SessionRole, MessageKey> = {
+  admin: "userEditor.administrator", reader: "userEditor.reader", judge: "signIn.judgeRole",
+};
 
 /** Parse a workspace response without exposing raw server errors.
  * @param response - Fetch result from a workspace operation.
@@ -42,6 +45,21 @@ export async function getCurrentUser(signal?: AbortSignal): Promise<WorkspaceUse
 /** Sign in using the supplied login name and unmodified password. */
 export async function login(username: string, password: string): Promise<WorkspaceUser> {
   return sendJson("/api/auth/login", "POST", { username, password }, false);
+}
+
+/** Read the remaining public evaluation time, cancelling with the supplied signal. */
+export async function getJudgeWindow(signal: AbortSignal): Promise<number> {
+  const response = await expectOk(await workspaceFetch("/api/auth/judge", { signal }, false));
+  if (response.status === 204) return 0;
+  const { expiresAt } = await response.json() as { expiresAt: string };
+  const serverTime = Date.parse(response.headers.get("Date") ?? "");
+  return Math.max(0, Date.parse(expiresAt) - (Number.isFinite(serverTime) ? serverTime : Date.now()));
+}
+
+/** Request a public evaluation session without passing account credentials. */
+export async function enterJudge(): Promise<WorkspaceUser> {
+  const response = await expectOk(await workspaceFetch("/api/auth/judge", { method: "POST" }, false));
+  return response.json() as Promise<WorkspaceUser>;
 }
 
 /** Revoke the current session, treating a session already gone as signed out. */

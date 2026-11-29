@@ -83,7 +83,7 @@ foreach ($example in $automation.get.responses['200'].content['application/json'
     Require ($v.totalDocuments -eq ($v.availableDocuments + $v.partialDocuments + $v.pendingDocuments +
         $v.unavailableDocuments + $v.unclassifiedDocuments)) 'Automation buckets must partition the whole workspace.'
 }
-Require ($spec.paths.Count -eq 36 -and $caseRoute.get -and $caseRoute.post -and $continuation.get -and $continuation.post -and $applicability -and $directory -and $observations -and $tracker -and $trackerScopes -and $spec.paths['/api/product-lines/{id}/history'].get -and $spec.paths['/api/documents'].get -and $spec.paths['/api/product-lines'].post -and $spec.paths['/api/product-lines/{id}'].get -and $spec.paths['/api/product-lines/{id}/links'].post -and $spec.paths['/api/product-lines/{id}/reliance'].post -and $reviews -and $reviewDetail -and $reviewSave -and $chunks -and $reindex -and $upload -and $status -and $result -and $candidates -and $index -and $search -and $stats) 'Unexpected public routes.'
+Require ($spec.paths.Count -eq 38 -and $caseRoute.get -and $caseRoute.post -and $continuation.get -and $continuation.post -and $applicability -and $directory -and $observations -and $tracker -and $trackerScopes -and $spec.paths['/api/product-lines/{id}/history'].get -and $spec.paths['/api/documents'].get -and $spec.paths['/api/product-lines'].post -and $spec.paths['/api/product-lines/{id}'].get -and $spec.paths['/api/product-lines/{id}/links'].post -and $spec.paths['/api/product-lines/{id}/reliance'].post -and $reviews -and $reviewDetail -and $reviewSave -and $chunks -and $reindex -and $upload -and $status -and $result -and $candidates -and $index -and $search -and $stats) 'Unexpected public routes.'
 Require ($upload.parameters[0].name -ceq 'Idempotency-Key' -and $upload.parameters[0].required) 'Missing upload key.'
 $ocr = $upload.parameters | Where-Object name -CEQ 'X-OCR-Provider'
 Require ($ocr -and !$ocr.required -and $ocr.schema.enum -ccontains 'spur') 'SPUR must be an explicit optional header.'
@@ -94,12 +94,15 @@ $cookie = $spec.components.securitySchemes.workspaceCookie
 Require ($cookie.in -eq 'cookie' -and $cookie.name -eq 'origin_vault_session') 'Session cookie contract changed.'
 Require ($spec.security[0].Contains('workspaceCookie')) 'Session must be required by default.'
 $login = $spec.paths['/api/auth/login'].post
-Require ($login.Contains('security') -and $login.security.Count -eq 0) 'Only login should allow anonymous callers.'
+$judge = $spec.paths['/api/auth/judge']
+Require ($login.Contains('security') -and $login.security.Count -eq 0) 'Login must allow anonymous callers.'
+Require ($judge.get.Contains('security') -and $judge.get.security.Count -eq 0 -and $judge.get.responses.Contains('204')) 'Public evaluation availability is optional.'
+Require ($judge.post.Contains('security') -and $judge.post.security.Count -eq 0 -and $judge.post.responses.Contains('401') -and $judge.post.responses.Contains('429')) 'Public evaluation must fail closed and throttle entry.'
 foreach ($path in $spec.paths.Values) {
     foreach ($verb in 'get','post','patch') {
         $op = $path[$verb]
         if (!$op) { continue }
-        if ($op.operationId -ne 'signIn') {
+        if ($op.operationId -notin @('signIn', 'judgeWindow', 'judgeSignIn')) {
             Require (!$op.Contains('security') -and $op.responses.Contains('401')) "Unprotected operation: $($op.operationId)"
         }
         if ($verb -ne 'get') {

@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using HackthonSpurs.Application.Commands;
 using HackthonSpurs.Application.Queries;
+using HackthonSpurs.Api.Auth;
 using HackthonSpurs.Api.Auth.Sessions;
 using HackthonSpurs.Api.Contracts;
 using HackthonSpurs.Api.Http;
@@ -17,8 +18,10 @@ internal static class WorkspaceEndpoints
     {
         var session = app.MapGroup(Wire.Auth);
         session.MapPost(Wire.Login, Login).AllowAnonymous().RequireRateLimiting(Wire.Login);
+        session.MapGet(Wire.Judge, JudgeWindow).AllowAnonymous();
+        session.MapPost(Wire.Judge, EnterJudge).AllowAnonymous().RequireRateLimiting(Wire.Judge);
         session.MapGet(Wire.Me, Me);
-        session.MapPost(Wire.Logout, Logout);
+        session.MapPost(Wire.Logout, Logout).WithMetadata(new JudgeWrite());
 
         var users = app.MapGroup(Wire.Users).RequireAuthorization(Wire.AdminRole);
         users.MapGet("", List);
@@ -34,7 +37,24 @@ internal static class WorkspaceEndpoints
     {
         var input = await ReadAsync<LoginRequest>(context.Request, ct);
         if (input is null) return ApiProblems.Error(Errors.InvalidAuthRequest);
-        var session = await sessions.SignInAsync(SessionTokens.Read(context.Request), input, ct);
+        var session = await sessions.SignInAsync(sessions.ReadCookie(context.Request), input, ct);
+        if (session is null) return ApiProblems.Error(Errors.InvalidCredentials);
+        SessionTokens.Issue(context, session.Token, session.ExpiresAt);
+        return Results.Ok(session.User);
+    }
+
+    /// <summary>Return the current public deadline, using the configured grant and server clock.</summary>
+    private static IResult JudgeWindow(JudgeAccess judges, TimeProvider clock) => judges.At(clock.GetUtcNow()) is { } grant
+        ? Results.Ok(new { expiresAt = grant.ExpiresAt }) : Results.NoContent();
+
+    /// <summary>Exchange the incoming guest request for a scoped evaluation cookie, without a password.</summary>
+    /// <param name="context">Current HTTP exchange.</param>
+    /// <param name="sessions">Session service that checks the configured grant and account.</param>
+    /// <param name="ct">Request cancellation.</param>
+    private static async Task<IResult> EnterJudge(HttpContext context, WorkspaceSessions sessions, CancellationToken ct)
+    {
+        if (context.User.Identity?.IsAuthenticated == true) return ApiProblems.Error(Errors.Forbidden);
+        var session = await sessions.EnterEvaluationAsync(sessions.ReadCookie(context.Request), ct);
         if (session is null) return ApiProblems.Error(Errors.InvalidCredentials);
         SessionTokens.Issue(context, session.Token, session.ExpiresAt);
         return Results.Ok(session.User);
@@ -49,7 +69,7 @@ internal static class WorkspaceEndpoints
     /// <param name="ct">Request cancellation.</param>
     private static async Task<IResult> Logout(HttpContext context, WorkspaceSessions sessions, CancellationToken ct)
     {
-        await sessions.SignOutAsync(SessionTokens.Read(context.Request), ct);
+        await sessions.SignOutAsync(sessions.ReadCookie(context.Request), ct);
         SessionTokens.Clear(context);
         return Results.NoContent();
     }

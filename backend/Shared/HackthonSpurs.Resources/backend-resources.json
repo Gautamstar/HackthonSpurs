@@ -104,6 +104,10 @@
       "code": "login_rate_limited",
       "status": 429
     },
+    "JudgeUploadRateLimited": {
+      "code": "judge_upload_rate_limited",
+      "status": 429
+    },
     "InvalidAuthRequest": {
       "code": "invalid_auth_request",
       "status": 400
@@ -407,6 +411,8 @@
     "StorageRoot": "Storage:Root",
     "MaxFileBytes": "Storage:MaxFileBytes",
     "DemoSeedEnabled": "Auth:DemoSeedEnabled",
+    "PublicJudgeAccountId": "Auth:PublicJudgeAccountId",
+    "PublicJudgeWindowStartsUtc": "Auth:PublicJudgeWindowStartsUtc",
     "DemoAdminPassword": "Auth:DemoAdminPassword",
     "DemoReaderPassword": "Auth:DemoReaderPassword",
     "BootstrapUsername": "Auth:BootstrapUsername",
@@ -539,6 +545,9 @@
     "SessionTokenBytes": 32,
     "SessionTokenLength": 43,
     "SessionHours": 8,
+    "JudgeWindowHours": 24,
+    "JudgeSessionHours": 5,
+    "JudgeUploadPermits": 30,
     "LoginPermits": 12,
     "LoginWindowSeconds": 60,
     "MaxQueryLength": 1000,
@@ -722,6 +731,12 @@
   "Wire": {
     "Documents": "/api/documents",
     "Auth": "/api/auth",
+    "Judge": "/judge",
+    "JudgeRole": "judge",
+    "JudgeWritePolicy": "workspace-evaluation-write",
+    "JudgeUploadLimit": "workspace-evaluation-upload",
+    "JudgeSessionPrefix": "j.",
+    "JudgeUtcFormat": "yyyy-MM-dd'T'HH:mm:ss'Z'",
     "Login": "/login",
     "Me": "/me",
     "Logout": "/logout",

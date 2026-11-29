@@ -13,10 +13,11 @@ interface UploadPanelProps {
   onAccepted: (receipt: string) => void;
   batch: UploadBatch;
   setBatch: Dispatch<SetStateAction<UploadBatch>>;
+  localOnly?: boolean;
 }
 
 /** Submit one or more explicit file operations; continue to the fiche automatically only for a single success. */
-export function DocumentUploadPanel({ onSelect, onAccepted, batch, setBatch }: UploadPanelProps) {
+export function DocumentUploadPanel({ onSelect, onAccepted, batch, setBatch, localOnly = false }: UploadPanelProps) {
   const [dragActive, setDragActive] = useState(false);
   const [busy, setBusy] = useState(false);
   const [navigating, setNavigating] = useState(false);
@@ -35,7 +36,7 @@ export function DocumentUploadPanel({ onSelect, onAccepted, batch, setBatch }: U
   function selectFiles(files: File[]) {
     if (inFlight.current) return;
     onSelect();
-    setBatch(prepareBatch(files, real));
+    setBatch(prepareBatch(files, real, localOnly));
   }
 
   /** Replace only this file's outcome without touching other rows or their operation keys. */
@@ -99,9 +100,9 @@ export function DocumentUploadPanel({ onSelect, onAccepted, batch, setBatch }: U
           }}>
           <FileIcon size={24} className="docs__dropzone-icon" />
           <span className="docs__dropzone-title">{t(real ? "demoUpload.drop" : "docs.dropTitle")}</span>
-          <span id="upload-routes" className="docs__dropzone-hint">{t(real ? "demoUpload.formats" : "docs.dropHint")}</span>
+          <span id="upload-routes" className="docs__dropzone-hint">{t(localOnly ? "signIn.judgeFormats" : real ? "demoUpload.formats" : "docs.dropHint")}</span>
           <input id="document-file" type="file" className="visually-hidden" multiple={real}
-            accept={real ? ".xlsx,.csv,.pdf,.png,.jpg,.jpeg,.xls" : ACCEPT_ATTRIBUTE} disabled={busy}
+            accept={localOnly ? ".xlsx,.csv,.pdf" : real ? ".xlsx,.csv,.pdf,.png,.jpg,.jpeg,.xls" : ACCEPT_ATTRIBUTE} disabled={busy}
             onChange={(event) => selectFiles(Array.from(event.target.files ?? []))} />
         </label>
         {batch.duplicated > 0 && <p role="status">{t("demoUpload.duplicates", batch.duplicated)}</p>}
