@@ -21,6 +21,7 @@ import { Problems } from "./pages/Problems";
 import { ProductEvidence } from "./pages/ProductEvidence";
 import { PrivateProductLines } from "./pages/PrivateProductLines";
 import { ProductLineDetail } from "./pages/ProductLineDetail";
+import { ProductValueTracker } from "./pages/ProductValueTracker";
 import { ReviewQueue } from "./pages/ReviewQueue";
 import { ReceiptEvidencePanel } from "./pages/ReceiptEvidencePanel";
 import { Money } from "./pages/Money";
@@ -94,7 +95,9 @@ export function Workspace({ route, user, accountChanged, onSignOut, signingOut, 
           {real && <>{fixtureNotice}<p><a href="#/products">{msg("privateProduct.title")}</a></p></>}
           <ProductEvidence product={intake.product} hs={intake.hs} origin={intake.origin} manufacturer={demo.passport.manufacturer}
             canEdit={canManage && !real} canDecide={canManage && !real} />
-        </> : route.productLineId !== undefined ? (
+        </> : route.tracker ? (
+          <ProductValueTracker address={route.tracker} />
+        ) : route.productLineId !== undefined ? (
           isReceiptId(route.productLineId)
             ? <ProductLineDetail key={route.productLineId} id={route.productLineId} canManage={canManage} />
             : <p role="alert">{msg("privateProduct.invalidLine")}</p>

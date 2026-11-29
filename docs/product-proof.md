@@ -24,6 +24,36 @@ Neither an extraction, a matching country nor an HS suggestion is a customs dete
 
 ## Rules and boundaries
 
+### A private material-value tracker
+
+From **Products → Open value tracker**, choose the engineering workbook and (optionally) a separate costing workbook,
+then select the exact printed product and revision. Original costs are **reported BOM values**: they do not certify origin.
+Coverage uses comparable extended material values per finished unit. Known-origin coverage includes both regional and
+non-regional evidence; the regional share counts only supported regional inputs. Missing material value, mixed currency
+or an incomplete block rules out a complete denominator. The standard finished-unit cost is shown separately, never
+substituted for material cost. A printed HS is a purchasing suggestion: inspect the cited header/cell and review its
+basis as a component rather than assigning a finished-goods classification.
+
+1. Review the BOM product, line, part and supplier, then create a workbook-backed reference for that physical input.
+2. Link independent reviewed source evidence on the product line. For the narrow single-goods blanket certificate
+   option the **local PDF reader** must reconstruct a physical part/country row and locate the explicit certificate
+   designation, exporter/producer issuing company, coverage period and goods heading on the same page. Review all
+   six fields. A review may reconcile a legal issuer with the printed BOM short name; an unrelated issuer, a lot-limited
+   baseline, a future/expired or draft certificate, an unbound source or a part-only match cannot establish origin here.
+   The optional association proves **declared origin only**, not HS or manufacturing origin. Retraction removes the value
+   from its supported bucket. Other layouts or unsupported certificates stay unproven, not zero-valued.
+3. Reopen the tracker from its private link. Open a cost cell and a reviewed origin citation. Prioritize missing evidence
+   by comparable material value; in a fresh authenticated session verify that the same inputs and decisions are visible.
+4. Optionally select **Choose a saved website capture**. Upload a dated, attributable PDF capture or explicitly
+   labelled excerpt with separate printed lines `Source URL: https://…` and `Captured: YYYY-MM-DD` on the cited
+   page. Select the literal claim to include its receipt/line coordinate in this private tracker link. The URL and
+   date are shown as transcribed, not fetched or independently authenticated. Website selections are link-specific,
+   not product decisions; marketing claims never enter either numerator. Do not put quotes or client names into the URL.
+
+This tracker is not a statutory regional value content calculation or a trade eligibility decision. An unselected
+revision is never assumed current. Existing reference-line uniqueness means a second revision of the same product/line
+may require a separate workspace for proof setup; the tracker does not carry an older revision's evidence forward.
+
 - Identify a physical row inside its own receipt: a native sheet, contiguous header block and row,
   or an unambiguous OCR table header and row within one physical page fragment. Page-wide proximity
   does not join identifiers. Match reviewed product + line + part **or** reviewed part + lot +
@@ -68,6 +98,10 @@ Neither an extraction, a matching country nor an HS suggestion is a customs dete
   nor delimited rows, correct OCR tokens alone still do not establish a product conflict.
   An empty queue does not mean that the sources agree.
   Native workbooks cite actual cells. Do not invent geometry or recalculate spreadsheets.
+  On a recognized released engineering BOM without a Product column, Review may propose
+  the product explicitly printed in the sheet title. Its citation is the real title and
+  the original line/part cells of the same physical input. The sheet name alone is not
+  evidence, and the product, line and part still require separate review decisions.
   Additive extraction does not renumber existing candidate identities. If its budget is exhausted,
   an explicit omission flag distinguishes a legacy-only projection from a complete extraction.
 - The authenticated receipt collection returns metadata, not original names, transcripts,

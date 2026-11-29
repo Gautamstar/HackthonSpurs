@@ -60,6 +60,8 @@ internal static class ApiComposition
         builder.Services.AddScoped<IProductLineWriter, PostgresProductLineWriter>();
         builder.Services.AddScoped<ProductReviewRows>();
         builder.Services.AddScoped<ProductLineQueries>();
+        builder.Services.AddScoped<NativeBomProjection>();
+        builder.Services.AddScoped<PrivateValueTrackerQueries>();
         builder.Services.AddScoped<CreateProductLine>();
         builder.Services.AddScoped<LinkProductSource>();
         builder.Services.AddScoped<SaveProductReliance>();

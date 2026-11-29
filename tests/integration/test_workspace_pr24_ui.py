@@ -159,7 +159,7 @@ class WorkspaceCompatibilityBrowser(unittest.TestCase):
 
     def test_hs_confirmation_stays_private_on_same_browser(self):
         """Show provider unavailability and prevent a confirmed suggestion from joining a public passport."""
-        page = self.page("passports")
+        page = self.page("passports/sample")
         page.locator(".hs__form button").click()
         expect(page.locator(".hs__conflicts")).to_have_text("HS suggestions are not enabled.")
         self.hs_available = True

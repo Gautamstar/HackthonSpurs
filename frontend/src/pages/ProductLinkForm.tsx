@@ -19,7 +19,9 @@ export function ProductLinkForm({ id, close, reload }: { id: string; close: () =
     const reason = String(new FormData(event.currentTarget).get("reason") ?? "").trim();
     if (!reason) return;
     const limited = new FormData(event.currentTarget).has("uniquePartHsOnly");
-    void write.submit({ source, reason, ...(limited && { uniquePartHsOnly: true }), operationId: crypto.randomUUID() });
+    const blanket = new FormData(event.currentTarget).has("reviewedBlanketSupplier");
+    void write.submit({ source, reason, ...(limited && { uniquePartHsOnly: true }),
+      ...(blanket && { reviewedBlanketSupplier: true }), operationId: crypto.randomUUID() });
   }
 
   const pending = write.pending;

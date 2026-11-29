@@ -22,9 +22,10 @@ export function InventorySummary({ item }: { item: DocumentInventoryItem }) {
 }
 
 /** Let a verified workspace account open or select a receipt without knowing its identifier. */
-export function DocumentInventory({ screen, onSelect }: {
+export function DocumentInventory({ screen, onSelect, inspect }: {
   screen: "documents" | "review" | "workbook" | "source";
   onSelect?: (item: DocumentInventoryItem) => void;
+  inspect?: boolean;
 }) {
   const title = useId();
   const [cursors, setCursors] = useState<(string | undefined)[]>([undefined]);
@@ -52,6 +53,8 @@ export function DocumentInventory({ screen, onSelect }: {
           href={screen === "review" ? receiptHref("review", item.id) : readingHref(item.id)}>
           <InventorySummary item={item} />
         </a>}
+      {inspect && item.state === "Completed" && <a className="tracker-inventory-link"
+        href={readingHref(item.id)} target="_blank" rel="noreferrer">{t("tracker.inspectReceipt")}</a>}
     </li>)}</ul>}
     {(hasPrevious || next) && <div className="private-proof__controls">
       <button className="btn" type="button" disabled={!hasPrevious}

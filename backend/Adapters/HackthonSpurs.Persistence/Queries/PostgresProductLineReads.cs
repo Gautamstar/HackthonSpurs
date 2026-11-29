@@ -43,6 +43,18 @@ public sealed class PostgresProductLineReads(DocumentsDb db) : IProductLineReads
     }
 
     /// <inheritdoc />
+    public async Task<IReadOnlyList<ProductLine>> ForBomAsync(string productKey, Guid bomReceiptId,
+        IReadOnlyList<string> lineIds, CancellationToken ct)
+    {
+        if (lineIds.Count == 0) return [];
+        var rows = await db.Database.SqlQueryRaw<string>("""
+            SELECT payload::text AS "Value" FROM private_product_lines
+            WHERE product_key = {0} AND source_document_id = {1} AND line_key = ANY({2}::text[])
+            """, productKey, bomReceiptId, lineIds.ToArray()).ToArrayAsync(ct);
+        return rows.Select(ProductProofJson.Read<ProductLine>).ToArray();
+    }
+
+    /// <inheritdoc />
     public async Task<IReadOnlyList<ProductLink>> LinksAsync(Guid id, CancellationToken ct)
     {
         var rows = await db.Database.SqlQueryRaw<string>("""

@@ -68,6 +68,7 @@ internal static class ProductComparisons
     private static IEnumerable<ProductComparisonSource> Sources(string field, DateOnly today, ProductLinkedRow linked)
     {
         if (linked.Link.UniquePartHsOnly && field != CandidateFields.SuggestedHs) yield break;
+        if (linked.Link.ReviewedBlanketSupplier && field != CandidateFields.DeclaredOrigin) yield break;
         foreach (var claim in linked.Row!.Claims.Where(item => item.Source.Assertion.Field == field))
         {
             if (ProductProofRules.Value(claim) is not { } value) continue;

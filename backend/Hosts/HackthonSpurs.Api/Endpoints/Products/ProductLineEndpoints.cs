@@ -23,6 +23,7 @@ internal static class ProductLineEndpoints
     internal static void Map(WebApplication app)
     {
         var lines = app.MapGroup(ProductWire.Lines).RequireAuthorization();
+        PrivateValueTrackerEndpoints.Map(lines);
         lines.MapGet("", ListAsync);
         lines.MapPost("", CreateAsync).RequireAuthorization(Wire.AdminRole);
         lines.MapGet(Wire.ById, DetailAsync);

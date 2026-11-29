@@ -33,6 +33,13 @@ internal sealed class ProductProofTestLedger : IProductLineReads, IProductLineWr
         Task.FromResult(lines.SingleOrDefault(row => row.Value.Id == id)?.Value);
 
     /// <inheritdoc />
+    public Task<IReadOnlyList<ProductLine>> ForBomAsync(string productKey, Guid bomReceiptId,
+        IReadOnlyList<string> lineIds, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<ProductLine>>(lines.Select(row => row.Value).Where(line =>
+            line.Source?.DocumentId == bomReceiptId && line.Identity.ProductId == productKey &&
+            lineIds.Contains(line.Identity.LineId, StringComparer.Ordinal)).ToArray());
+
+    /// <inheritdoc />
     public Task<IReadOnlyList<ProductLink>> LinksAsync(Guid id, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<ProductLink>>(links.Where(row => row.Key.Item1 == id).Select(row => row.Value.Value).ToArray());
 

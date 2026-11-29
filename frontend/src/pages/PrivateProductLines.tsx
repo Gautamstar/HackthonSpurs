@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import { describeProblem } from "../api/client";
 import { getProductLines, productLineHref } from "../api/productLines";
 import { usePrivateQuery } from "../data/usePrivateQuery";
+import { trackerHref } from "../data/trackerAddress";
 import { t } from "../i18n/messages";
 import { CreateProductBaseline } from "./CreateProductBaseline";
 import { ReceiptPicker } from "./ReceiptPicker";
@@ -22,9 +23,14 @@ export function PrivateProductLines({ canManage }: { canManage: boolean }) {
       <p>{t("privateProduct.intro")}</p>
       <nav className="receipt-review__links" aria-label={t("privateProduct.links")}>
         <a href="#/review">{t("reviewQueue.reviewQueue")}</a>
-        <a href="#/products/demo">{t("receiptReview.openFixture")}</a>
+        <a href="#/products/demo">{t("tracker.openDemoProduct")}</a>
       </nav>
     </header>
+    <section className="panel private-proof">
+      <h2>{t("tracker.title")}</h2>
+      <p>{t("tracker.intro")}</p>
+      <a className="btn btn--primary" href={trackerHref()}>{t("tracker.open")}</a>
+    </section>
     {canManage && !creating && <button className="btn btn--primary" type="button" onClick={() => setCreating(true)}>
       {t("privateProduct.createBaseline")}
     </button>}

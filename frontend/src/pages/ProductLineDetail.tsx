@@ -47,6 +47,7 @@ function LinkedSources({ detail }: { detail: ProductDetail }) {
       <a className="mono" href={receiptHref("review", link.source.documentId)}>{link.source.documentId}</a>
       <p>{t(link.active ? "privateProduct.activeLink" : "privateProduct.inactiveLink")}</p>
       {link.uniquePartHsOnly && <p>{t("privateProduct.partOnlyScope")}</p>}
+      {link.reviewedBlanketSupplier && <p>{t("privateProduct.blanketSupplier")}</p>}
       {link.documentType && <p>{t(`privateProduct.type.${link.documentType}` as MessageKey)}</p>}
       {link.documentDate && <p>{t("receiptReview.field.documentDate")} · <time>{link.documentDate}</time></p>}
       {link.validFrom && <p>{t("receiptReview.field.validFrom")} · <time>{link.validFrom}</time></p>}

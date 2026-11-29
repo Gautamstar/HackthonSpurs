@@ -50,6 +50,7 @@ export interface ProductLine {
 }
 
 export interface ProductLink {
+  reviewedBlanketSupplier?: boolean;
   uniquePartHsOnly?: boolean;
   id: string;
   reason: string;
@@ -123,6 +124,7 @@ export interface CreateProductLine {
 }
 
 export interface LinkProductSource {
+  reviewedBlanketSupplier?: boolean;
   uniquePartHsOnly?: boolean;
   operationId: string;
   reason: string;

@@ -67,8 +67,10 @@ $search = $spec.paths['/api/search'].post
 $stats = $spec.paths['/api/search/stats'].get
 $chunks = $spec.paths['/api/documents/{id}/chunks'].get
 $reindex = $spec.paths['/api/documents/{id}/reindex'].post
+$tracker = $spec.paths['/api/product-lines/tracker'].get
+$trackerScopes = $spec.paths['/api/product-lines/tracker/scopes'].get
 Require ($spec.paths['/api/hs-codes/suggest'].post -and $spec.paths['/api/documents/{id}/original'].get -and $spec.paths['/api/storage/objects/{name}'].delete) 'Missing workspace tools.'
-Require ($spec.paths.Count -eq 28 -and $spec.paths['/api/product-lines/{id}/history'].get -and $spec.paths['/api/documents'].get -and $spec.paths['/api/product-lines'].post -and $spec.paths['/api/product-lines/{id}'].get -and $spec.paths['/api/product-lines/{id}/links'].post -and $spec.paths['/api/product-lines/{id}/reliance'].post -and $reviews -and $reviewDetail -and $reviewSave -and $chunks -and $reindex -and $upload -and $status -and $result -and $candidates -and $index -and $search -and $stats) 'Unexpected public routes.'
+Require ($spec.paths.Count -eq 30 -and $tracker -and $trackerScopes -and $spec.paths['/api/product-lines/{id}/history'].get -and $spec.paths['/api/documents'].get -and $spec.paths['/api/product-lines'].post -and $spec.paths['/api/product-lines/{id}'].get -and $spec.paths['/api/product-lines/{id}/links'].post -and $spec.paths['/api/product-lines/{id}/reliance'].post -and $reviews -and $reviewDetail -and $reviewSave -and $chunks -and $reindex -and $upload -and $status -and $result -and $candidates -and $index -and $search -and $stats) 'Unexpected public routes.'
 Require ($upload.parameters[0].name -ceq 'Idempotency-Key' -and $upload.parameters[0].required) 'Missing upload key.'
 $ocr = $upload.parameters | Where-Object name -CEQ 'X-OCR-Provider'
 Require ($ocr -and !$ocr.required -and $ocr.schema.enum -ccontains 'spur') 'SPUR must be an explicit optional header.'
@@ -99,6 +101,25 @@ $unsafe = $account.Clone()
 $unsafe.password = 'not-a-returned-field'
 Require (-not (Matches-Schema $spec.components.schemas.WorkspaceUser $unsafe)) 'Credential material allowed in user projection.'
 $count = 0
+foreach ($op in @($tracker, $trackerScopes)) {
+    $media = $op.responses['200'].content['application/json']
+    foreach ($case in $media.examples.GetEnumerator()) {
+        Require (Matches-Schema $media.schema $case.Value.value) "Invalid tracker example: $($op.operationId) $($case.Key)"
+        $count++
+    }
+}
+$partialTracker = $tracker.responses['200'].content['application/json'].examples.allOriginUnknown.value.Clone()
+$partialTracker.denominatorComplete = $false
+$partialTracker.totalValue = $null
+$partialTracker.evidenceCoveragePercent = $null
+$partialTracker.regionalEvidencePercent = $null
+Require (Matches-Schema $spec.components.schemas.PrivateValueTracker $partialTracker) 'Incomplete tracker should allow a compatible known subtotal without a percentage.'
+$partialTracker.evidenceCoveragePercent = 20
+Require (-not (Matches-Schema $spec.components.schemas.PrivateValueTracker $partialTracker)) 'Incomplete tracker must not claim evidence coverage percentage.'
+$partialTracker.evidenceCoveragePercent = $null
+$partialTracker.regionalEvidencePercent = 20
+Require (-not (Matches-Schema $spec.components.schemas.PrivateValueTracker $partialTracker)) 'Incomplete tracker must not claim demonstrated regional percentage.'
+Require (-not (Matches-Schema $spec.components.schemas.TrackerHsHint @{value='8479.90'})) 'A documentary HS hint requires the exact source citation.'
 foreach ($op in @($upload, $status, $result, $candidates, $reviews, $reviewDetail, $reviewSave, $index, $search, $stats, $chunks, $reindex)) {
     foreach ($entry in $op.responses.GetEnumerator()) {
         $response = $entry.Value
@@ -126,6 +147,17 @@ $manual = @{operationId='11111111-1111-4111-8111-111111111111';reason='Synthetic
 Require (Matches-Schema $spec.components.schemas.ProductLineInput $manual) 'Invalid manual baseline example.'
 $manual.actorId = $account.id
 Require (-not (Matches-Schema $spec.components.schemas.ProductLineInput $manual)) 'Baseline accepts an actor supplied by the client.'
+$blanketSource = @{documentId='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'; assertions=@(@{assertionId=('a' * 64);version=1})}
+$blanketInput = @{operationId=$manual.operationId; reason='Synthetic matched supplier';source=$blanketSource;
+    reviewedBlanketSupplier=$true}
+Require (Matches-Schema $spec.components.schemas.ProductLinkInput $blanketInput) 'Reviewed blanket supplier opt-in is not accepted.'
+$blanketInput.uniquePartHsOnly = $true
+Require (-not (Matches-Schema $spec.components.schemas.ProductLinkInput $blanketInput)) 'Blanket supplier and classification-only modes cannot both be enabled.'
+$blanketLink = @{id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';operationId=$manual.operationId;reason=$blanketInput.reason;
+    actorId=$account.id;createdAt='2030-01-01T00:00:00Z';source=$blanketSource;active=$false;reviewedBlanketSupplier=$true}
+Require (Matches-Schema $spec.components.schemas.ProductLink $blanketLink) 'Association must retain the blanket supplier opt-in independently of current activity.'
+$blanketLink.reviewedBlanketSupplier = 'true'
+Require (-not (Matches-Schema $spec.components.schemas.ProductLink $blanketLink)) 'Blanket supplier output marker must not be coerced from text.'
 $ctx = @{page=1;fragmentOrdinal=1;headerLine=2;rowLine=3}
 Require (Matches-Schema $spec.components.schemas.CandidateAssertion.properties.rowContext $ctx) 'Invalid table coordinate.'
 $ctx.rowLine = 0
@@ -208,4 +240,4 @@ $certificate = @{eligibleForReliance=$false;restriction='origin_validity_unconfi
 Require (Matches-Schema $spec.components.schemas.ProductCertificateQualification $certificate) 'A partial certificate must allow a reviewed endpoint with its source.'
 $proof.Remove('source')
 Require (-not (Matches-Schema $spec.components.schemas.ProductCertificateQualification $certificate)) 'Certificate proof without a citation was accepted by the schema.'
-Write-Output "PASS: $count response examples, twelve document/search/review operations and workspace access contract, demo fixtures and schema guardrails."
+Write-Output "PASS: $count response examples, document/search/review and tracker operations, workspace access contract, demo fixtures and schema guardrails."
