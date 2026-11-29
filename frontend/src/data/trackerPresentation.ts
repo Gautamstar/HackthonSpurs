@@ -6,6 +6,7 @@ import { sameTrackerPin, trackerPin, type TrackerFocus } from "./trackerNavigati
 const originActions: ReadonlyMap<string, MessageKey> = new Map([
   ["origin_unlinked", "tracker.gap.originUnlinked"],
   ["origin_conflict", "tracker.gap.originConflict"],
+  ["origin_bom_review_required", "fiche.term.origin_bom_review_required"],
   ["origin_unresolved", "tracker.gap.originUnresolved"],
   ["source_expired", "tracker.gap.originExpired"],
   ["source_not_current", "tracker.gap.originNotCurrent"],
