@@ -82,6 +82,8 @@
     "workbook_sheet_skipped": "This hidden worksheet was not read.",
     "hs_chat_not_configured": "HS suggestions are not enabled.",
     "hs_suggestion_error": "The classification provider could not return usable suggestions.",
+    "audit_chat_not_configured": "Audit suggestions are not enabled.",
+    "audit_suggestion_error": "The audit provider could not return usable findings.",
     "invalid_object_name": "Invalid object name.",
     "storage_not_configured": "The administrative bucket is not configured.",
     "object_not_found": "Storage object not found."

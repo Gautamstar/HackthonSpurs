@@ -24,7 +24,7 @@ internal static class HsChatComposition
         builder.Services.AddSingleton(new HsChatSettings(url, token, model));
         builder.Services.AddHttpClient<HsChatClient>(http =>
         {
-            http.Timeout = TimeSpan.FromSeconds(Policy.ProviderSeconds);
+            http.Timeout = TimeSpan.FromSeconds(Policy.ChatSeconds);
             http.MaxResponseContentBufferSize = Policy.MaxEmbedReply;
         }).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
             { AllowAutoRedirect = false, UseProxy = false, UseCookies = false });

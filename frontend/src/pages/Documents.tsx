@@ -9,6 +9,8 @@ import { DocumentReading } from "./DocumentReading";
 import { DocumentInventory } from "./DocumentInventory";
 import { DocumentUploadPanel } from "./DocumentUploadPanel";
 import { SemanticSearchPanel } from "./SemanticSearchPanel";
+import { AuditSuggester } from "../components/AuditSuggester";
+import { ProgressBar } from "../components/ProgressBar";
 import { StorageBucketPanel } from "./StorageBucketPanel";
 import "../styles/ui.css";
 import "./Documents.css";
@@ -86,6 +88,7 @@ export function Documents({ documentId, locator, quote, canUpload, rememberRecei
       </div>
       {real && <details className="panel hybrid-tools"><summary>{t("hybrid.searchTools")}</summary>
         <SemanticSearchPanel enabled={stats?.embeddingsConfigured === true} />
+        {canUpload && <AuditSuggester enabled={real} />}
         {real && <section className="docs__metrics" aria-label={t("docs.indexingStatus")}>
           <div className="docs__metric">
             <span className="docs__metric-label">{t("docs.embeddings")}</span>
@@ -102,6 +105,13 @@ export function Documents({ documentId, locator, quote, canUpload, rememberRecei
           <div className="docs__metric">
             <span className="docs__metric-label">{t("docs.indexedDocs")}</span>
             <span className="docs__metric-value">{stats ? `${stats.indexedDocuments} / ${stats.totalDocuments}` : "—"}</span>
+            {stats && stats.totalDocuments > 0 && (
+              <ProgressBar
+                percent={(stats.indexedDocuments / stats.totalDocuments) * 100}
+                tone={stats.indexedDocuments === stats.totalDocuments ? "ok" : "accent"}
+                label={t("documentIndex.indexingProgress")}
+              />
+            )}
           </div>
           <div className="docs__metric">
             <span className="docs__metric-label">{t("docs.vectorChunks")}</span>

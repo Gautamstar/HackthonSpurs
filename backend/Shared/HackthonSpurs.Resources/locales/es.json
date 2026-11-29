@@ -82,6 +82,8 @@
     "workbook_sheet_skipped": "Esta hoja oculta no se leyó.",
     "hs_chat_not_configured": "Las sugerencias de códigos SA no están habilitadas.",
     "hs_suggestion_error": "El proveedor de clasificación no pudo devolver sugerencias utilizables.",
+    "audit_chat_not_configured": "Las sugerencias de auditoría no están habilitadas.",
+    "audit_suggestion_error": "El proveedor de auditoría no pudo devolver resultados utilizables.",
     "invalid_object_name": "Nombre de objeto no válido.",
     "storage_not_configured": "El bucket administrativo no está configurado.",
     "object_not_found": "No se encontró el objeto."

@@ -14,6 +14,10 @@ services:
       service: web
     build:
       context: ./frontend
+      args:
+        # Public fixture password, same as Auth__DemoAdminPassword below: enables the
+        # one-click "demo administrator" sign-in on the sign-in screen. Never use elsewhere.
+        VITE_DEMO_ADMIN_PASSWORD: LocalDemo-Admin-2026
     restart: "no"
     ports: !override
       - "127.0.0.1:${LOCAL_DEMO_PORT:-8081}:8080"

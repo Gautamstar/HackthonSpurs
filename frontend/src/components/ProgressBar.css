@@ -1,0 +1,52 @@
+.progress {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+
+.progress__fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.4s ease;
+}
+
+.progress--ok .progress__fill {
+  background: var(--ok-border);
+}
+
+.progress--accent .progress__fill {
+  background: var(--accent);
+}
+
+.progress--danger .progress__fill {
+  background: var(--danger-fg);
+}
+
+.progress--muted .progress__fill {
+  background: var(--muted);
+}
+
+.progress__fill--indeterminate {
+  width: 40%;
+  animation: progress-slide 1.4s ease-in-out infinite;
+}
+
+@keyframes progress-slide {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(260%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress__fill--indeterminate {
+    animation: none;
+    width: 100%;
+    opacity: 0.5;
+  }
+
+  .progress__fill {
+    transition: none;
+  }
+}
