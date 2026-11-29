@@ -154,6 +154,7 @@
   "fiche.empty": "Aucune ligne structurée n’a été publiée.",
   "fiche.file": "Document {0} sans titre",
   "fiche.unknownFormat": "source",
+  "fiche.first": "Premières lignes",
   "fiche.previous": "Lignes précédentes",
   "fiche.next": "Lignes suivantes",
   "fiche.retry": "Réessayer",

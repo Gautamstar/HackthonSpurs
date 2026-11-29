@@ -1,4 +1,4 @@
-import { ficheCursor } from "./ficheNavigation";
+import { ficheCursor } from "./fichePaging";
 import type { ObservedLocation, RowSelection } from "../api/observations";
 import { locationText, readingHref, type ReceiptLocator } from "./receiptRoutes";
 import { t } from "../i18n/messages";

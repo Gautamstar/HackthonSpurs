@@ -4,7 +4,7 @@ import mimetypes
 import os
 from pathlib import Path
 import unittest
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -27,7 +27,7 @@ class FicheStates(unittest.TestCase):
         cls.browser = driver.chromium.launch(channel=os.environ.get("SPURS_BROWSER_CHANNEL"))
         cls.addClassCleanup(cls.browser.close)
 
-    def open_fixture(self, path, pending=False, lookup="insufficient_identity"):
+    def open_fixture(self, path, pending=False, lookup="insufficient_identity", paginated=False):
         """Serve static assets and synthetic endpoint responses entirely in the test browser context."""
         context = self.browser.new_context(locale="en-US", viewport={"width": 390, "height": 844}, color_scheme="dark",
                                            service_workers="block")
@@ -60,6 +60,11 @@ class FicheStates(unittest.TestCase):
                             readerVersion="synthetic", issues=[] if waiting else ["missing_fields"],
                             rowCount=0 if waiting else 1, observedRows=0 if waiting else 1, fieldCount=0 if waiting else 1,
                             items=[] if waiting else [ROW], nextCursor=None)
+                if paginated and "rowKey=" not in url.query:
+                    cursor = parse_qs(url.query).get("cursor", [""])[0]
+                    number = {"": 1, "Y" * 32: 2, "Z" * 32: 3}[cursor]
+                    body["items"] = [ROW | {"label": f"Invented page {number}"}]
+                    body["nextCursor"] = {1: "Y" * 32, 2: "Z" * 32, 3: None}[number]
                 if "projectionVersion=99" in url.query:
                     status, body = 409, {"code": "observation_version_changed"}
             elif url.path.endswith("/applicability"):
@@ -106,6 +111,8 @@ class FicheStates(unittest.TestCase):
         cursor = "Y" * 32
         page, _ = self.open_fixture("/fiche?after=" + cursor)
         row = page.locator(".fiche-rows").get_by_role("link", name="Invented spacer")
+        expect(page.get_by_role("link", name="First rows")).to_be_visible()
+        expect(page.get_by_role("link", name="Previous rows")).to_have_count(0)
         row.click()
         source = page.locator("article.fiche table a[href*='/csv/2?']").first
         source.click()
@@ -115,6 +122,21 @@ class FicheStates(unittest.TestCase):
         page.get_by_role("link", name="Back to document details").click()
         expect(page).to_have_url(BASE + "/#/documents/" + DOC + "/fiche?after=" + cursor)
         expect(row).to_be_focused()
+
+    def test_previous_after_return_uses_the_actual_visited_predecessor(self):
+        """From a third-page citation return to page three, then walk backward through physical pages two and one."""
+        page, _ = self.open_fixture("/fiche", paginated=True)
+        for _ in range(2):
+            page.get_by_role("link", name="Next rows").click()
+        page.get_by_role("link", name="Invented page 3").click()
+        page.locator("article.fiche table a[href*='/csv/2?']").first.click()
+        page.get_by_role("link", name="Back to business reading").click()
+        page.get_by_role("link", name="Back to document details").click()
+        expect(page.get_by_role("link", name="Invented page 3")).to_be_focused()
+        page.get_by_role("link", name="Previous rows").click()
+        expect(page.get_by_role("link", name="Invented page 2")).to_be_visible(timeout=2500)
+        page.get_by_role("link", name="Previous rows").click()
+        expect(page.get_by_role("link", name="Invented page 1")).to_be_visible()
 
     def test_stale_pinned_row_cannot_show_sibling(self):
         """A stale generation must show a recoverable refusal rather than quietly reopening the first available row."""

@@ -154,6 +154,7 @@
   "fiche.empty": "No structured rows were published.",
   "fiche.file": "Untitled {0} document",
   "fiche.unknownFormat": "source",
+  "fiche.first": "First rows",
   "fiche.previous": "Previous rows",
   "fiche.next": "Next rows",
   "fiche.retry": "Try again",
