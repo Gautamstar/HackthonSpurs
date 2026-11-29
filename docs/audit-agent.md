@@ -53,7 +53,8 @@ models failed), plus the standard search/auth problems.
 ## Frontend
 
 Administrators see an **Audit a claim against indexed evidence** panel in Documents →
-Search tools, below semantic search. It submits the claim, then renders findings with
-kind, evidence, confidence, model/fallback status, and source links back to the receipt.
-When the agent is disabled the panel reports unavailable instead of inventing a result.
-Readers never see the panel (the endpoint is admin-only).
+Search tools, below semantic search, and an **Audit claims** card on each product line
+detail (Products → a line), pre-filled with that part's Canadian-origin claim. Both
+submit the claim, then render findings with kind, evidence, confidence, model/fallback
+status, and source links back to the receipt. When the agent is disabled the panel reports
+unavailable instead of inventing a result. Readers never see the panel (the endpoint is admin-only).
