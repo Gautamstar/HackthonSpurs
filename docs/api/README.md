@@ -325,6 +325,10 @@ When storing or sharing an internal navigation target, include its returned `pro
 
 Use [the private evidence directory](../evidence-directory.md) to find the receipt or physical row across Documents, Results, Products, Materials, Suppliers, Certificates and Exceptions.
 
+For native documentary workbook rows, a uniquely placed `Valid From` cell is now appended to the existing candidate review list **after** the original candidates and their review IDs. The printed start can veto premature evidence on that exact row even if nobody selects its review. It is never copied into the approved link `validFrom` without review. Bounds are inclusive calendar dates in UTC; another row's or sheet's dates are not substitutes. Contradictory or unreadable nonempty start values withhold coverage. The old eligibility of an absent or in-window and never-reviewed start is preserved. Once the start has an explicit review, a rejected, unresolved or superseded choice cannot silently qualify a saved use; a current approved version cannot be borrowed by an older link that did not pin it.
+
+A reference recorded before the observed start remains ineligible after the calendar reaches that date (`source_not_current`). After the row is itself eligible, a scoped case may offer an explicit renewal for that exact saved link using current selections; adopting the baseline alone does not renew it. The original association and any superseded reviews or reliance remain available as history.
+
 ### Check use and applicability in either direction
 
 From one private observation row call `GET /api/documents/{id}/applicability?rowKey=...` and include its `projectionVersion` in saved links. The answer uses one UTC date and a consistent read snapshot. No request to this endpoint creates or updates a relationship. The selected row, its label, source fingerprint, locator and optional exact tracker scope are returned even when applicability cannot be assessed.

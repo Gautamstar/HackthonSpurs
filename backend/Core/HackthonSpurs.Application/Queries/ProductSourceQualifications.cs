@@ -29,6 +29,8 @@ internal static class ProductSourceQualifications
         var date = Read(CandidateFields.DocumentDate);
         var start = Read(CandidateFields.ValidFrom);
         var end = Read(CandidateFields.ValidTo);
+        var workbook = ProductWorkbookValidity.Read(row, type, start, end);
+        conflict |= workbook.Conflict;
         conflict |= Date(date, out var issued) && Date(end, out var to) && issued > to;
         var types = claims[CandidateFields.DocumentType];
         bool certificateObservation = types.Any(item => CandidateMetadata.IsCertificateObservation(item.Source.Assertion));
@@ -37,13 +39,25 @@ internal static class ProductSourceQualifications
             !CandidateMetadata.IsCertificateObservation(item.Source.Assertion));
         if (!certificateObservation && !approvedCertificate && !row.CertificateScopeUnconfirmed &&
             !(row.ReceiptHasCertificate && !explicitOtherType))
-            return new(type, date, end, conflict, start);
+            return WithWorkbook(new(type, date, end, conflict, start));
 
         var proof = types.Concat(claims[CandidateFields.ValidFrom]).Concat(claims[CandidateFields.ValidTo])
             .Select(ProductProofRules.Value).OfType<ProductValue>().ToArray();
         var restriction = CertificateBasis(row.CertificateScopeUnconfirmed, conflict, types, claims[CandidateFields.ValidFrom],
             claims[CandidateFields.ValidTo], start, end);
-        return new(type, date, end, conflict, start, restriction, proof);
+        return WithWorkbook(new(type, date, end, conflict, start, restriction, proof));
+
+        // The original start can only remove eligibility; it is never a reviewed metadata value.
+        ProductSourceMetadata WithWorkbook(ProductSourceMetadata metadata) =>
+            metadata with { ObservedWorkbookStart = workbook.Start, WorkbookStartRestriction = workbook.ReviewRestriction };
+    }
+
+    /// <summary>Keep the recorded link separate from an eligible current start and a reviewed metadata value.</summary>
+    internal static ProductSourceMetadata ForLink(ProductReviewedRow row, ProductLink link)
+    {
+        var metadata = Metadata(row);
+        return metadata with { WorkbookStartRestriction = metadata.WorkbookStartRestriction ??
+            ProductWorkbookValidity.LinkRestriction(metadata, link, row) };
     }
 
     /// <summary>Resolve original-scope certainty and require a complete, consistent set of current reviewed certificate dates.</summary>
@@ -93,8 +107,9 @@ internal static class ProductSourceQualifications
     private static string? DateRestriction(ProductSourceMetadata metadata, DateOnly today)
     {
         if ((Date(metadata.DocumentDate, out var issued) && issued > today) ||
-            (Date(metadata.ValidFrom, out var from) && from > today)) return ProductWire.SourceNotCurrent;
-        return Date(metadata.ValidTo, out var end) && end < today ? ProductWire.SourceExpired : null;
+            (Date(metadata.ValidFrom, out var from) && from > today) ||
+            metadata.ObservedWorkbookStart is { } observed && observed > today) return ProductWire.SourceNotCurrent;
+        return Date(metadata.ValidTo, out var end) && end < today ? ProductWire.SourceExpired : metadata.WorkbookStartRestriction;
     }
 
     /// <summary>Parse an explicitly reviewed ISO date, never a document name, upload timestamp or issue-date substitute.</summary>

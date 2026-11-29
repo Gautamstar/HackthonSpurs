@@ -82,7 +82,8 @@ internal static class ProofCasePresentation
 
     /// <summary>Check approved heads for every earlier selected row and separately pinned qualification claim.</summary>
     internal static bool PinsCurrent(ProductLink link, ProductReviewedRow row) =>
-        Current(link.Source.Assertions, row.Claims) && Current(link.QualificationAssertions ?? [], row.Metadata);
+        Current(link.Source.Assertions, row.Claims) && Current(link.QualificationAssertions ?? [], row.Metadata) &&
+        ProductWorkbookValidity.LinkRestriction(ProductSourceQualifications.Metadata(row), link, row) is null;
 
     /// <summary>Verify every pin is still present at the identical approved version among claims.</summary>
     private static bool Current(IReadOnlyList<ProductAssertionRef> pins, IReadOnlyList<ProductReviewedClaim> claims)

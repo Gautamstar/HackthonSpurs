@@ -15,14 +15,17 @@ internal static class WorkbookCandidateRules
         foreach (var (name, sheet) in sheets)
             ReadRows(name, sheet.Where(cell => cell.Kind != WorkbookFormat.Date), buffer, contexts, metadata: false, ct);
         bool omitted = !WorkbookCandidateMetadata.Append(sheets, buffer, contexts, ct) ||
-            !WorkbookBomProductCandidates.Append(id, sheets, buffer, contexts, ct);
+            !WorkbookBomProductCandidates.Append(id, sheets, buffer, contexts, ct) ||
+            !WorkbookCandidateMetadata.AppendValidityStarts(sheets, buffer, contexts, ct);
         return new(id, CandidateLexicon.Version, buffer.Assertions) { WorkbookRows = contexts, ExtensionOmitted = omitted };
     }
 
     /// <summary>Read rows in original order, recording the exact header block while keeping version-one fields as an intact prefix.</summary>
     internal static void ReadRows(string name, IEnumerable<WorkbookCandidateCell> sheet, CandidateProjectionBuffer destination,
-        List<CandidateWorkbookRowContext> contexts, bool metadata, CancellationToken ct)
+        List<CandidateWorkbookRowContext> contexts, bool metadata, CancellationToken ct,
+        HashSet<CandidateWorkbookRowContext>? existingRows = null)
     {
+        bool validityStartsOnly = existingRows is not null;
         List<WorkbookCandidateBlock> blocks = [];
         int previousRow = 0;
         foreach (var group in sheet.GroupBy(cell => cell.Row).OrderBy(group => group.Key))
@@ -32,7 +35,7 @@ internal static class WorkbookCandidateRules
             previousRow = group.Key;
             var cells = group.OrderBy(cell => cell.Column).ToArray();
             var row = cells.ToDictionary(cell => cell.Column);
-            var newBlocks = ReadBlocks(cells, metadata);
+            var newBlocks = ReadBlocks(cells, metadata, validityStartsOnly);
             if (newBlocks.Count > 0)
             {
                 blocks = newBlocks;
@@ -43,27 +46,26 @@ internal static class WorkbookCandidateRules
             {
                 if (!HasPart(row, block.Headings) || metadata && !block.Headings.Any(heading => CandidateMetadata.IsMetadata(heading.Field)))
                     continue;
-                var assertions = ProjectRow(row, block.Headings);
-                if (metadata && HasLegacyShape(block.Headings)) assertions.RemoveAll(assertion => !CandidateMetadata.IsMetadata(assertion.Field));
+                var context = new CandidateWorkbookRowContext(name, block.Headings[0].Cell.Row, block.FirstColumn, group.Key);
+                if (existingRows is not null && !existingRows.Contains(context)) continue;
+                var assertions = ProjectRow(row, block.Headings, validityStartsOnly);
+                if (metadata && !validityStartsOnly && HasLegacyShape(block.Headings))
+                    assertions.RemoveAll(assertion => !CandidateMetadata.IsMetadata(assertion.Field));
                 destination.Add(assertions);
-                if (assertions.Count > 0)
-                {
-                    var context = new CandidateWorkbookRowContext(name, block.Headings[0].Cell.Row, block.FirstColumn, group.Key);
-                    for (int index = 0; index < assertions.Count; index++) contexts.Add(context);
-                }
+                for (int index = 0; index < assertions.Count; index++) contexts.Add(context);
             }
         }
     }
 
     /// <summary>Split a header row on missing physical columns; no auxiliary label can cross a blank separation.</summary>
-    private static List<WorkbookCandidateBlock> ReadBlocks(WorkbookCandidateCell[] row, bool metadata)
+    private static List<WorkbookCandidateBlock> ReadBlocks(WorkbookCandidateCell[] row, bool metadata, bool validityStarts)
     {
         List<WorkbookCandidateBlock> blocks = [];
         for (int begin = 0; begin < row.Length;)
         {
             int end = begin + 1;
             while (end < row.Length && row[end].Column == row[end - 1].Column + 1) end++;
-            var headings = ReadHeadings(row.AsSpan(begin, end - begin), metadata);
+            var headings = ReadHeadings(row.AsSpan(begin, end - begin), metadata, validityStarts);
             if (headings.Length > 0) blocks.Add(new(row[begin].Column, headings));
             begin = end;
         }
@@ -71,7 +73,7 @@ internal static class WorkbookCandidateRules
     }
 
     /// <summary>Accept a header only when it declares a part column and another meaningful field.</summary>
-    private static WorkbookCandidateHeading[] ReadHeadings(ReadOnlySpan<WorkbookCandidateCell> row, bool metadata)
+    private static WorkbookCandidateHeading[] ReadHeadings(ReadOnlySpan<WorkbookCandidateCell> row, bool metadata, bool validityStarts)
     {
         List<WorkbookCandidateHeading> headings = [];
         foreach (var cell in row)
@@ -79,6 +81,8 @@ internal static class WorkbookCandidateRules
             if (cell.Kind != WorkbookFormat.Text) continue;
             var (field, unit) = CandidateLabels.Heading(cell.Text);
             if (field is not null) headings.Add(new(cell, field, unit));
+            else if (validityStarts && WorkbookCandidateMetadata.IsValidityStart(cell))
+                headings.Add(new(cell, CandidateFields.ValidFrom, null));
             else if (metadata && cell.Text.Length <= Policy.MaxCandidateHeading && CandidateMetadata.Field(cell.Text.Trim()) is { } extra)
                 headings.Add(new(cell, extra, null));
         }
@@ -117,13 +121,15 @@ internal static class WorkbookCandidateRules
 
     /// <summary>Project each encountered assertion and retain the provenance of its heading and explicitly reported units.</summary>
     private static List<CandidateAssertion> ProjectRow(IReadOnlyDictionary<int, WorkbookCandidateCell> row,
-        WorkbookCandidateHeading[] headings)
+        WorkbookCandidateHeading[] headings, bool validityStartsOnly)
     {
         List<CandidateAssertion> assertions = [];
         foreach (var heading in headings)
         {
-            if (CandidateLabels.IsAuxiliary(heading.Field) || !row.TryGetValue(heading.Cell.Column, out var value) ||
-                value.Kind == WorkbookFormat.Date && heading.Field is not (CandidateFields.DocumentDate or CandidateFields.ValidTo)) continue;
+            if (validityStartsOnly && heading.Field != CandidateFields.ValidFrom ||
+                CandidateLabels.IsAuxiliary(heading.Field) || !row.TryGetValue(heading.Cell.Column, out var value) ||
+                value.Kind == WorkbookFormat.Date && heading.Field is not (
+                    CandidateFields.DocumentDate or CandidateFields.ValidTo or CandidateFields.ValidFrom)) continue;
             List<CandidateEvidence> evidence = [value.Evidence, heading.Cell.Evidence];
             List<string> units = [];
             if (heading.Unit is not null) units.Add(heading.Unit);

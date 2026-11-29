@@ -85,5 +85,7 @@ internal static class ProductComparisons
                 CandidateMetadata.IsMetadata(claim.Source.Assertion.Field) ||
                 claim.Source.Assertion.Field is CandidateFields.ProductId or CandidateFields.LineId or CandidateFields.PartId
                     or CandidateFields.LotId or CandidateFields.SupplierId)
+            // A newly readable unreviewed native start never mints a positive approval or an unrelated digest change.
+            .Where(claim => row.Location.Sheet is null || claim.Source.Assertion.Field != CandidateFields.ValidFrom || claim.Head is not null)
             .Select(claim => new ProductAssertionRef(claim.Source.Target.AssertionId, claim.Head?.Version ?? 0));
 }

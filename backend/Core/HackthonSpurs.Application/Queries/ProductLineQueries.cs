@@ -49,7 +49,7 @@ public sealed class ProductLineQueries(IProductLineReads reads, ProductReviewRow
                 (link.ReviewedBlanketSupplier ? BlanketSupplierLink.Allows(line, baselineRow, row, link.Source, today, pinVersions: false)
                     : link.UniquePartHsOnly ? uniquePart && PartOnlyClassification.Allows(line.Identity, row, link.Source)
                     : ProductProofRules.Links(line.Identity, row));
-            var metadata = row is null ? new(null, null, null, false) : ProductSourceQualifications.Metadata(row);
+            var metadata = row is null ? new(null, null, null, false) : ProductSourceQualifications.ForLink(row, link);
             current.Add(new(link with
             {
                 Active = active, DocumentType = metadata.DocumentType, DocumentDate = metadata.DocumentDate,

@@ -72,7 +72,8 @@ internal static class ApplicabilityRules
         var start = Date(declaration, CandidateFields.ValidFrom);
         var end = Date(declaration, CandidateFields.ValidTo);
         var issued = Date(declaration, CandidateFields.DocumentDate);
-        if (start > end || issued > end) issues.Add(ApplicabilityWire.DateUnconfirmed);
+        if (Unclear(declaration, CandidateFields.ValidFrom) || start > end || issued > end)
+            issues.Add(ApplicabilityWire.DateUnconfirmed);
         else if (end < today) issues.Add(ApplicabilityWire.Expired);
         else if (start > today) issues.Add(ApplicabilityWire.NotCurrent);
         else if (end is null || type == ProductWire.OriginCertificate && start is null)
