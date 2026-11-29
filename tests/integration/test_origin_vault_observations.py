@@ -112,7 +112,7 @@ class OriginVaultObservations(unittest.TestCase):
             cursor = more["nextCursor"]
         flagged = [row for row in items if "unavailableValue" in row]
         labeled, = flagged
-        self.assertEqual(labeled["unavailableValue"], {"field": "partId", "label": "Article"})
+        self.assertEqual(labeled["unavailableValue"], {"label": "Article"})
         self.assertEqual(labeled["kind"], "source_row")
         self.assertEqual(labeled["locator"], {"kind": "page", "page": 3, "fragment": 3, "row": 2,
                                               "sheet": None, "range": None, "column": None, "line": None})

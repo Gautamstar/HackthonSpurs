@@ -32,8 +32,9 @@ internal static class CandidateLabels
         (CandidateFields.QuantityUnit, CandidateLexicon.QuantityUnitLabel),
         (CandidateFields.SupplierId, CandidateLexicon.ShortSupplierLabel)
     ];
-    private static readonly (string Field, Regex Pattern)[] Labels = Patterns
-        .Select(rule => (rule.Field, Whole(rule.Pattern.Replace(" ", CandidateLexicon.LabelSpace)))).ToArray();
+    private static readonly (string Field, Regex Pattern, bool Standalone)[] Labels = Patterns
+        .Select(rule => (rule.Field, Whole(rule.Pattern.Replace(" ", CandidateLexicon.LabelSpace)),
+            rule.Pattern != CandidateLexicon.ShortSupplierLabel)).ToArray();
     internal static readonly Regex Ocr = new(CandidateLexicon.OcrLabelStart +
         string.Join(CandidateLexicon.UnitSeparator, Patterns
             .Where(rule => rule.Field == CandidateLexicon.Address || !IsAuxiliary(rule.Field))
@@ -56,9 +57,9 @@ internal static class CandidateLabels
         return null;
     }
 
-    /// <summary>Enumerate exact complete label interpretations without precedence hiding a possible ambiguity.</summary>
-    internal static IEnumerable<string> ExactFields(string text) =>
-        Labels.Where(label => label.Pattern.IsMatch(text)).Select(label => label.Field);
+    /// <summary>Enumerate exact standalone label interpretations, excluding catalog rules that require additional context.</summary>
+    internal static IEnumerable<string> ExactStandaloneFields(string text) =>
+        Labels.Where(label => label.Standalone && label.Pattern.IsMatch(text)).Select(label => label.Field);
 
     /// <summary>Identify a workbook heading and any unit written on that heading.</summary>
     internal static (string? Field, string? Unit) Heading(string text)

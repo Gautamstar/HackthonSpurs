@@ -20,7 +20,7 @@ public static class ObservedRowDetails
             row.Label != label || label.Length is 0 or > Policy.MaxCandidateHeading || label.Any(char.IsControl) ||
             evidence.Locator != row.Locator || evidence.Excerpt != label || evidence.CellSource is not null)
             return null;
-        return PublishedTextObservationFields.StandaloneLabel(label.Trim()) is { } field ? new(field, label) : null;
+        return PublishedTextObservationFields.IsStandaloneLabel(label.Trim()) ? new(label) : null;
     }
 
     /// <summary>Restrict disclosure to tracked page OCR readers, not native or synthetic cells.</summary>

@@ -12,6 +12,7 @@ internal static class PublishedTextObservationChecks
     internal static void Run()
     {
         Geometry();
+        StandaloneTextDoesNotClassify();
         Transcript();
         Csv();
     }
@@ -47,11 +48,37 @@ internal static class PublishedTextObservationChecks
             "Unmappable, clipped and unread content remain located without guessing a missing value.");
         var physical = projected.Rows.Single(row => row.Locator is { Page: 3, Fragment: 3, Row: 2 });
         Check.Require(ObservedRowDetails.Project(physical, projected.ReaderVersion).UnavailableValue ==
-            new ObservedUnavailableValue(CandidateFields.PartId, "Article"),
+            new ObservedUnavailableValue("Article"),
             "The actual geometry publication supplies one raw label and its original location before the API decoration.");
         var replay = Project(id, Wire.LocalPdfVersion, fragments, [warning]);
         Check.Require(JsonSerializer.Serialize(projected) == JsonSerializer.Serialize(replay),
             "Replaying the same reading keeps identical row IDs, order, issues and exact source evidence.");
+    }
+
+    /// <summary>Challenge ambiguous document titles and adjacent unbound values in real visual and transcript parsing.</summary>
+    private static void StandaloneTextDoesNotClassify()
+    {
+        foreach (var (first, second, visual) in new[]
+        {
+            ("Article", "Obligations des parties.", true),
+            ("Origin", "A section about the company.", false),
+            ("Article", "PART-99", false),
+            ("Article", "PART-99", true),
+            ("SUP", "More text", true)
+        })
+        {
+            var id = Guid.NewGuid();
+            var projected = Project(id, Wire.LocalPdfVersion,
+                [Page(1, first + "\n" + second, visual ? [.. Band(10, first), .. Band(34, second)] : [])], []);
+            var rows = projected.Rows.Select(row => ObservedRowDetails.Project(row, projected.ReaderVersion)).ToArray();
+            Check.Require(rows is [var a, var b] && a.Kind == ObservationWire.SourceRow && b.Kind == ObservationWire.SourceRow &&
+                a.Fields is [{ Field: ObservationWire.SourceText, Normalized: null, Literal: var title }] && title == first &&
+                b.Fields is [{ Field: ObservationWire.SourceText, Normalized: null, Literal: var neighbor }] && neighbor == second &&
+                a.Locator != b.Locator &&
+                a.UnavailableValue == (first == "SUP" ? null : new ObservedUnavailableValue(first)) &&
+                b.UnavailableValue is null,
+                "A homonym or neighboring identifier cannot classify, join or donate a value to the original physical text.");
+        }
     }
 
     /// <summary>Keep both competing occurrences, independent repeated headings and unmapped transcript segments.</summary>

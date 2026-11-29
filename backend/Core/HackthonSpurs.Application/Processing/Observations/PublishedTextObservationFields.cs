@@ -20,16 +20,16 @@ internal static class PublishedTextObservationFields
         return (field == CandidateLexicon.Address ? null : field, unit);
     }
 
-    /// <summary>Resolve one whole standalone label without context-only aliases, guessed units or precedence.</summary>
-    internal static string? StandaloneLabel(string text)
+    /// <summary>Check a whole standalone label's lexical shape without assigning a documentary field or reading its value.</summary>
+    internal static bool IsStandaloneLabel(string text)
     {
-        if (text.Length is 0 or > Policy.MaxCandidateHeading) return null;
-        var choices = CandidateLabels.ExactFields(text).Concat(new[]
+        if (text.Length is 0 or > Policy.MaxCandidateHeading) return false;
+        var choices = CandidateLabels.ExactStandaloneFields(text).Concat(new[]
         {
             Aliases.GetValueOrDefault(text), CandidateMetadata.Field(text),
             CandidateMetadata.IsValidityStartLabel(text) ? CandidateFields.ValidFrom : null
         }.OfType<string>()).Distinct(StringComparer.Ordinal).Take(2).ToArray();
-        return choices is [var sole] && !CandidateLabels.IsAuxiliary(sole) ? Name(sole) : null;
+        return choices is [var sole] && !CandidateLabels.IsAuxiliary(sole);
     }
 
     /// <summary>Retain literal evidence without assigning any meaning to the source text of an unknown field.</summary>

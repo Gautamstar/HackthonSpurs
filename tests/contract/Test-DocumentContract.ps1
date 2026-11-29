@@ -151,6 +151,9 @@ Require (-not (Matches-Schema $spec.components.schemas.ObservedRow $headingOnly)
 $fakeValue = $ocrLabel.unavailableValue.Clone()
 $fakeValue.value = 'GUESSED'
 Require (-not (Matches-Schema $spec.components.schemas.ObservedUnavailableValue $fakeValue)) 'A label disclosure cannot carry a value.'
+$typedLabel = $ocrLabel.unavailableValue.Clone()
+$typedLabel.field = 'partId'
+Require (-not (Matches-Schema $spec.components.schemas.ObservedUnavailableValue $typedLabel)) 'A standalone title or homonym cannot be assigned a field.'
 foreach ($op in @($caseRoute.get, $caseRoute.post, $continuation.get, $continuation.post, $applicability, $directory, $observations, $upload, $status, $result, $candidates, $reviews, $reviewDetail, $reviewSave, $index, $search, $stats, $chunks, $reindex)) {
     foreach ($entry in $op.responses.GetEnumerator()) {
         $response = $entry.Value
