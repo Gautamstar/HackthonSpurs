@@ -60,7 +60,17 @@ class TrackerGapBrowser(unittest.TestCase):
         action = (page.get_by_role("region", name=re.compile("Highest-value origin gap")).get_by_role("link", name=label)
                   if priority else table.get_by_role("row").filter(has_text=part).get_by_role("link", name=label))
         prior = page.url
-        action.press("Enter")
+        with page.expect_response(lambda r: urlsplit(r.url).path.endswith("/observations") and
+                                  "rowKey" in parse_qs(urlsplit(r.url).query)) as observed:
+            action.press("Enter")
+        result = observed.value
+        self.assertEqual(result.status, 200)
+        payload = result.json()
+        expected_hash = parse_qs(urlsplit(result.url).query).get("sourceFingerprint", [])
+        self.assertEqual(expected_hash, [payload["sourceFingerprint"]])
+        self.assertRegex(expected_hash[0], r"^[0-9a-f]{64}$")
+        record, = payload["items"]
+        self.assertEqual((record["locator"]["sheet"], record["locator"]["row"]), (product, row))
         expect(page.get_by_role("heading", name=part, exact=True)).to_be_visible()
         expect(page.get_by_role("heading", name="Recorded links")).to_be_visible()
         expect(page.get_by_role("heading", name="Possible matches")).to_be_visible()
