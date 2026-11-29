@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { reviewedPart, useReviewedParts, type ReviewedPart } from "../data/dpp/reviewedPart";
+import { isPrintedComponent } from "../data/printedBom";
 import { api } from "../api/client";
 import { pendingLineQuantity, reconcileLineQuantity, type PassportField } from "../data/dpp/lineQuantity";
 import { getDirectoryPage, type DirectoryEntry } from "../api/evidenceDirectory";
@@ -44,8 +46,8 @@ function SelectedBuyer({ entry, fingerprint, pin, fields, original }: {
 }
 
 /** Load supporting arithmetic only for a selected private material that actually needs disambiguation. */
-function PassportMaterial({ entry, fingerprint, pin, cursor }: {
-  entry: DirectoryEntry; fingerprint: string | null; pin?: ReceiptBuyerSelection; cursor?: string;
+function PassportMaterial({ entry, fingerprint, pin, cursor, correction }: {
+  entry: DirectoryEntry; fingerprint: string | null; pin?: ReceiptBuyerSelection; cursor?: string; correction?: ReviewedPart;
 }) {
   const original = useMemo(() => passportFields(entry), [entry]);
   const needed = !!fingerprint && pendingLineQuantity(entry);
@@ -53,16 +55,20 @@ function PassportMaterial({ entry, fingerprint, pin, cursor }: {
     reconcileLineQuantity(entry, fingerprint, await api.result(entry.documentId, signal)) : undefined, [needed, entry, fingerprint]);
   const { state } = usePrivateQuery(read);
   const proof = state.kind === "ready" ? state.data : undefined;
-  const fields = useMemo(() => proof ? [...original, proof] : original, [original, proof]);
+  const raw = useMemo(() => proof ? [...original, proof] : original, [original, proof]);
+  const value = correction?.value, from = correction?.raw, version = correction?.version;
+  const fields = useMemo(() => value ? raw.map(f => f.field === "partId" && f.literal === from ?
+    { ...f, literal: value, normalized: value, correctedFrom: from, decisionVersion: version } : f) : raw,
+  [raw, value, from, version]);
   if (needed && state.kind === "loading") return <p role="status">{t("fiche.loading")}</p>;
   return pin && fingerprint ? <SelectedBuyer entry={entry} fields={fields} original={original} fingerprint={fingerprint} pin={pin} /> :
     <ReceiptPassportEditor entry={entry} fields={fields} fingerprint={fingerprint} cursor={cursor} />;
 }
 
 /** Name a material using only its currently retrieved, cited product identity. */
-function materialName(entry: DirectoryEntry) {
+function materialName(entry: DirectoryEntry, correction?: ReviewedPart) {
   const fields = passportFields(entry);
-  return [passportValue(fields, ["partId", "productId"]), passportValue(fields, ["description"])]
+  return [correction?.value ?? passportValue(fields, ["partId", "productId"]), passportValue(fields, ["description"])]
     .filter(Boolean).join(" · ") || t("directory.materials");
 }
 
@@ -79,22 +85,24 @@ export function ReceiptPassport({ id, buyer, invalidBuyer = false }: {
   const { state, reload } = usePrivateQuery(read);
   const receiptHref = "#/passports/" + encodeURIComponent(id);
   const doc = publication.data;
+  const reviews = useReviewedParts(state.kind === "ready" && state.data?.items.some(isPrintedComponent) ? id : undefined);
   if (invalidBuyer) return <p role="alert">{t("receiptPassport.invalidLink")} <a href={receiptHref}>{t("receiptPassport.backEditor")}</a></p>;
   if (publication.error) return <ReadProblem code={publication.error} retry={publication.retry} />;
   if (state.kind === "error") return <ReadProblem code={state.code} retry={reload} />;
-  if (!doc || state.kind !== "ready" || !state.data) return <p role="status">{t("fiche.loading")}</p>;
+  if (reviews.loading || !doc || state.kind !== "ready" || !state.data) return <p role="status">{t("fiche.loading")}</p>;
   const { items, nextCursor } = state.data;
   if (doc.documentId !== id || items.length > 0 && doc.readingState !== "Completed" || items.some(r => r.documentId !== id || r.projectionVersion !== doc.projectionVersion ||
     r.kind !== "material" || !r.rowKey || !validCaseRow({ documentId: id, rowKey: r.rowKey, projectionVersion: doc.projectionVersion })))
     return <p role="alert">{t("demoArticles.changed")}</p>;
   const candidates = items.filter(r => passportFields(r).length > 0);
   const entry = buyer ? candidates.find(r => r.id === buyer.entry) : candidates.find(r => r.id === selected) ?? candidates[0];
-  const entryKey = entry && JSON.stringify([entry.id, doc.sourceFingerprint, entry.fields]);
+  const correction = entry && reviewedPart(entry, reviews.items);
+  const entryKey = entry && JSON.stringify([entry.id, doc.sourceFingerprint, entry.fields, correction?.version]);
   if (buyer) return <section className="ps receipt-ps receipt-ps--buyer" data-passport-scope="receipt">
     <a href={receiptHref}>{t("receiptPassport.backEditor")}</a>
     <h2>{t("receiptPassport.privateBuyerTitle")}</h2>
     {entry && doc.sourceFingerprint && buyer.version === doc.projectionVersion ?
-      <PassportMaterial key={entryKey} entry={entry} fingerprint={doc.sourceFingerprint} pin={buyer} /> :
+      <PassportMaterial key={entryKey} entry={entry} correction={correction} fingerprint={doc.sourceFingerprint} pin={buyer} /> :
       <p role="alert">{t("receiptPassport.invalidLink")}</p>}
   </section>;
 
@@ -104,7 +112,7 @@ export function ReceiptPassport({ id, buyer, invalidBuyer = false }: {
       <a href={ficheHref(id)}>{t("demoPassport.backTable")}</a>
       {candidates.length > 1 && <label>{t("receiptPassport.material")}{" "}
         <select value={entry?.id} onChange={e => setSelected(e.target.value)}>
-          {candidates.map(item => <option key={item.id} value={item.id}>{materialName(item)}</option>)}
+          {candidates.map(item => <option key={item.id} value={item.id}>{materialName(item, reviewedPart(item, reviews.items))}</option>)}
         </select>
       </label>}
       {cursors.length > 1 && <button type="button" className="btn btn--sm" onClick={() =>
@@ -113,13 +121,14 @@ export function ReceiptPassport({ id, buyer, invalidBuyer = false }: {
         setCursors(prev => [...prev, nextCursor])}>{t("documentInventory.next")}</button>}
     </nav>
     <header className="ps__head">
-      <h2>{entry ? materialName(entry) : t("receiptPassport.title")}</h2>
+      <h2>{entry ? materialName(entry, correction) : t("receiptPassport.title")}</h2>
       <p className="ps__summary">
         <span className="muted small">{t("fiche.source")}: {directoryFormat(doc.mediaType)} · {id.slice(0, 8)}</span>
       </p>
     </header>
+    {reviews.failed && <p role="status">{t("reviewedPart.unavailable")}</p>}
     <p className="notice">{t("demoPassport.scope")}</p>
-    {entry ? <PassportMaterial key={entryKey} entry={entry} fingerprint={doc.sourceFingerprint} cursor={cursor} /> :
+    {entry ? <PassportMaterial key={entryKey} entry={entry} correction={correction} fingerprint={doc.sourceFingerprint} cursor={cursor} /> :
       <p role="status">{t("receiptPassport.empty")} <a href={directoryHref("exceptions", { documentId: id })}>
         {t("demoPassport.attention")}</a></p>}
   </section>;

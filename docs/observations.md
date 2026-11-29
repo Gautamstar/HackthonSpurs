@@ -104,6 +104,13 @@ Exit 0 means a single cited item was appended to an exact original prefix, or th
 Tests: `dotnet run --project tests/application -c Release` exercises the format and negative cases. Set `INVOICE_TEST_POSTGRES_CONTAINER` to an authorized local PostgreSQL test container and run `python -B -m unittest discover -s tests/integration -p test_invoice_refresh_guards.py` for atomic/idempotent guard checks (temporary tables only, rolled back). Verify the real receipt through its authenticated materials directory and fiche; the reading attempt counter and immutable result fingerprint must stay the same.
 
 
+On an isolated, idle workspace only, run `dotnet HackthonSpurs.Worker.dll repair-invoice-supplier <receipt-uuid>`
+to correct a previously projected buyer heading mistaken for the supplier in a bounded two-column Markdown role table.
+First retain the exact old field and verify the reading remains unchanged. The command requires the immutable source
+fingerprint, the complete predicted old projection, and no review, product proof or work-continuation references.
+It changes only the provisional supplier literal, normalization and source citations in that receipt. Exit 0 means
+one field changed; 3 means no safe change was found, including replay after a successful repair. It never invokes OCR.
+
 For a recognized single-item invoice, the fiche shows the one published material in its article table. Raw transcript lines and physical observation counts are not additional articles; the original reading and individual field citations remain accessible. Other document types keep their paged results.
 
 The Products / Articles landing tab lists cited invoice material rows with a link to each original upload. A PDF and image of the same invoice remain separate sources. Products and revisions is a separate linked tab; a part number alone does not create a product revision. Both views use the existing read-only directories, without rereading documents.
@@ -131,3 +138,5 @@ dotnet HackthonSpurs.Worker.dll refresh-printed-bom <receipt-uuid>
 ```
 
 The operation appends missing component rows only when the stored reading fingerprint and original observations match. Replaying it does not send a document or schedule OCR. Exit 0 means rows were appended; 3 means there was nothing safe to add. The saved original, reading, earlier row keys and review decisions are unchanged. Re-uploading is a separate operation with a separate receipt.
+
+A single-page printed BOM with an unambiguous, supported table can also expose each part identifier in the existing receipt review. Correct a misread identifier only after comparing the original, with a reason. Decisions are tied to the receipt, exact row, source literal and assertion; similar codes are not auto-corrected. The private fiche and passport distinguish a correction from the OCR literal. Previously pinned buyer links keep their original selection; a new link can include the reviewed identifier. The stored reading remains unchanged.

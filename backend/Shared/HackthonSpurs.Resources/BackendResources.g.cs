@@ -232,6 +232,7 @@ public static class ServiceDefaults
 public static class ObservationQueue
 {
     public const string RefreshInvoiceCommand = "refresh-invoice";
+    public const string RepairInvoiceSupplierCommand = "repair-invoice-supplier";
     public const string RefreshPrintedBomCommand = "refresh-printed-bom";
     public const int Version = 1;
     public const int BatchSize = 64;
@@ -1089,6 +1090,7 @@ public static class InvoiceObservation
     public const int MaxComparisonDigits = 12;
     public const string SupplierHeading = "Proveedor";
     public const string BuyerHeading = "Comprador";
+    public const string BuyerHeadings = "comprador|buyer|acheteur";
     public const string SinglePageMark = "1/1";
     public const string Titles = "factura de materiales|materials invoice|supplier invoice|invoice|facture de matériaux|facture fournisseur";
     public const string Sections = "detalle del suministro|supply details|material details|item details|détail de la fourniture|détail des articles";

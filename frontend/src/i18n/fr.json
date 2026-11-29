@@ -1,4 +1,7 @@
 {
+  "reviewedPart.label": "Identifiant de pièce corrigé lors de la révision",
+  "reviewedPart.original": "Corrigé lors de la révision · OCR : {0}",
+  "reviewedPart.unavailable": "Révision indisponible ; la lecture originale est affichée.",
   "proof.pairConflict": "Les originaux sélectionnés indiquent des origines différentes",
   "proof.pairConflictBoundary": "Impossible de lier ces deux documents ou de renouveler leur lien. Examiner une lecture ne change pas les originaux.",
   "proof.pairBom": "Nomenclature",

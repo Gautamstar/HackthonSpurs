@@ -1,4 +1,7 @@
 {
+  "reviewedPart.label": "Identificador de pieza corregido en revisión",
+  "reviewedPart.original": "Corregido en revisión · OCR: {0}",
+  "reviewedPart.unavailable": "No se pudo consultar la revisión; se muestra la lectura original.",
   "proof.pairConflict": "Los originales seleccionados indican orígenes distintos",
   "proof.pairConflictBoundary": "No se puede vincular este par ni renovar su vínculo. Revisar cualquiera de las lecturas no cambia los originales.",
   "proof.pairBom": "Lista de materiales (BOM)",

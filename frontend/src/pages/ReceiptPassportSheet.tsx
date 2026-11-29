@@ -22,6 +22,7 @@ function SheetFact({ field }: { field: PassportField }) {
   return <div className="pp__field">
     <dt>{term(field.field)}</dt><dd>
       <span className={field.field === "lotId" ? "pp__value mono" : "pp__value"}>{passportFieldValue(field)}</span>
+      {field.correctedFrom && <span className="pp__source">{t("reviewedPart.label")}</span>}
       <span className="pp__source">{t("passportView.source")} {field.evidence.filter(e => receiptLocation(e.locator))
         .map(e => sourceLabel(e.locator)).join(" · ")}</span>
     </dd>
@@ -29,7 +30,8 @@ function SheetFact({ field }: { field: PassportField }) {
 }
 
 /** Render the sample's buyer-sheet layout using only selected, provisional facts from the current receipt. */
-export function ReceiptPassportSheet({ fields }: { fields: ObservedField[] }) {
+export function ReceiptPassportSheet({ fields }: { fields: PassportField[] }) {
+  const reviewed = fields.some(f => f.field === "partId" && !!f.correctedFrom);
   const code = passportValue(fields, ["partId", "productId"]);
   const description = passportValue(fields, ["description"]);
   const supplier = passportValue(fields, ["supplier", "supplierName"]);
@@ -43,6 +45,7 @@ export function ReceiptPassportSheet({ fields }: { fields: ObservedField[] }) {
       <div className="pp__brand"><LogoIcon size={16} /><span>{supplier ? t("receiptPassport.declaredSupplier", supplier) : t("receiptPassport.title")}</span></div>
       <h3 className="pp__name">{description || code || t("receiptPassport.title")}</h3>
       {code && description && <div className="pp__id">{t("pp.dppFor")} <span className="mono">{code}</span></div>}
+      {reviewed && <small>{t("reviewedPart.label")}</small>}
     </header>
     {(product.length > 0 || !fields.length) && <section className="pp__section">
       <h4>{t("pp.productData")}</h4>

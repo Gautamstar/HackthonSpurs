@@ -19,6 +19,7 @@ CsvObservationBandsChecks.Run();
 NativeTabularSchemaChecks.Run();
 PrintedHeaderChecks.Run();
 PrintedBomChecks.Run();
+await PrintedBomReviewChecks.RunAsync();
 await NativeBomProjectionChecks.RunAsync();
 await ReviewChecks.RunAsync();
 await ProductProofChecks.RunAsync();

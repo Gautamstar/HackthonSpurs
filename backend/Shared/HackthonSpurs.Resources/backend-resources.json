@@ -487,6 +487,7 @@
   },
   "ObservationQueue": {
     "RefreshInvoiceCommand": "refresh-invoice",
+    "RepairInvoiceSupplierCommand": "repair-invoice-supplier",
     "RefreshPrintedBomCommand": "refresh-printed-bom",
     "Version": 1,
     "BatchSize": 64,
@@ -1302,6 +1303,7 @@
     "MaxComparisonDigits": 12,
     "SupplierHeading": "Proveedor",
     "BuyerHeading": "Comprador",
+    "BuyerHeadings": "comprador|buyer|acheteur",
     "SinglePageMark": "1/1",
     "Titles": "factura de materiales|materials invoice|supplier invoice|invoice|facture de matériaux|facture fournisseur",
     "Sections": "detalle del suministro|supply details|material details|item details|détail de la fourniture|détail des articles",

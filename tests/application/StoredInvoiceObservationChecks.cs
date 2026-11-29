@@ -88,9 +88,45 @@ internal static class StoredInvoiceObservationChecks
         })
             Check.Require(Project(source).Outcome != ObservationWire.Available,
                 "Missing or unresolved invoice fields never count as OK.");
+        CheckPartyTable();
         var warned = Project(Invoice, extraWarning: Errors.NoReadableText.Code);
         Check.Require(warned.Outcome == ObservationWire.Partial && warned.Issues.Contains(Errors.NoReadableText.Code),
             "An actionable technical warning remains partial even if all located article fields are complete.");
+    }
+
+    /// <summary>Exercise a bounded horizontal role table, not a guessed name from an adjacent buyer or role heading.</summary>
+    private static void CheckPartyTable()
+    {
+        var horizontal = Invoice.Replace("| PROVEEDOR | Proveedor Inventado |", "| PROVEEDOR | COMPRADOR |")
+            .Replace("| COMPRADOR | Comprador Inventado |", "| Fábrica de Ensayo | Taller de Prueba |");
+        var projection = Project(horizontal);
+        var supplier = projection.Rows.Single(row => row.Kind == ObservationWire.Material).Fields
+            .Single(field => field.Field == CandidateFields.Supplier);
+        Check.Require(projection.Outcome is ObservationWire.Available && supplier is
+            { Literal: "Fábrica de Ensayo", Normalized: "Fábrica de Ensayo", Status: CandidateLexicon.Candidate,
+                Evidence: [{ Locator: { Page: 1, Fragment: 1, Line: 8 }, Excerpt: "| Fábrica de Ensayo | Taller de Prueba |" },
+                    { Locator: { Page: 1, Fragment: 1, Line: 6 }, Excerpt: "| PROVEEDOR | COMPRADOR |" }] },
+            "The supplier is the first data cell, pinned to the physical source row and its distinct role header.");
+
+        var repair = InvoiceSupplierRepairPlan.From(projection);
+        Check.Require(repair is { Corrected: var replacement, Before: var before } && replacement == supplier
+            && before[^1].Fields[repair.FieldOrdinal - 1] is
+                { Literal: "COMPRADOR", Evidence: [{ Locator.Line: 6, Excerpt: "| PROVEEDOR | COMPRADOR |" }] }
+            && InvoiceSupplierRepairPlan.From(Project(Invoice)) is null,
+            "The surgical repair expects only the precise historical heading value, never an already valid direct supplier.");
+        foreach (string invalid in new[] {
+            horizontal.Replace("| --- | --- |", "| not a ruler | --- |"),
+            horizontal.Replace("Fábrica de Ensayo", string.Empty),
+            horizontal.Replace("Fábrica de Ensayo", "Comprador"),
+            horizontal.Replace("Fábrica de Ensayo", "Código de pieza"),
+            horizontal.Replace("| Fábrica de Ensayo | Taller de Prueba |", "| Fábrica de Ensayo | Taller de Prueba | Otro |"),
+            horizontal.Replace("| PROVEEDOR | COMPRADOR |", "Proveedor: Comprador"),
+            horizontal.Replace("| PROVEEDOR | COMPRADOR |", "| COMPRADOR | PROVEEDOR |"),
+            horizontal.Replace("Factura: SYN-F244", "Factura: SYN-F244\nProveedor: Nombre Conflicto"),
+        })
+            Check.Require(Project(invalid).Rows.Where(row => row.Kind == ObservationWire.Material)
+                .All(row => row.Fields.All(field => field.Field != CandidateFields.Supplier)),
+                "Broken, duplicate and reversed role tables must not publish a supplier.");
     }
 
     /// <summary>Check meaning, preservation of the source literal and the original transcript line for field of the item.</summary>

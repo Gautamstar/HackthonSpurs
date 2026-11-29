@@ -131,12 +131,22 @@ internal static class PublishedPrintedBomObservations
     internal static void Publish(List<ObservationRow> rows, ObservationLocator locator, ObservationEvidence[] headings,
         IReadOnlyList<ObservationEvidence>[] cells, HashSet<ObservationLocator> occupied)
     {
-        if (cells.Any(cell => cell.Count == 0) || occupied.Contains(locator)) return;
+        if (occupied.Contains(locator) || ComponentFields(headings, cells) is not { } fields) return;
+        if (rows.Count >= Policy.MaxCandidateAssertions) throw new CandidateProjectionLimitException();
+        rows.Add(new(PublishedTextObservations.Key(locator) + PrintedBom.KeySuffix, ObservationWire.Material, null,
+            fields[0].Literal, locator, fields, []));
+        occupied.Add(locator);
+    }
+
+    /// <summary>Interpret only complete five-column components using the explicitly located original cells.</summary>
+    internal static ObservationField[]? ComponentFields(ObservationEvidence[] headings, IReadOnlyList<ObservationEvidence>[] cells)
+    {
+        if (cells.Any(cell => cell.Count == 0)) return null;
         var components = cells.Select(cell => string.Join(' ', cell.Select(item => item.Excerpt))).ToArray();
         var quantity = PublishedTextObservationFields.Parse(CandidateFields.Quantity, components[2], [components[3]]);
         var unit = CandidateValues.CanonicalUnit(CandidateFields.Quantity, components[3]);
         if (!IsCode(components[0]) || components.Any(OcrTableCandidates.IsNonRecord) || unit is null ||
-            quantity is not { Status: CandidateLexicon.Candidate, Unit: not null }) return;
+            quantity is not { Status: CandidateLexicon.Candidate, Unit: not null }) return null;
         var fields = new ObservationField[Fields.Length];
         for (int index = 0; index < fields.Length; index++)
         {
@@ -151,11 +161,8 @@ internal static class PublishedPrintedBomObservations
                 PublishedTextObservationFields.Parse(Fields[index], components[index], []), evidence);
         }
 
-        if (fields.Any(field => field is not { Status: CandidateLexicon.Candidate, Normalized: not null })) return;
-        if (rows.Count >= Policy.MaxCandidateAssertions) throw new CandidateProjectionLimitException();
-        rows.Add(new(PublishedTextObservations.Key(locator) + PrintedBom.KeySuffix, ObservationWire.Material, null,
-            components[0], locator, fields, []));
-        occupied.Add(locator);
+
+        return fields.All(field => field is { Status: CandidateLexicon.Candidate, Normalized: not null }) ? fields : null;
     }
 
     /// <summary>Compare a complete recognized section label without treating nearby page text as a table indication.</summary>

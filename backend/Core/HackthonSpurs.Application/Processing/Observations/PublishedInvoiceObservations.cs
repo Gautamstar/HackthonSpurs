@@ -121,7 +121,10 @@ internal static class PublishedInvoiceObservations
                 continue;
             }
             if (value.Length == 0 || fields.Any(field => field.Field == key)) return null;
-            fields.Add(Create(key, value, place, physicalLine));
+            var field = key == CandidateFields.Supplier ? InvoiceTranscriptParties.Read(input, ref number, place, physicalLine, value)
+                : Create(key, value, place, physicalLine);
+            if (field is null) return null;
+            fields.Add(field);
         }
         if (!inside || !fields.Any(field => field is { Field: CandidateFields.PartId, Status: CandidateLexicon.Candidate }) ||
             !fields.Any(field => field.Field == CandidateLexicon.Description)) return null;
@@ -130,7 +133,7 @@ internal static class PublishedInvoiceObservations
     }
 
     /// <summary>Read an exact two-column transcript table row or one explicit colon-separated label and value.</summary>
-    private static bool TryPair(string text, out string label, out string value)
+    internal static bool TryPair(string text, out string label, out string value)
     {
         label = value = string.Empty;
         if (text.Length > Policy.MaxOcrCandidateTableLine) return false;
@@ -146,14 +149,14 @@ internal static class PublishedInvoiceObservations
     }
 
     /// <summary>Recognize the Markdown ruler used between a named two-column section and its explicit pairs.</summary>
-    private static bool IsRule(string text) => text.Trim(':') is { Length: >= 3 } rule && rule.All(character => character == '-');
+    internal static bool IsRule(string text) => text.Trim(':') is { Length: >= 3 } rule && rule.All(character => character == '-');
 
     /// <summary>Require a normalized printed invoice identity, not a generic title or tentative occurrence.</summary>
     private static bool IsInvoiceNumber(ObservationField field) =>
         field is { Field: CandidateFields.InvoiceNumber, Status: CandidateLexicon.Candidate };
 
     /// <summary>Parse one located pair with the existing field grammar, retaining any invoice-specific localized literal verbatim.</summary>
-    private static ObservationField Create(string key, string literal, ObservationLocator place, string line)
+    internal static ObservationField Create(string key, string literal, ObservationLocator place, string line)
     {
         var normalizedInput = literal;
         if (key == CandidateFields.Quantity && literal.EndsWith(InvoiceObservation.SpanishUnits, StringComparison.OrdinalIgnoreCase))

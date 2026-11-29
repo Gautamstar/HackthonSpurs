@@ -69,6 +69,7 @@ function SwitchField({ field, i, checked, change, selection }: {
     <div className="share__text">
       <label htmlFor={id} className="share__label">{label}</label>
       <div className="share__value">{passportFieldValue(field)}</div>
+      {field.correctedFrom && <small className="muted">{t("reviewedPart.original", field.correctedFrom)}</small>}
       {field.reconciledQuantity && <small className="muted">{t("receiptPassport.quantityCheck", field.literal!)}</small>}
       <div className="share__meta">
         {field.evidence.filter(e => receiptLocation(e.locator)).map((e, key) =>

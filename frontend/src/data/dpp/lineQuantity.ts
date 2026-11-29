@@ -2,7 +2,7 @@ import type { DirectoryEntry } from "../../api/evidenceDirectory";
 import type { ObservedField, ObservedLocation } from "../../api/observations";
 import type { PublishedReading } from "../../api/client";
 
-export type PassportField = ObservedField & { reconciledQuantity?: string };
+export type PassportField = ObservedField & { reconciledQuantity?: string; correctedFrom?: string; decisionVersion?: number };
 /** Show a unit only when it belongs to this published field and is not already present in its printed value. */
 export function passportFieldValue(field: PassportField) {
   if (field.reconciledQuantity) return field.reconciledQuantity;

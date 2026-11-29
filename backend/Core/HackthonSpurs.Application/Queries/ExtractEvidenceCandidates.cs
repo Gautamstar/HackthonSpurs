@@ -50,7 +50,9 @@ public sealed class ExtractEvidenceCandidates(IDocumentReads reads)
             if (reader == Wire.WorkbookVersion) return WorkbookCandidateRules.Project(id, root, fragments, ct);
             var structured = reader?.StartsWith(Wire.SpurTablePrefix, StringComparison.Ordinal) == true;
             var prior = OcrCandidateRules.Project(id, fragments, ct, structured);
-            return reader == Wire.LocalPdfVersion || structured ? BlanketGoodsCertificate.Extend(prior, fragments, ct, structured) : prior;
+            var evidence = reader == Wire.LocalPdfVersion || structured
+                ? BlanketGoodsCertificate.Extend(prior, fragments, ct, structured) : prior;
+            return structured ? PrintedBomReviewCandidates.Extend(evidence, fragments, ct) : evidence;
         }
         catch (Exception error) when (error is JsonException or KeyNotFoundException or FormatException or InvalidOperationException or ArgumentException)
         {

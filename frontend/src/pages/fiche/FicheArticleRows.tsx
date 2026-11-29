@@ -1,3 +1,4 @@
+import { reviewedPart, useReviewedParts } from "../../data/dpp/reviewedPart";
 import { isPrintedComponent } from "../../data/printedBom";
 import type { DirectoryEntry } from "../../api/evidenceDirectory";
 import type { ObservedField, RowSelection } from "../../api/observations";
@@ -54,7 +55,10 @@ export function ArticlePassport({ href, canManage, onOpen, showUnavailable = fal
 export function FicheArticleRows({ entries, canManage, onPassport }: {
   entries: DirectoryEntry[]; canManage: boolean; onPassport?: (href: string) => void;
 }) {
+  const scope = entries.find(isPrintedComponent)?.documentId;
+  const reviews = useReviewedParts(scope);
   return <div className="article-results__scroll" tabIndex={0} role="region" aria-label={t("demoArticles.tableRegion")}>
+    {reviews.failed && <p role="status">{t("reviewedPart.unavailable")}</p>}
     <table className="article-results__table">
       <caption className="visually-hidden">{t("demoArticles.title")}</caption>
       <thead><tr>{(["article", "description", "supplier", "quantity", "cost", "origin", "reading"] as const)
@@ -62,8 +66,9 @@ export function FicheArticleRows({ entries, canManage, onPassport }: {
       <tbody>{entries.map(entry => {
         const selection: RowSelection = { documentId: entry.documentId, rowKey: entry.rowKey!,
           projectionVersion: entry.projectionVersion! };
-        const title = directoryTitle(entry, "results");
-        const identifiers = literals(entry.fields, ["partId", "productId", "revision"]).filter(value => value !== title);
+        const correction = scope === entry.documentId ? reviewedPart(entry, reviews.items) : undefined;
+        const title = correction?.value ?? directoryTitle(entry, "results");
+        const identifiers = literals(entry.fields, ["partId", "productId", "revision"]).filter(value => value !== title && value !== correction?.raw);
         const lots = literals(entry.fields, ["lotId"]);
         const hasCost = entry.fields.some(field => ["unitCost", "extendedCost"].includes(field.field) && field.literal?.trim());
         const passport = entry.locator ? articlePassportHref(selection, {
@@ -75,6 +80,7 @@ export function FicheArticleRows({ entries, canManage, onPassport }: {
         return <tr key={entry.id}>
           <th scope="row">
             <a href={ficheHref(selection.documentId, selection.rowKey, selection.projectionVersion)}>{title}</a>
+            {correction && <small>{t("reviewedPart.original", correction.raw)}</small>}
             <span className="article-results__type">{term(entry.kind)}</span>
             {identifiers.map(value => <span key={value}>{value}</span>)}
             {lots.map(lot => <span key={lot}>{t("directory.field.lot")}: {lot}</span>)}

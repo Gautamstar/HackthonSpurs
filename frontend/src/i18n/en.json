@@ -1,4 +1,7 @@
 {
+  "reviewedPart.label": "Part identifier corrected in review",
+  "reviewedPart.original": "Corrected in review · OCR: {0}",
+  "reviewedPart.unavailable": "Review data unavailable; showing the original reading.",
   "proof.pairConflict": "The selected originals disagree on origin",
   "proof.pairConflictBoundary": "This pair cannot be linked or renewed. Reviewing either reading does not change the originals.",
   "proof.pairBom": "Bill of materials (BOM)",
