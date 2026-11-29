@@ -131,6 +131,7 @@ public static class SettingNames
     public const string OcrEnabled = "Spur:Enabled";
     public const string IndexWorker = "Indexing:Worker";
     public const string WorkbookWorker = "Workbook:Worker";
+    public const string PdfWorker = "Pdf:Worker";
     public const string ReaderEndpoint = "Reader:Endpoint";
     public const string TestingEnvironment = "Testing";
     public const string EmbedModel = "Spur:EmbedModel";
@@ -251,6 +252,18 @@ public static class Policy
     public const int MaxFixtureReply = 65536;
     public const int MaxFixtureBytes = 1024;
     public const int MaxTranscriptLength = 32000;
+    public const int MaxOcrWordsPerPage = 4000;
+    public const int MaxOcrGeometryCoordinate = 100000;
+    public const int MaxOcrGeometryHeaderGapHeights = 4;
+    public const int MaxOcrGeometryRowGapHeights = 4;
+    public const int MaxLocalOcrTsvCharacters = 524288;
+    public const int LocalOcrBandMaxShade = 105;
+    public const int LocalOcrBandMinRowDensityPercent = 40;
+    public const int LocalOcrBandMinColumnDensityPercent = 55;
+    public const int LocalOcrBandMinDensityPercent = 70;
+    public const int LocalOcrBandMinHeight = 8;
+    public const int LocalOcrBandMaxHeightDivisor = 14;
+    public const int LocalOcrBandInversionGainPercent = 125;
     public const int ReadingDepth = 8;
     public const int VisionDepth = 16;
     public const int ProviderSeconds = 8;
@@ -417,6 +430,7 @@ public static class Wire
     public const string SpurPrefix = "spur/1:";
     public const string FixtureVersion = "synthetic-fixture/1";
     public const string WorkbookVersion = "workbook/1";
+    public const string LocalPdfVersion = "local-pdf/1:tesseract";
     public const string FixtureResource = "worker-demo.csv";
     public const string FixtureText = "DEMO-ONLY-014";
     public const string CachePolicy = "no-store";
@@ -475,6 +489,18 @@ public static class RenderSettings
     public const string PdfInfoTool = "/usr/bin/pdfinfo";
     public const string RasterTool = "/usr/bin/pdftoppm";
     public const string RasterScale = "1800";
+    public const string LocalOcrRasterScale = "3000";
+    public const string RasterFirstPage = "-f";
+    public const string RasterLastPage = "-l";
+    public const string RasterSingleFile = "-singlefile";
+    public const string TesseractTool = "/usr/bin/tesseract";
+    public const string TesseractStdout = "stdout";
+    public const string TesseractLanguageSwitch = "-l";
+    public const string TesseractLanguages = "eng+fra+spa";
+    public const string TesseractDpiSwitch = "--dpi";
+    public const string TesseractDpi = "300";
+    public const string TesseractTsv = "tsv";
+    public const string TesseractTsvHeader = "level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext";
     public const string PathVariable = "PATH";
     public const string SearchPath = "/usr/bin:/bin";
     public const string HomeVariable = "HOME";
@@ -482,10 +508,15 @@ public static class RenderSettings
     public const string LocaleVariable = "LC_ALL";
     public const string Locale = "C.UTF-8";
     public const string ConcurrencyVariable = "MAX_CONCURRENCY";
+    public const string OmpThreadLimitVariable = "OMP_THREAD_LIMIT";
+    public const string OmpThreadLimit = "1";
     public const string Concurrency = "2";
     public const string TempPrefix = "ocr-";
     public const string SourceStem = "source";
     public const string PdfSuffix = ".pdf";
+    public const string RasterGrayFlag = "-gray";
+    public const string PgmSuffix = ".pgm";
+    public const string PgmMagic = "P5";
     public const string TextSuffix = ".txt";
     public const string WordSuffix = ".docx";
     public const string SlidesSuffix = ".pptx";
@@ -552,6 +583,11 @@ public static class WireFields
     public const string Fragments = "fragments";
     public const string Method = "method";
     public const string Text = "text";
+    public const string Words = "words";
+    public const string X = "x";
+    public const string Y = "y";
+    public const string Width = "width";
+    public const string Height = "height";
     public const string Locator = "locator";
     public const string Kind = "kind";
     public const string Row = "row";
@@ -651,6 +687,9 @@ public static class CandidateFields
 
 public static class CandidateLexicon
 {
+    public const string OcrGeometryPartLabel = "item";
+    public const string OcrGeometryHsLabel = "hts(?:us)?(?: code)?|hs tariff classification|hts tariff classification";
+    public const string OcrGeometryHsDetail = "\\(6[- ]digits?\\)";
     public const int Version = 1;
     public const string Candidate = "candidate";
     public const string Unresolved = "unresolved";

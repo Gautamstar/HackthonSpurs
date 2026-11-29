@@ -14,7 +14,7 @@ import { CitationLink } from "./ReceiptSource";
 /** Format the exact row coordinate, including the OCR fragment and header when applicable. */
 function rowLabel({ coordinate: at }: ReviewedProductRow) {
   return at.kind === "cells" ? t("privateProduct.sheetRow", at.sheet, at.row, at.headerRow, at.firstColumn)
-    : t("privateProduct.ocrRow", at.page, at.fragment, at.header, at.row);
+    : t(at.geometry ? "privateProduct.visualRow" : "privateProduct.ocrRow", at.page, at.fragment, at.header, at.row);
 }
 
 /** Present current approved rows for one receipt and allow choosing one, never merging across rows. */
@@ -70,6 +70,11 @@ export function ProductSourcePicker({ workbookOnly, onSource }: {
       <button type="button" className="btn" onClick={() => switchReceipt()}>{t("receiptReview.anotherReceipt")}</button>
       {selected ? <>
         <p role="status">{t("privateProduct.rowSelected", rowLabel(selected))}</p>
+        {!workbookOnly && selected.coordinate.kind === "page" &&
+          selected.fields.some((item) => item.source.field === "partId") &&
+          selected.fields.some((item) => item.source.field === "suggestedHs") &&
+          !selected.fields.some((item) => ["lotId", "supplierId", "productId", "lineId"].includes(item.source.field)) &&
+          <label><input type="checkbox" name="uniquePartHsOnly" required /> {t("privateProduct.uniquePartHsOnly")}</label>}
         <button type="button" className="btn" onClick={() => switchReceipt(receipt)}>{t("privateProduct.anotherRow")}</button>
       </> : <ReviewedRows receipt={receipt.id} workbookOnly={workbookOnly} select={(row) => {
         setSelected(row);

@@ -2,6 +2,12 @@ import type { CandidateEvidence, ReviewSource } from "../api/reviews";
 import { locationText, readingHref } from "../data/receiptRoutes";
 import { t } from "../i18n/messages";
 
+/** Distinguish a layout-derived physical line from raw transcript line numbering. */
+export function VisualRow({ source }: { source: ReviewSource }) {
+  const row = source.rowContext;
+  return row?.geometry ? <p>{t("privateProduct.visualRow", row.page, row.fragmentOrdinal, row.headerLine, row.rowLine)}</p> : null;
+}
+
 /** Link one verbatim source coordinate to the private technical reading of the same receipt. */
 export function CitationLink({ receipt, evidence }: { receipt: string; evidence: CandidateEvidence }) {
   const label = locationText(evidence.locator);
@@ -19,6 +25,7 @@ export function ReceiptSource({ receipt, source }: { receipt: string; source: Re
         <dd className="receipt-review__literal">{source.normalizedValue ?? t("receiptReview.noValue")} {source.unit}</dd>
         <dt>{t("receiptReview.candidateState")}</dt><dd>{t(`receiptReview.source.${source.status}`)}</dd>
       </dl>
+      <VisualRow source={source} />
       <ol className="receipt-review__citations">
         {source.evidence.map((evidence, index) => <li key={index}>
           <CitationLink receipt={receipt} evidence={evidence} />

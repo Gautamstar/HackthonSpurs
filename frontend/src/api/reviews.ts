@@ -21,7 +21,7 @@ export interface ReviewSource {
   unit: string | null;
   status: "candidate" | "unresolved" | "conflict";
   evidence: CandidateEvidence[];
-  rowContext?: { page: number; fragmentOrdinal: number; headerLine: number; rowLine: number };
+  rowContext?: { page: number; fragmentOrdinal: number; headerLine: number; rowLine: number; geometry?: boolean };
 }
 
 export interface DecisionRequest {

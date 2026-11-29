@@ -37,14 +37,16 @@ var pageResult = new
     documentId = id,
     version = "1",
     readerVersion = "spur/1:offline",
-    fragments = new[] { new { method = "ocr", text = "Synthetic\npart", locator = new { kind = "page", page = 1 } } },
+    fragments = new[] { new { method = "ocr", text = "Synthetic\npart", locator = new { kind = "page", page = 1 },
+        words = new[] { new { text = "untrusted geometry", x = 1, y = 1, width = 1, height = 1 } } } },
     warnings = Array.Empty<object>(),
     privateExtra = "never publish"
 };
 var pageJson = System.Text.Json.JsonSerializer.Serialize(pageResult);
 var pageBytes = Encoding.UTF8.GetBytes(pageJson);
 var pageGood = SpurResult.Validate(pageBytes, id);
-if (pageGood.Json == null || pageGood.Json.Contains("never publish") || SpurResult.Validate(pageBytes, Guid.NewGuid()).Json != null)
+if (pageGood.Json == null || pageGood.Json.Contains("never publish") || pageGood.Json.Contains("\"words\"") ||
+    SpurResult.Validate(pageBytes, Guid.NewGuid()).Json != null)
     throw new InvalidOperationException("SPUR result isolation failed.");
 foreach (var bad in new[] { "{}", pageJson.Replace("\"page\":1", "\"page\":2"), pageJson.Replace("spur/1:", "fixture/1:"),
     pageJson.Replace("\"ocr\"", "\"native\""), pageJson.Replace("Synthetic", "\\u0000") })
@@ -65,6 +67,8 @@ await EmbeddingReview.RunAsync();
 await ReaderProblemChecks.RunAsync();
 IntakeChecks.Run();
 PageOrderChecks.Run();
+TesseractChecks.Run();
+GrayRasterChecks.Run();
 WorkbookChecks.Run();
 
 var repeated = SpurResult.CompletePage([pageGood.Json!, pageGood.Json!], id, 1);

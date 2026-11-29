@@ -192,4 +192,12 @@ Require (-not (Matches-Schema $spec.components.schemas.DocumentIndexStatus $inde
 $hit = $search.responses['200'].content['application/json'].examples.hit.value.results[0].Clone()
 $hit.pageLocator = @{kind='page';page=21}
 Require (-not (Matches-Schema $spec.components.schemas.SemanticSearchHit $hit)) 'Out-of-bounds search page accepted.'
+$word = @{text='Example'; x=0; y=12; width=30; height=11}
+$fragment = @{method='ocr';locator=@{kind='page';page=1};text='Example';words=@($word)}
+Require (Matches-Schema $spec.components.schemas.Fragment $fragment) 'Valid local OCR geometry rejected.'
+$word.width = 0
+Require (-not (Matches-Schema $spec.components.schemas.Fragment $fragment)) 'Zero-width OCR word accepted.'
+$word.width = 30
+$fragment.method = 'native'
+Require (-not (Matches-Schema $spec.components.schemas.Fragment $fragment)) 'Native cell unexpectedly permitted page OCR geometry.'
 Write-Output "PASS: $count response examples, twelve document/search/review operations and workspace access contract, demo fixtures and schema guardrails."

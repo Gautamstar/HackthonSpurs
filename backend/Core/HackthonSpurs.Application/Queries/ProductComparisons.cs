@@ -61,6 +61,7 @@ internal static class ProductComparisons
     /// <summary>Expose current claim proofs from an active link, tagging independently qualified reliance restrictions.</summary>
     private static IEnumerable<ProductComparisonSource> Sources(string field, DateOnly today, ProductLinkedRow linked)
     {
+        if (linked.Link.UniquePartHsOnly && field != CandidateFields.SuggestedHs) yield break;
         foreach (var claim in linked.Row!.Claims.Where(item => item.Source.Assertion.Field == field))
         {
             if (ProductProofRules.Value(claim) is not { } value) continue;

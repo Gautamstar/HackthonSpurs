@@ -10,6 +10,12 @@ namespace HackthonSpurs.Documents.Persistence.Queries;
 public sealed class PostgresProductLineReads(DocumentsDb db) : IProductLineReads
 {
     /// <inheritdoc />
+    public async Task<bool> UniquePartAsync(string partId, CancellationToken ct) =>
+        (await db.Database.SqlQueryRaw<Guid>("""
+            SELECT id FROM private_product_lines WHERE lower(payload->'identity'->>'partId') = lower({0}) LIMIT 2
+            """, partId).ToArrayAsync(ct)).Length == 1;
+
+    /// <inheritdoc />
     public async Task<T> ReadSnapshotAsync<T>(Func<CancellationToken, Task<T>> read, CancellationToken ct)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);

@@ -53,6 +53,7 @@ public sealed class CreateProductLine(ProductReviewRows rows, IProductLineWriter
 
         var line = new ProductLine(Guid.NewGuid(), identity, source is null ? ProductWire.Manual : ProductWire.Workbook,
             values, source, input.OperationId, input.Reason, actor, clock.GetUtcNow(), location);
+        await writer.LockPartAsync(identity.PartId, ct);
         if (await writer.InsertLineAsync(line, fingerprint, ct)) return new(line);
         replay = await writer.FindCreateAsync(input.OperationId, ct);
         return replay is not null ? Replay(replay, fingerprint) : new(Error: Errors.ProductLineExists);

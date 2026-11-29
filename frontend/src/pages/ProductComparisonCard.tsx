@@ -5,7 +5,7 @@ import type { CandidateEvidence } from "../api/reviews";
 import type { ProductComparison, ProductDetail, ProductEvidenceClaim, RelianceDecision } from "../api/productLines";
 import { receiptHref } from "../data/receiptRoutes";
 import { t } from "../i18n/messages";
-import { CitationLink } from "./ReceiptSource";
+import { CitationLink, VisualRow } from "./ReceiptSource";
 import { ProductRelianceForm } from "./ProductRelianceForm";
 
 /** Show source excerpts with original coordinates without interpreting source content as markup. */
@@ -29,6 +29,7 @@ function Claim({ claim }: { claim: ProductEvidenceClaim }) {
     </p>
     <p><small>{t("receiptReview.actor", claim.actorId)} · <time dateTime={claim.decidedAt}>{claim.decidedAt}</time></small></p>
     {claim.restriction && <p>{t(`privateProduct.restriction.${claim.restriction}`)}</p>}
+    <VisualRow source={claim.source} />
     <Citations receipt={claim.documentId} items={claim.source.evidence} />
   </li>;
 }

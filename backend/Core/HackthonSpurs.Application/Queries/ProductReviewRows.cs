@@ -33,7 +33,7 @@ public sealed class ProductReviewRows(ReviewSources sources, ICandidateReviewRea
         if (projection.ExtensionOmitted) return new(Error: Errors.ProductSourceUnconfirmed);
         var selectedContext = location.Page is { } page && location.FragmentOrdinal is { } fragment &&
             location.HeaderLine is { } header && location.RowLine is { } line
-                ? new CandidateRowContext(page, fragment, header, line) : null;
+                ? new CandidateRowContext(page, fragment, header, line, location.Geometry) : null;
         List<ReviewSource> row = [];
         List<ReviewSource> metadata = [];
         for (int index = 0; index < projection.Assertions.Count; index++)
@@ -64,7 +64,8 @@ public sealed class ProductReviewRows(ReviewSources sources, ICandidateReviewRea
         if (projection.WorkbookRowAt(ordinal) is { } row)
             return new(Sheet: row.Sheet, HeaderRow: row.HeaderRow, FirstColumn: row.FirstColumn, Row: row.Row);
         return projection.Assertions[ordinal].RowContext is { } page
-            ? new(Page: page.Page, FragmentOrdinal: page.FragmentOrdinal, HeaderLine: page.HeaderLine, RowLine: page.RowLine)
+            ? new(Page: page.Page, FragmentOrdinal: page.FragmentOrdinal, HeaderLine: page.HeaderLine, RowLine: page.RowLine,
+                Geometry: page.Geometry)
             : null;
     }
 }

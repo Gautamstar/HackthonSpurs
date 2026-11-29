@@ -45,6 +45,7 @@ function LinkedSources({ detail }: { detail: ProductDetail }) {
     {detail.links.length ? <ul className="private-proof__list">{detail.links.map((link) => <li key={link.id}>
       <a className="mono" href={receiptHref("review", link.source.documentId)}>{link.source.documentId}</a>
       <p>{t(link.active ? "privateProduct.activeLink" : "privateProduct.inactiveLink")}</p>
+      {link.uniquePartHsOnly && <p>{t("privateProduct.partOnlyScope")}</p>}
       {link.documentType && <p>{t(`privateProduct.type.${link.documentType}` as MessageKey)}</p>}
       {link.documentDate && <p>{t("receiptReview.field.documentDate")} · <time>{link.documentDate}</time></p>}
       {link.validTo && <p>{t("receiptReview.field.validTo")} · <time>{link.validTo}</time></p>}

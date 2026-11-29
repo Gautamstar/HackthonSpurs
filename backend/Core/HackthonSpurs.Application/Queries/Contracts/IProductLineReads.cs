@@ -12,6 +12,9 @@ public interface IProductLineReads
     /// <summary>Find the immutable baseline for id, or return null.</summary>
     Task<ProductLine?> GetAsync(Guid id, CancellationToken ct);
 
+    /// <summary>Check that partId names exactly one private reference, including case variants.</summary>
+    Task<bool> UniquePartAsync(string partId, CancellationToken ct);
+
     /// <summary>Read all admitted association rows for id within the product link budget.</summary>
     Task<IReadOnlyList<ProductLink>> LinksAsync(Guid id, CancellationToken ct);
 

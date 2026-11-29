@@ -39,11 +39,14 @@ public sealed class ProductLineQueries(IProductLineReads reads, ProductReviewRow
             baselineRow.Location == line.Location && ProductProofRules.WorkbookIdentity(baselineRow) == line.Identity;
         var baseline = !baselineActive ? [] : baselineRow is not null ? BaselineValues(baselineRow) : line.Values;
 
+        var uniquePart = links.Any(link => link.UniquePartHsOnly) && await reads.UniquePartAsync(line.Identity.PartId, ct);
         List<ProductLinkedRow> current = [];
         foreach (var link in links)
         {
             var row = await CurrentRowAsync(link.Source, ct);
-            bool active = baselineActive && row is not null && row.Location == link.Location && ProductProofRules.Links(line.Identity, row);
+            bool active = baselineActive && row is not null && row.Location == link.Location &&
+                (link.UniquePartHsOnly ? uniquePart && PartOnlyClassification.Allows(line.Identity, row, link.Source)
+                    : ProductProofRules.Links(line.Identity, row));
             var metadata = row is null ? new(null, null, null, false) : ProductProofRules.Metadata(row);
             current.Add(new(link with
             {

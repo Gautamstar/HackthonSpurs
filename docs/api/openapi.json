@@ -1633,19 +1633,19 @@
         "type":"object",
         "additionalProperties":false,
         "required":["operationId","reason","source"],
-        "properties":{"operationId":{"type":"string","format":"uuid"},"reason":{"type":"string"},"source":{"$ref":"#/components/schemas/ProductSourceRef"}}
+        "properties":{"uniquePartHsOnly":{"type":"boolean"},"operationId":{"type":"string","format":"uuid"},"reason":{"type":"string"},"source":{"$ref":"#/components/schemas/ProductSourceRef"}}
       },
       "ProductLocation": {
         "type":"object",
         "additionalProperties":false,
         "required":[],
-        "properties":{"sheet":{"anyOf":[{"type":"string"},{"type":"null"}]},"headerRow":{"anyOf":[{"type":"integer","minimum":0},{"type":"null"}]},"firstColumn":{"anyOf":[{"type":"integer","minimum":0},{"type":"null"}]},"row":{"anyOf":[{"type":"integer","minimum":0},{"type":"null"}]},"page":{"anyOf":[{"type":"integer","minimum":0},{"type":"null"}]},"fragmentOrdinal":{"anyOf":[{"type":"integer","minimum":0},{"type":"null"}]},"headerLine":{"anyOf":[{"type":"integer","minimum":0},{"type":"null"}]},"rowLine":{"anyOf":[{"type":"integer","minimum":0},{"type":"null"}]}}
+        "properties":{"geometry":{"type":"boolean"},"sheet":{"anyOf":[{"type":"string"},{"type":"null"}]},"headerRow":{"anyOf":[{"type":"integer","minimum":0},{"type":"null"}]},"firstColumn":{"anyOf":[{"type":"integer","minimum":0},{"type":"null"}]},"row":{"anyOf":[{"type":"integer","minimum":0},{"type":"null"}]},"page":{"anyOf":[{"type":"integer","minimum":0},{"type":"null"}]},"fragmentOrdinal":{"anyOf":[{"type":"integer","minimum":0},{"type":"null"}]},"headerLine":{"anyOf":[{"type":"integer","minimum":0},{"type":"null"}]},"rowLine":{"anyOf":[{"type":"integer","minimum":0},{"type":"null"}]}}
       },
       "ProductLink": {
         "type":"object",
         "additionalProperties":false,
         "required":["id","operationId","reason","actorId","createdAt","source","active"],
-        "properties":{"id":{"type":"string","format":"uuid"},"operationId":{"type":"string","format":"uuid"},"reason":{"type":"string"},"actorId":{"type":"string","format":"uuid"},"createdAt":{"type":"string","format":"date-time"},"source":{"$ref":"#/components/schemas/ProductSourceRef"},"active":{"type":"boolean"},"documentType":{"anyOf":[{"type":"string"},{"type":"null"}]},"documentDate":{"anyOf":[{"type":"string"},{"type":"null"}]},"validTo":{"anyOf":[{"type":"string"},{"type":"null"}]},"location":{"anyOf":[{"$ref":"#/components/schemas/ProductLocation"},{"type":"null"}]}}
+        "properties":{"uniquePartHsOnly":{"type":"boolean"},"id":{"type":"string","format":"uuid"},"operationId":{"type":"string","format":"uuid"},"reason":{"type":"string"},"actorId":{"type":"string","format":"uuid"},"createdAt":{"type":"string","format":"date-time"},"source":{"$ref":"#/components/schemas/ProductSourceRef"},"active":{"type":"boolean"},"documentType":{"anyOf":[{"type":"string"},{"type":"null"}]},"documentDate":{"anyOf":[{"type":"string"},{"type":"null"}]},"validTo":{"anyOf":[{"type":"string"},{"type":"null"}]},"location":{"anyOf":[{"$ref":"#/components/schemas/ProductLocation"},{"type":"null"}]}}
       },
       "ProductComparisonSource": {
         "type":"object",
@@ -1873,10 +1873,13 @@
       "Fragment": {
         "type": "object",
         "required": ["method","locator","text"],
+        "if": {"required":["words"]},
+        "then": {"properties":{"method":{"const":"ocr"},"locator":{"properties":{"kind":{"const":"page"}}}}},
         "properties": {
           "method": {"type":"string","enum":["native","ocr"]},
           "locator": {"$ref":"#/components/schemas/Locator"},
           "text": {"type":"string","minLength":1},
+          "words": {"type":"array","maxItems":4000,"items":{"type":"object","required":["text","x","y","width","height"],"properties":{"text":{"type":"string","minLength":1},"x":{"type":"number","minimum":0},"y":{"type":"number","minimum":0},"width":{"type":"number","exclusiveMinimum":0},"height":{"type":"number","exclusiveMinimum":0}}},"description":"Optional offline OCR word boxes, in rendered page pixels. Missing geometry does not establish a row."},
           "cell": {"$ref":"#/components/schemas/WorkbookCellValue"}
         }
       },
@@ -2131,7 +2134,7 @@
         "properties":{
           "field":{"enum":["productId","lineId","partId","lotId","supplier","supplierId","invoiceNumber","purchaseOrder",
             "declaredOrigin","manufacturingOrigin","unitCost","extendedCost","declaredValue","quantity","netMass","suggestedHs","documentType","documentDate","validTo"]},
-          "rowContext":{"type":"object","additionalProperties":false,"required":["page","fragmentOrdinal","headerLine","rowLine"],"properties":{"page":{"type":"integer","minimum":1},"fragmentOrdinal":{"type":"integer","minimum":1},"headerLine":{"type":"integer","minimum":1},"rowLine":{"type":"integer","minimum":1}}},
+          "rowContext":{"type":"object","additionalProperties":false,"required":["page","fragmentOrdinal","headerLine","rowLine"],"properties":{"geometry":{"type":"boolean"},"page":{"type":"integer","minimum":1},"fragmentOrdinal":{"type":"integer","minimum":1},"headerLine":{"type":"integer","minimum":1},"rowLine":{"type":"integer","minimum":1}}},
           "rawValue":{"type":"string","minLength":1,"maxLength":32767,"description":"Verbatim stored value, not a reviewed fact."},
           "normalizedValue":{"type":["string","null"],"minLength":1,"maxLength":512},
           "unit":{"type":["string","null"],"minLength":1,"maxLength":8},

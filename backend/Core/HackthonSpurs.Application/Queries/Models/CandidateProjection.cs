@@ -16,6 +16,6 @@ public sealed record CandidateProjection(Guid DocumentId, int Version, IReadOnly
         ordinal >= 0 && ordinal < WorkbookRows.Count ? WorkbookRows[ordinal] : null;
 
     /// <summary>Allow a standalone metadata ordinal only for the first explicit OCR table on the first fragment.</summary>
-    public bool IsDocumentHeaderAt(int ordinal, CandidateRowContext row) => row is { Page: 1, FragmentOrdinal: 1 } &&
+    public bool IsDocumentHeaderAt(int ordinal, CandidateRowContext row) => row is { Page: 1, FragmentOrdinal: 1, Geometry: false } &&
         OcrHeaderSupport is { } support && row.HeaderLine == support.HeaderLine && support.Ordinals.Contains(ordinal);
 }

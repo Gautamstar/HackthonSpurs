@@ -84,6 +84,26 @@ services:
         condition: service_started
       fixture-reader:
         condition: service_started
+  pdf-worker:
+    profiles: [local-pdf]
+    build:
+      context: .
+      dockerfile: backend/Hosts/HackthonSpurs.Worker/Dockerfile
+      target: local-pdf
+    environment:
+      ConnectionStrings__Documents: "Host=postgres;Database=documents;Username=documents;Timeout=5;Command Timeout=10"
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set a local database password}
+      Storage__Root: /data/originals
+      Pdf__Worker: "true"
+    read_only: true
+    mem_limit: 1g
+    tmpfs:
+      - /tmp:size=256m,mode=1777
+    volumes:
+      - originals:/data/originals:ro
+    depends_on:
+      api:
+        condition: service_started
   fixture-reader:
     profiles: [synthetic]
     build:

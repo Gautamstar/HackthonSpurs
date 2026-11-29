@@ -42,6 +42,7 @@ export interface ProductLine {
 }
 
 export interface ProductLink {
+  uniquePartHsOnly?: boolean;
   id: string;
   reason: string;
   active: boolean;
@@ -107,6 +108,7 @@ export interface CreateProductLine {
 }
 
 export interface LinkProductSource {
+  uniquePartHsOnly?: boolean;
   operationId: string;
   reason: string;
   source: ProductSource;

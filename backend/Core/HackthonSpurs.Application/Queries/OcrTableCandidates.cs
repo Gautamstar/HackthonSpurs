@@ -27,7 +27,7 @@ internal sealed class OcrTableCandidates(CandidateLocator locator, int fragmentO
         }
         if (headings.Length == 0 || delimiter != separator || headings.Length != columns.Length) return EndTable();
         if (lineNumber == headerLine + 1 && separator == '|' && columns.All(IsTableRule)) return true;
-        if (columns.Any(value => CandidateValues.IsSummary(value) || NonRecord.IsMatch(value))) return EndTable();
+        if (columns.Any(IsNonRecord)) return EndTable();
 
         var row = new CandidateRowContext(locator.Page!.Value, fragmentOrdinal, headerLine, lineNumber);
         CandidateEvidence[] evidence = [new(locator, line), new(locator, header)];
@@ -73,14 +73,17 @@ internal sealed class OcrTableCandidates(CandidateLocator locator, int fragmentO
     private static bool IsTableRule(string text) => text.Trim(':') is { Length: >= 3 } rule && rule.All(character => character == '-');
 
     /// <summary>Map a short, complete heading without interpreting free text or converting units in OCR rows.</summary>
-    private static string? Heading(string column) => column.Length is > 0 and <= Policy.MaxCandidateHeading
+    internal static string? Heading(string column) => column.Length is > 0 and <= Policy.MaxCandidateHeading
         ? CandidateMetadata.Field(column) ?? CandidateLabels.Field(column) : null;
 
     /// <summary>Require the row to contain an independent product or part anchor rather than mere values or a supplier address.</summary>
-    private static bool IsAnchor(string? field) => field is CandidateFields.PartId or CandidateFields.ProductId;
+    internal static bool IsAnchor(string? field) => field is CandidateFields.PartId or CandidateFields.ProductId;
 
     /// <summary>Restrict OCR table projection to literal identity, origin, HS and explicitly labelled metadata.</summary>
-    private static bool IsTableField(string field) => IsAnchor(field) || CandidateMetadata.IsMetadata(field) || field is
+    internal static bool IsTableField(string field) => IsAnchor(field) || CandidateMetadata.IsMetadata(field) || field is
         CandidateFields.LineId or CandidateFields.LotId or CandidateFields.SupplierId or CandidateFields.SuggestedHs or
         CandidateFields.DeclaredOrigin or CandidateFields.ManufacturingOrigin;
+
+    /// <summary>Detect an explicit non-record or total formatted as a complete table cell.</summary>
+    internal static bool IsNonRecord(string value) => CandidateValues.IsSummary(value) || NonRecord.IsMatch(value);
 }

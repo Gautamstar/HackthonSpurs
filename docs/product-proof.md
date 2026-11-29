@@ -27,6 +27,13 @@ Neither an extraction, a matching country nor an HS suggestion is a customs dete
   or an unambiguous OCR table header and row within one physical page fragment. Page-wide proximity
   does not join identifiers. Match reviewed product + line + part **or** reviewed part + lot +
   supplier. Known conflicting identifiers prevent linking even if a request omits them.
+  A separate administrator opt-in, `uniquePartHsOnly: true`, allows only **six-digit HS**
+  comparisons when the OCR row contains exactly one reviewed part and one reviewed HS, but
+  no product/line/lot/supplier identifiers. Both assertion IDs and their current versions must
+  be submitted. The target must have no lot/supplier and its part must be unique across the
+  workspace (case variants count as duplicates). Creating another reference with the same part
+  or withdrawing approval makes the link inactive. This is not a shortcut for origin proof:
+  no origin assertion from a classification-only link contributes to Products.
 - Use the latest accepted/corrected assertions. Keep distinct code bases and declared versus
   manufacturing origin separate. Ignore formatting punctuation when comparing HS digits; do not
   treat a component code as a finished-good classification. A pending or rejected assertion
@@ -37,9 +44,14 @@ Neither an extraction, a matching country nor an HS suggestion is a customs dete
   than treating missing metadata as proof. Evaluation uses the server's UTC date.
 - Bounded OCR extraction accepts only defensible tabular structure, not every layout that looks
   like a table to a human. The evidence cites literal row and header on the stored page.
-  In particular, a reader can correctly recognize every code yet emit column-major lines with
-  no delimiters. Those values may appear in the transcript while Review legitimately returns
-  no candidates and Products has no conflict. An empty queue does not mean the sources agree.
+  The offline PDF reader stores word rectangles in rendered-page pixels alongside untouched
+  OCR text. For otherwise unstructured pages, the extractor uses unambiguous headings,
+  physical alignment and an identifying cell; it does not copy codes into empty or adjacent
+  rows. With `rowContext.geometry: true`, the header and row are one-based *visual* line
+  ordinals within the fragment, not offsets into the raw transcript. Citations retain literals
+  from the cell, heading and identifying anchor. If the reader supplies neither usable boxes
+  nor delimited rows, correct OCR tokens alone still do not establish a product conflict.
+  An empty queue does not mean that the sources agree.
   Native workbooks cite actual cells. Do not invent geometry or recalculate spreadsheets.
   Additive extraction does not renumber existing candidate identities. If its budget is exhausted,
   an explicit omission flag distinguishes a legacy-only projection from a complete extraction.
@@ -88,5 +100,22 @@ before sending bytes or excerpts to OCR or embedding providers.
 
 Intermediate builds against concurrently edited bindings were superseded by the final clean build.
 Mobile packaging is outside this verification; its asset comparer requires built input and
-package directories and was not a native build result. No private sponsor case, external
-provider, production data, migration on a shared database, push or deployment was tested.
+package directories and was not a native build result. This **initial synthetic run** tested no private sponsor case, external
+provider, production data, migration on a shared database, push or deployment.
+
+### Offline PDF regression
+
+With Docker, Pillow and the local test prerequisites installed, run
+`python -B tests/integration/test_local_pdf_worker.py -v`. It uploads invented PDFs through
+the API, then starts the local reader and checks digital, raster-only and empty pages. A
+reverse-contrast table must recover its two physical item rows without borrowing the first
+row's HS for the empty second row. Indexing remains inapplicable.
+`dotnet run --project tests/application -c Release` checks visual headings, qualified and
+ambiguous aliases, original citations, and the opt-in link's approval and uniqueness gates.
+
+For a private replay, use a disposable network without egress. Verify the original digest,
+compare the words against the physical row, then query Review and Products at four separate
+points: pending; approved but not linked; one approved, linked receipt; and two disagreeing
+approved, linked receipts. Start from a reference with no manual HS so the result actually
+demonstrates cross-document comparison. Withdraw a review and reopen the historical decision.
+Keep inputs, extracted text, screenshots and the resulting audit report outside Git.

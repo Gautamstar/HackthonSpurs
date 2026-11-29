@@ -5,6 +5,9 @@ namespace HackthonSpurs.Application.Commands;
 /// <summary>Private append-only mutation ports scoped to a single atomic write.</summary>
 public interface IProductLineWriter
 {
+    /// <summary>Serialize reference creation and classification-only decisions for partId.</summary>
+    Task LockPartAsync(string partId, CancellationToken ct);
+
     /// <summary>Run a command in one transaction and commit only its successful result.</summary>
     Task<ReviewResult<T>> InTransactionAsync<T>(Func<CancellationToken, Task<ReviewResult<T>>> command,
         CancellationToken ct) where T : class;

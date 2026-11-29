@@ -18,7 +18,8 @@ export function ProductLinkForm({ id, close, reload }: { id: string; close: () =
     if (!source || write.busy || write.pending || write.error?.stale) return;
     const reason = String(new FormData(event.currentTarget).get("reason") ?? "").trim();
     if (!reason) return;
-    void write.submit({ source, reason, operationId: crypto.randomUUID() });
+    const limited = new FormData(event.currentTarget).has("uniquePartHsOnly");
+    void write.submit({ source, reason, ...(limited && { uniquePartHsOnly: true }), operationId: crypto.randomUUID() });
   }
 
   const pending = write.pending;

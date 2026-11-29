@@ -4,7 +4,7 @@ using HackthonSpurs.Resources;
 
 namespace HackthonSpurs.Application.Queries;
 
-/// <summary>Project literal labels on original OCR pages without treating their text as a record layout.</summary>
+/// <summary>Project literal labels first, then independently supported OCR table layouts.</summary>
 internal static class OcrCandidateRules
 {
     /// <summary>Inspect only bounded page fragments; leave legacy CSV and printed/native cell interpretations to their owners.</summary>
@@ -12,6 +12,7 @@ internal static class OcrCandidateRules
     {
         CandidateProjectionBuffer buffer = new();
         CandidateProjectionBuffer? extension = new();
+        CandidateProjectionBuffer? geometry = new();
         (int HeaderLine, IReadOnlyList<int> Ordinals)? header = null;
         int fragmentOrdinal = 0;
         foreach (var fragment in fragments.EnumerateArray())
@@ -36,17 +37,25 @@ internal static class OcrCandidateRules
             {
                 try
                 {
+                    int start = extension.Assertions.Count;
                     var support = OcrEvidenceExtensions.Read(extension, locator, fragmentOrdinal, text, ct);
                     if (support is not null) header = support;
+                    if (geometry is not null &&
+                        !extension.Assertions.Skip(start).Any(assertion => assertion.RowContext is not null))
+                    {
+                        try { OcrGeometryCandidates.Read(geometry, locator, fragmentOrdinal, fragment, ct); }
+                        catch (CandidateProjectionLimitException) { geometry = null; }
+                    }
                 }
                 catch (CandidateProjectionLimitException) { extension = null; }
             }
         }
         int legacyCount = buffer.Assertions.Count;
         bool omitted = extension is null || !buffer.TryAppend(extension);
+        bool geometryOmitted = !omitted && (geometry is null || !buffer.TryAppend(geometry));
         return new(id, CandidateLexicon.Version, buffer.Assertions)
         {
-            ExtensionOmitted = omitted,
+            ExtensionOmitted = omitted || geometryOmitted,
             OcrHeaderSupport = !omitted && header is { } firstHeader
                 ? (firstHeader.HeaderLine, firstHeader.Ordinals.Select(ordinal => ordinal + legacyCount).ToHashSet()) : null
         };

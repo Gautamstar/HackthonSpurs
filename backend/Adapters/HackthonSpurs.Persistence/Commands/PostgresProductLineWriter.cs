@@ -11,6 +11,10 @@ namespace HackthonSpurs.Documents.Persistence.Commands;
 public sealed class PostgresProductLineWriter(DocumentsDb db) : IProductLineWriter
 {
     /// <inheritdoc />
+    public Task LockPartAsync(string partId, CancellationToken ct) => db.Database.ExecuteSqlRawAsync(
+        "SELECT pg_advisory_xact_lock(hashtextextended(lower({0}), 0))", [partId], ct);
+
+    /// <inheritdoc />
     public async Task<ReviewResult<T>> InTransactionAsync<T>(Func<CancellationToken, Task<ReviewResult<T>>> command,
         CancellationToken ct) where T : class
     {

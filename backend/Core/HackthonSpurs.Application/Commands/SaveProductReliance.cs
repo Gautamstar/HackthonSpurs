@@ -29,6 +29,7 @@ public sealed class SaveProductReliance(IProductLineReads reads, ProductLineQuer
         var links = await reads.LinksAsync(id, ct);
         await writer.LockReceiptsAsync(links.Select(link => link.Source.DocumentId)
             .Concat(line.Source is { } baseline ? [baseline.DocumentId] : Array.Empty<Guid>()), ct);
+        if (links.Any(link => link.UniquePartHsOnly)) await writer.LockPartAsync(line.Identity.PartId, ct);
         var result = await queries.AssembleAsync(id, ct);
         if (result.Value is not { } detail) return new(Error: result.Error);
         var comparison = detail.Comparisons.Single(item => item.Field == input.Field);

@@ -34,6 +34,7 @@ internal static class CandidateChecks
             "Exceeding the output limit must not return a truncated success.");
         await CandidateOcrChecks.RunAsync();
         await CandidateExtensionChecks.RunAsync();
+        await CandidateGeometryChecks.RunAsync();
         await CandidateWorkbookChecks.RunAsync();
     }
 

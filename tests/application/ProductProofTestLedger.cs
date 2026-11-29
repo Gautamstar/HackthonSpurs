@@ -7,6 +7,13 @@ namespace HackthonSpurs.Application.Tests;
 /// <summary>Simulate only product appends and replay; SQL constraints are covered by disposable end-to-end tests.</summary>
 internal sealed class ProductProofTestLedger : IProductLineReads, IProductLineWriter
 {
+    /// <inheritdoc />
+    public Task LockPartAsync(string partId, CancellationToken ct) => Task.CompletedTask;
+
+    /// <inheritdoc />
+    public Task<bool> UniquePartAsync(string partId, CancellationToken ct) => Task.FromResult(
+        lines.Count(row => string.Equals(row.Value.Identity.PartId, partId, StringComparison.OrdinalIgnoreCase)) == 1);
+
     private readonly List<ProductStored<ProductLine>> lines = [];
     private readonly Dictionary<(Guid, Guid), ProductStored<ProductLink>> links = [];
     private readonly Dictionary<(Guid, Guid), ProductStored<ProductRelianceDecision>> decisions = [];

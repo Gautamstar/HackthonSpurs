@@ -81,6 +81,7 @@ internal static class ProductProofChecks
             (await rely.ExecuteAsync(baseline.Id, input with { OperationId = Guid.NewGuid(), Field = origin.Field,
                 Revision = origin.Revision, AssertionId = origin.Sources.Single().AssertionId }, Actor, default)).Error ==
             Errors.ProductRelianceUnavailable, "Explicit expired validity is not reliable origin proof.");
+        await ClassificationOnlyAsync(originals, ledger, create, link, query);
         await SourcesWithoutBaselineAsync(originals, ledger, create, link, clock);
     }
 
@@ -109,6 +110,32 @@ internal static class ProductProofChecks
         Check.Require(hs.Status == "insufficient" && hs.Sources.Count == 3 &&
             hs.Sources.All(value => !value.EligibleForReliance && value.Restriction == "source_scope_conflict"),
             "A baseline that omits a lot must not compare mutually conflicting known lot scopes.");
+    }
+
+    /// <summary>Exercise opt-in classification, its human approval gate, origin exclusion and invalidation by ambiguity.</summary>
+    private static async Task ClassificationOnlyAsync(ProductProofPublications originals, ProductProofTestLedger ledger,
+        CreateProductLine create, LinkProductSource link, ProductLineQueries query)
+    {
+        var manual = new ProductCreateInput(Guid.NewGuid(), "Checked reference.", new("PROD-Q", "LINE-Q", "PART-Q"), [], null);
+        var id = (await create.ExecuteAsync(manual, Actor, default)).Value!.Id;
+        var first = await ReceiptAsync(originals, ledger, "Part | HS code | Manufacturing Origin\nPART-Q | 8479.90 | Canada");
+        var second = await ReceiptAsync(originals, ledger, "Part | HS code\nPART-Q | 8412.90");
+        var limited = Link(first) with { UniquePartHsOnly = true };
+        Check.Require((await link.ExecuteAsync(id, Link(first), Actor, default)).Error == Errors.ProductSourceUnconfirmed &&
+            (await link.ExecuteAsync(id, limited with { Source = first with { Assertions = [first.Assertions[0]] } }, Actor, default))
+                .Error == Errors.ProductSourceUnconfirmed, "A part alone or an implicit part-only link cannot authorize HS.");
+        var one = (await link.ExecuteAsync(id, limited, Actor, default)).Value!;
+        Check.Require(Find(one, "suggestedHs").Status == "insufficient" && !Find(one, "manufacturingOrigin").Sources.Any(),
+            "The limited link does not authorize origin or establish a conflict with only one receipt.");
+        var two = (await link.ExecuteAsync(id, Link(second) with { UniquePartHsOnly = true }, Actor, default)).Value!;
+        Check.Require(Find(two, "suggestedHs") is { Status: "conflict", Sources.Count: 2 }, "Compare the two reviewed HS values.");
+        originals.Review(second.DocumentId, second.Assertions.Last().AssertionId, "reject");
+        var rejected = (await query.DetailAsync(id, default)).Value!;
+        Check.Require(Find(rejected, "suggestedHs").Status == "insufficient", "Rejecting the current HS withdraws its proof.");
+        var dup = manual with { OperationId = Guid.NewGuid(), Identity = new("PROD-OTHER", "LINE-OTHER", "part-q") };
+        Check.Require((await create.ExecuteAsync(dup, Actor, default)).Value is not null &&
+            (await query.DetailAsync(id, default)).Value!.Links.All(item => !item.Active),
+            "A second reference bearing even a case variant of the part invalidates limited links.");
     }
 
     /// <summary>Create and independently approve a receipt from synthetic explicit OCR pages.</summary>

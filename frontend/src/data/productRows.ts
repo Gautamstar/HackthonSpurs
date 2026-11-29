@@ -5,7 +5,7 @@ import { reviewedValue } from "./reviews";
 export interface ReviewedProductRow {
   key: string;
   coordinate: { kind: "cells"; sheet: string; headerRow: number; firstColumn: number; row: number } |
-    { kind: "page"; page: number; fragment: number; header: number; row: number };
+    { kind: "page"; page: number; fragment: number; header: number; row: number; geometry?: boolean };
   fields: ReviewSummary[];
   source: ProductSource;
 }
@@ -14,7 +14,7 @@ export interface ReviewedProductRow {
 function coordinate(item: ReviewSummary): ReviewedProductRow["coordinate"] | undefined {
   const context = item.source.rowContext;
   if (context) {
-    return { kind: "page", page: context.page, fragment: context.fragmentOrdinal, header: context.headerLine, row: context.rowLine };
+    return { kind: "page", page: context.page, fragment: context.fragmentOrdinal, header: context.headerLine, row: context.rowLine, geometry: context.geometry };
   }
   if (item.workbookRow) return { kind: "cells", ...item.workbookRow };
 }

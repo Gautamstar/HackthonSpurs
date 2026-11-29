@@ -40,7 +40,11 @@ public sealed class LinkProductSource(IProductLineReads reads, ProductReviewRows
         }
         var lookup = await rows.GetAsync(input.Source, true, ct);
         if (lookup.Value is not { } row) return new(Error: lookup.Error);
-        if (!ProductProofRules.Links(line.Identity, row) || !ProductProofRules.CoversIdentity(line.Identity, row, input.Source, workbook: false))
+        if (input.UniquePartHsOnly) await writer.LockPartAsync(line.Identity.PartId, ct);
+        bool matches = input.UniquePartHsOnly
+            ? PartOnlyClassification.Allows(line.Identity, row, input.Source) && await reads.UniquePartAsync(line.Identity.PartId, ct)
+            : ProductProofRules.Links(line.Identity, row) && ProductProofRules.CoversIdentity(line.Identity, row, input.Source, workbook: false);
+        if (!matches)
             return new(Error: Errors.ProductSourceUnconfirmed);
         var hash = await reads.ReceiptHashAsync(input.Source.DocumentId, ct);
         if (hash is null) return new(Error: Errors.DocumentNotFound);
@@ -48,7 +52,7 @@ public sealed class LinkProductSource(IProductLineReads reads, ProductReviewRows
             return new(Error: Errors.ProductLinkConflict);
 
         var link = new ProductLink(Guid.NewGuid(), input.OperationId, input.Reason, actor, clock.GetUtcNow(),
-            ProductProofRules.WithIdentityEvidence(input.Source, row), Location: row.Location);
+            ProductProofRules.WithIdentityEvidence(input.Source, row), Location: row.Location, UniquePartHsOnly: input.UniquePartHsOnly);
         if (!await writer.InsertLinkAsync(id, link, hash, ProductProofDigest.Of(row.Location), fingerprint, ct))
             return new(Error: Errors.ProductLinkConflict);
         return await queries.AssembleAsync(id, ct);
