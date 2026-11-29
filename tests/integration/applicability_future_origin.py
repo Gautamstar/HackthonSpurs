@@ -25,7 +25,7 @@ def verify_future_declaration(case, received, observed_row, path):
         view = request(case.reader, path(*left, projectionVersion=1))
         hit, = [item for item in view["suggestions"] if item["target"]["documentId"] == right[0]]
         case.assertEqual(hit["state"], "restricted")
-        case.assertIn("applicability_not_current", hit["reasons"])
+        case.assertIn("applicability_not_yet_valid", hit["reasons"])
     inputs = decisions(request, case.admin, bom, review_row(request, case.reader, bom, product, 4), IDENTITY)
     documented = decisions(request, case.admin, cert, review_row(request, case.reader, cert, label, 2), PINS)
     line = request(case.admin, "/api/product-lines",
