@@ -88,6 +88,8 @@ export function ReceiptPassportEditor({ entry, fingerprint, cursor }: {
   const href = useBuyerLink(entry, fields, selected, fingerprint, cursor);
   const grouped = fields.map((field, i) => ({ field, i }));
 
+  const classification = grouped.find(({ field }) => field.field === "documentConfirmedHs");
+
   /** Change one field by its source position rather than a translated or duplicate label. */
   function toggle(i: number) {
     setSelected(prev => {
@@ -101,20 +103,18 @@ export function ReceiptPassportEditor({ entry, fingerprint, cursor }: {
     <ReceiptBuyerLink href={href} count={selected.size} unavailable={!fingerprint || fields.length > 256 || !globalThis.crypto?.subtle} />
     <div className="ps__grid">
       <div className="ps__controls">
-        <section className="panel panel--flush ps__section receipt-ps__classification">
-          <div className="ps__section-head">
-            <h2>{t("pp.hsHeading")}</h2>
-            <span className="stamp pp__status pp__status--missing">{t("passports.notAvailable")}</span>
-          </div>
-          <p className="muted small">{t("receiptPassport.hsUnavailable")}</p>
-        </section>
+        {classification && <section className="panel panel--flush ps__section" aria-labelledby="receipt-hs-title">
+          <div className="ps__section-head"><h2 id="receipt-hs-title">{t("receiptPassport.documentHs")}</h2></div>
+          <ul className="share-list"><SwitchField field={classification.field} i={classification.i} selection={selection}
+            checked={selected.has(classification.i)} change={() => toggle(classification.i)} /></ul>
+        </section>}
         <section className="panel panel--flush ps__section" aria-labelledby="receipt-share-title">
           <div className="ps__section-head">
             <h2 id="receipt-share-title">{t("pp.fieldsToShare")}</h2>
             <span className="muted small">{t("receiptPassport.selectedCount", selected.size, fields.length)}</span>
           </div>
           <ul className="share-list">
-            {grouped.filter(({ field }) => !DOCUMENT_FIELDS.has(field.field)).map(({ field, i }) =>
+            {grouped.filter(({ field }) => field.field !== "documentConfirmedHs" && !DOCUMENT_FIELDS.has(field.field)).map(({ field, i }) =>
               <SwitchField key={i} field={field} i={i} selection={selection} checked={selected.has(i)} change={() => toggle(i)} />)}
           </ul>
           {grouped.some(({ field }) => DOCUMENT_FIELDS.has(field.field)) &&

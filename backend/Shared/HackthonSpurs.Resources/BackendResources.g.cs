@@ -793,6 +793,7 @@ public static class CandidateFields
     public const string Quantity = "quantity";
     public const string NetMass = "netMass";
     public const string SuggestedHs = "suggestedHs";
+    public const string DocumentConfirmedHs = "documentConfirmedHs";
     public const string DocumentDate = "documentDate";
     public const string DocumentType = "documentType";
     public const string ValidFrom = "validFrom";
@@ -1037,7 +1038,7 @@ public static class ObservationDetail
 
 public static class ObservationHeaders
 {
-    public const string Aliases = "article=partId|ligne=lineId|référence=partId|reference=partId|quantité=quantity|unité=quantityUnit|coût unitaire=unitCost|coût étendu=extendedCost|devise=currency|révision=revision|revision=revision|origine=declaredOrigin|fournisseur=supplier|nº de lot=lotId";
+    public const string Aliases = "article=partId|ligne=lineId|référence=partId|reference=partId|quantité=quantity|unité=quantityUnit|coût unitaire=unitCost|coût étendu=extendedCost|devise=currency|révision=revision|revision=revision|origine=declaredOrigin|fournisseur=supplier|nº de lot=lotId|confirmed hs code=documentConfirmedHs|código sa confirmado=documentConfirmedHs|código arancelario confirmado=documentConfirmedHs|code sh confirmé=documentConfirmedHs";
     public const string BasisDatePrefix = "Cost basis date:";
 }
 

@@ -32,9 +32,10 @@ export function ReceiptPassportSheet({ fields }: { fields: ObservedField[] }) {
   const code = passportValue(fields, ["partId", "productId"]);
   const description = passportValue(fields, ["description"]);
   const supplier = passportValue(fields, ["supplier", "supplierName"]);
+  const hs = fields.find(f => f.field === "documentConfirmedHs");
   const lots = fields.filter(field => field.field === "lotId");
   const details = fields.filter(field => DOCUMENT_FIELDS.has(field.field));
-  const product = fields.filter(field => field.field !== "lotId" && !DOCUMENT_FIELDS.has(field.field))
+  const product = fields.filter(field => field.field !== "lotId" && field.field !== "documentConfirmedHs" && !DOCUMENT_FIELDS.has(field.field))
     .sort((a, b) => rank(a) - rank(b));
   return <article className="pp receipt-pp__sheet" data-receipt-buyer-sheet>
     <header className="pp__head">
@@ -48,6 +49,8 @@ export function ReceiptPassportSheet({ fields }: { fields: ObservedField[] }) {
         {product.map((field, i) => <SheetFact field={field} key={i} />)}
       </dl> : <p className="pp__empty">{t("pp.noFields")}</p>}
     </section>}
+    {hs && <section className="pp__section"><h4>{t("receiptPassport.documentHs")}</h4>
+      <dl className="pp__fields"><SheetFact field={hs} /></dl></section>}
     {lots.length > 0 && <section className="pp__section">
       <h4>{t("receiptPassport.lots")}</h4>
       <dl className="pp__fields">{lots.map((field, i) => <SheetFact field={field} key={i} />)}</dl>

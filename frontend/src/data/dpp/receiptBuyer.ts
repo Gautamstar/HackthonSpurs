@@ -22,7 +22,11 @@ export function passportValue(fields: ObservedField[], names: string[]) {
 
 /** Keep only literal candidate fields with supported source coordinates; preserve repeated fields and evidence order. */
 export function passportFields(entry: DirectoryEntry): ObservedField[] {
-  return entry.fields.filter(f => f.field !== "sourceText" && f.status === "candidate" && f.literal?.trim() &&
+  const classified = entry.fields.filter(f => f.field === "documentConfirmedHs");
+  return entry.fields.filter(f => (f.field !== "documentConfirmedHs" || classified.length === 1 &&
+    !!f.normalized && /^[0-9]{4}(?:[. ]?[0-9]{2}){1,3}$/.test(f.literal?.trim() ?? "") &&
+    f.evidence.length >= 2 && f.evidence.every(e => receiptLocation(e.locator) && (!e.cellSource || e.cellSource === "literal"))) &&
+    f.field !== "sourceText" && f.status === "candidate" && f.literal?.trim() &&
     f.evidence.some(e => receiptLocation(e.locator)));
 }
 

@@ -18,6 +18,11 @@ class ReceiptPassportFixture(InvoiceArticleFixture):
             typed["fields"].append(dict(field="lotId", literal="SYN-LOT-014", normalized="SYN-LOT-014", unit=None,
                                          status="candidate", evidence=[dict(locator=dict(kind="page", page=1, line=9),
                                                                             excerpt="SYN-LOT-014", cellSource=None)]))
+            if self.mismatch in ("confirmed", "suggestion"):
+                key = "documentConfirmedHs" if self.mismatch == "confirmed" else "suggestedHs"
+                typed["fields"].append(dict(field=key, literal="7326.90", normalized="7326.90", unit=None,
+                    status="candidate", evidence=[dict(locator=dict(kind="page", page=1, line=line), excerpt=text, cellSource=None)
+                    for line, text in [(4, "7326.90"), (3, "Confirmed HS code" if key == "documentConfirmedHs" else "HS code")]]))
             if self.mismatch == "foreign":
                 typed["documentId"] = "99999999-9999-4999-8999-999999999999"
             if self.mismatch == "stale":
@@ -50,6 +55,29 @@ class ReceiptPassportUi(unittest.TestCase):
                     expect(page.locator("[data-private-passport-qr]")).to_have_count(0)
                     expect(page.get_by_role("heading", name="PART-294")).to_have_count(0)
                     context.close()
+            browser.close()
+
+    def test_classification_only_for_document_confirmed_code(self):
+        """Do not show an empty section or promote a suggestion; honor the buyer's selection."""
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(channel=os.environ.get("SPURS_BROWSER_CHANNEL"))
+            title = "HS classification confirmed in the document"
+            for mode in ("confirmed", "suggestion", None):
+                context = browser.new_context(locale="en-US")
+                stub = ReceiptPassportFixture(mode)
+                stub.role = "admin"
+                context.route("**/*", stub.respond)
+                page = context.new_page()
+                page.goto(f"{BASE}/#/passports/{DOC}")
+                expect(page.get_by_role("heading", level=2, name="PART-294")).to_be_visible()
+                heading = page.get_by_role("heading", name=title, exact=True)
+                expect(heading).to_have_count(2 if mode == "confirmed" else 0)
+                if mode == "confirmed":
+                    preview = page.locator("[data-receipt-buyer-sheet]")
+                    expect(preview).to_contain_text("7326.90")
+                    page.get_by_role("switch", name="HS code", exact=True).uncheck()
+                    expect(preview.get_by_role("heading", name=title)).to_have_count(0)
+                context.close()
             browser.close()
 
     def test_preview_switches_qr_and_reload(self):

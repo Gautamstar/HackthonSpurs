@@ -6,10 +6,6 @@
   font-size: 24px;
   line-height: 1.25;
 }
-.receipt-ps__classification > p {
-  margin: 0;
-  padding: 14px 20px;
-}
 .receipt-ps__document-fields {
   border-top: 1px solid var(--line);
 }
@@ -50,7 +46,6 @@
   max-width: 720px;
 }
 @media (max-width: 640px) {
-  .receipt-ps__classification > p,
   .receipt-ps__document-fields > summary {
     padding-inline: 16px;
   }

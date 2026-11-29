@@ -12,9 +12,28 @@ internal static class PublishedTextObservationChecks
     internal static void Run()
     {
         Geometry();
+        DocumentTariff();
         StandaloneTextDoesNotClassify();
         Transcript();
         Csv();
+    }
+
+    /// <summary>Separate confirmed-as-printed tariff codes from suggestions, blanks and malformed source values.</summary>
+    private static void DocumentTariff()
+    {
+        var id = Guid.NewGuid();
+        foreach (var (heading, value, expected) in new[] {
+            ("Confirmed HS code", "7326.90", true), ("Código SA confirmado", "732690", true),
+            ("Code SH confirmé", "7326.90", true), ("HS code", "7326.90", false),
+            ("Confirmed HS code", "pending", false), ("Confirmed HS code", "", false) })
+        {
+            var text = $"Article|Lot|{heading}\nSYN-42|TEST-7|{value}";
+            var result = Project(id, Wire.SpurTablePrefix + "synthetic", [Page(1, text, [])], []);
+            var cited = result.Rows.Where(r => r.Kind == ObservationWire.Material).SelectMany(r => r.Fields)
+                .Any(f => f.Field == CandidateFields.DocumentConfirmedHs && f.Status == CandidateLexicon.Candidate &&
+                    f.Literal == value && f.Evidence.Any(e => e.Excerpt == heading) && f.Evidence.Any(e => e.Excerpt == value));
+            Check.Require(cited == expected, "A document-classified code requires its actual printed heading and code.");
+        }
     }
 
     /// <summary>Check visual coordinates, French aliases, independent pages, unread originals, and a clipped untyped span.</summary>

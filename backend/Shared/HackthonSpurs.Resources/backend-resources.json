@@ -1019,6 +1019,7 @@
     "Quantity": "quantity",
     "NetMass": "netMass",
     "SuggestedHs": "suggestedHs",
+    "DocumentConfirmedHs": "documentConfirmedHs",
     "DocumentDate": "documentDate",
     "DocumentType": "documentType",
     "ValidFrom": "validFrom",
@@ -1249,7 +1250,7 @@
     "Version": "projectionVersion"
   },
   "ObservationHeaders": {
-    "Aliases": "article=partId|ligne=lineId|référence=partId|reference=partId|quantité=quantity|unité=quantityUnit|coût unitaire=unitCost|coût étendu=extendedCost|devise=currency|révision=revision|revision=revision|origine=declaredOrigin|fournisseur=supplier|nº de lot=lotId",
+    "Aliases": "article=partId|ligne=lineId|référence=partId|reference=partId|quantité=quantity|unité=quantityUnit|coût unitaire=unitCost|coût étendu=extendedCost|devise=currency|révision=revision|revision=revision|origine=declaredOrigin|fournisseur=supplier|nº de lot=lotId|confirmed hs code=documentConfirmedHs|código sa confirmado=documentConfirmedHs|código arancelario confirmado=documentConfirmedHs|code sh confirmé=documentConfirmedHs",
     "BasisDatePrefix": "Cost basis date:"
   },
   "InvoiceObservation": {
