@@ -11,16 +11,19 @@ import { extract } from "./extract";
 import { hsItems, hsTargets, type Resolution } from "./hsCodes";
 import { hsIssues } from "./hsIssues";
 import { findIssues } from "./issues";
+import { moneyAtStake } from "./money";
 import { originConflicts } from "./originConflicts";
 import { applyOriginChoices, originConflictIssues } from "./originDecisions";
+import { promiseIssues } from "./promiseIssues";
 import { useReadings } from "./readings";
+import type { Scanned } from "./scanned";
 import { useIntakeState, type UploadRecord } from "./store";
 
 const noUploads: UploadRecord[] = [];
 const noResolutions: Record<string, Resolution> = {};
 
 /** Drop a trailing "town, province" so findings name the company alone. */
-const shortName = (name: string) => name.replace(/, [^,]+, [A-Z]{2}$/, "");
+export const shortName = (name: string) => name.replace(/, [^,]+, [A-Z]{2}$/, "");
 
 /**
  * Join synthetic mock uploads to demo records when includeUploads is enabled.
@@ -36,20 +39,21 @@ export function useIntake(demo: DemoData, includeUploads: boolean) {
   // Findings and notes are worded here, so a language change has to rebuild them.
   const language = useLanguage();
 
-  const uploads = useMemo(() => {
+  const scanned = useMemo(() => {
     const manufacturer = shortName(demo.passport.manufacturer);
     const known = {
       parts: demo.product.bom.map((l) => l.componentId),
       companies: [...new Set([...demo.product.bom.map((l) => l.supplier), manufacturer])],
       hsTargets: hsTargets(demo.product),
     };
-    return documents.flatMap((d): ReviewItem[] => {
+    return documents.flatMap((d): Scanned[] => {
       const r = readings.get(d.id);
-      return r?.state === "ready" ? [extract(d.id, d.name, r.result, known)] : [];
+      return r?.state === "ready" ? [{ item: extract(d.id, d.name, r.result, known), reading: r.result }] : [];
     });
   }, [documents, readings, demo]);
 
   return useMemo(() => {
+    const uploads: ReviewItem[] = scanned.map((d) => d.item);
     const context = { items: uploads, decisions, secondReviewer, today: now };
     const product = { ...demo.product, bom: applyToBom(demo.product.bom, context) };
     const hs = hsItems({ ...context, product: demo.product, resolutions });
@@ -62,6 +66,7 @@ export function useIntake(demo: DemoData, includeUploads: boolean) {
       ...findIssues({ ...context, bom: product.bom, manufacturer: shortName(demo.passport.manufacturer) }),
       ...originConflictIssues(origin),
       ...hsIssues(hs),
+      ...promiseIssues({ ...context, docs: scanned }),
     ];
     const findings = issues.map((i, n) => ({ ...i, code: `U${String(n + 1).padStart(2, "0")}` }));
     const review = [...uploads, ...demo.review];
@@ -73,10 +78,13 @@ export function useIntake(demo: DemoData, includeUploads: boolean) {
       hs,
       origin,
       certificates: certificateDates(context),
+      money: moneyAtStake(scanned),
       product: { ...product, findings: [...findings, ...product.findings] },
       passport: applyToPassport(demo.passport, {
         ...context,
-        companies: [shortName(demo.passport.manufacturer), ...demo.product.bom.map((l) => l.supplier)],
+        // Suppliers belong on the passport only when the bill of materials is for the same product.
+        companies: [shortName(demo.passport.manufacturer),
+          ...(demo.passport.productId === demo.product.productId ? demo.product.bom.map((l) => l.supplier) : [])],
       }),
       /** Uploads that have no values to review yet. */
       unread: documents.flatMap((d) => {
@@ -91,5 +99,5 @@ export function useIntake(demo: DemoData, includeUploads: boolean) {
       pending: review.reduce((n, item) => n + item.fields.filter((f) =>
         (decisions[decisionKey(item.id, f.id)]?.status ?? "pending") === "pending").length, 0),
     };
-  }, [demo, uploads, documents, readings, decisions, resolutions, secondReviewer, now, language]);
+  }, [demo, scanned, documents, readings, decisions, resolutions, secondReviewer, now, language]);
 }

@@ -7,7 +7,8 @@ import { allNav } from "./components/nav";
 import { PassportView } from "./components/PassportView";
 import { useDemoData } from "./data";
 import { useConfirmedHsCodes } from "./data/hsStore";
-import { useIntake } from "./data/intake/useIntake";
+import { clearReadings } from "./data/intake/readings";
+import { shortName, useIntake } from "./data/intake/useIntake";
 import { sampleData } from "./data/sample";
 import { setActor } from "./data/settings";
 import { useReceiptLinks } from "./data/useReceiptLinks";
@@ -22,6 +23,9 @@ import { PrivateProductLines } from "./pages/PrivateProductLines";
 import { ProductLineDetail } from "./pages/ProductLineDetail";
 import { ReviewQueue } from "./pages/ReviewQueue";
 import { ReceiptEvidencePanel } from "./pages/ReceiptEvidencePanel";
+import { Money } from "./pages/Money";
+import { RealPassports } from "./pages/RealPassports";
+import { RealProblems } from "./pages/RealProblems";
 import { ReceiptReviewQueue } from "./pages/ReceiptReviewQueue";
 import { Settings } from "./pages/Settings";
 import { Users } from "./pages/Users";
@@ -49,14 +53,17 @@ export function Workspace({ route, user, accountChanged, onSignOut, signingOut, 
   const hs = useConfirmedHsCodes();
   const canManage = user.role === "admin";
 
+  // The sample company is invented, so claims in real receipts are never checked against its name.
+  const scanName = demo.passport === sampleData.passport ? "" : shortName(demo.passport.manufacturer);
+
+  // Only the built-in sample passport can be shared through a buyer link.
+  const sampleLinkFields = demo.passport === sampleData.passport ? sampleData.passport.fields.length : 0;
+
   useEffect(() => setActor(user.displayName), [user.displayName]);
+  useEffect(() => () => clearReadings(), [user.id]);
   useEffect(() => { document.title = msg("workspace.originVault", label); }, [label]);
 
   const fixtureNotice = <p className="notice">{msg("receiptReview.fixtureOnly", demo.label)}</p>;
-  const receiptPanel = real && id === "problems" ? <>
-    <ReceiptEvidencePanel receipt={route.documentId} screen="problems" />
-    {fixtureNotice}
-  </> : undefined;
 
   return (
     <AppShell active={id} badges={real ? {} : { review: intake.pending }} user={user} onSignOut={onSignOut} signingOut={signingOut}>
@@ -69,8 +76,14 @@ export function Workspace({ route, user, accountChanged, onSignOut, signingOut, 
         </p>
       ) : null}
       {id === "problems" ? (
-        <Problems product={intake.product} certificates={intake.certificates} unread={intake.unread.length}
-          canUpload={canManage} receiptPanel={receiptPanel} />
+        real ? <RealProblems address={route.documentId} receipts={links.ids} manufacturer={scanName} canScan={canManage}
+          sample={<>{fixtureNotice}<Problems product={intake.product} certificates={intake.certificates}
+            unread={intake.unread.length} canUpload={canManage} nested /></>} />
+          : <Problems product={intake.product} certificates={intake.certificates} unread={intake.unread.length}
+            canUpload={canManage} />
+      ) : id === "money" ? (
+        canManage ? <Money real={real} receipts={links.ids} manufacturer={scanName} uploads={intake.money} />
+          : <p role="alert">{msg("money.adminOnly")}</p>
       ) : id === "documents" ? (
         <Documents documentId={route.documentId} locator={route.documentLocator} canUpload={canManage}
           rememberReceipt={links.remember} />
@@ -98,12 +111,13 @@ export function Workspace({ route, user, accountChanged, onSignOut, signingOut, 
               openId={route.documentId} canReview={canManage} />
           </>
       ) : id === "passports" ? (
-        <>
-          {real ? fixtureNotice : <p className="notice">{msg("intake.passportNotice")}</p>}
-          {canManage
-            ? <Passports passport={intake.passport} linkFields={demo.passport === sampleData.passport ? sampleData.passport.fields.length : 0} hs={hs} />
-            : <PassportView passport={intake.passport} />}
-        </>
+        real && canManage ? <RealPassports address={route.documentId} receipts={links.ids}
+          sample={<>{fixtureNotice}<Passports passport={intake.passport} linkFields={sampleLinkFields} hs={hs} /></>} />
+          : <>
+            {real ? fixtureNotice : <p className="notice">{msg("intake.passportNotice")}</p>}
+            {canManage ? <Passports passport={intake.passport} linkFields={sampleLinkFields} hs={hs} />
+              : <PassportView passport={intake.passport} />}
+          </>
       ) : id === "access" ? (
         canManage ? <BuyerAccess passport={sampleData.passport} />
           : <p role="alert">{msg("workspace.onlyAdministratorsCanManageBuyerAccess")}</p>

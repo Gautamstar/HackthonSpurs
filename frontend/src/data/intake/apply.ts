@@ -92,7 +92,9 @@ export function applyToPassport(passport: Passport, c: PassportContext): Passpor
   for (const item of c.items) {
     const first = (key: Parameters<typeof valuesOf>[1]) =>
       valuesOf(item, key, c.decisions, c.secondReviewer).find((v) => v.accepted);
-    if (CERTIFICATES.has(item.docType) && c.companies.some((name) => sameCompany(name, item.supplier))) {
+    // A CUSMA certification covers named goods, so it belongs only to a passport it names.
+    const covers = item.docType !== "CUSMA certification" || item.previewLines.some((l) => l.text.includes(passport.productId));
+    if (covers && CERTIFICATES.has(item.docType) && c.companies.some((name) => sameCompany(name, item.supplier))) {
       const number = first("certificate");
       const end = endDate(item, c.decisions, c.secondReviewer);
       const approvedEnd = end?.accepted ? end : undefined;

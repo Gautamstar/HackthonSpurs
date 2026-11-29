@@ -1,4 +1,10 @@
 /* ---------- Layout ---------- */
+/* The workspace fills the window, so dragging past an edge must not pull it out of place. */
+html:has(.shell),
+html:has(.shell) body {
+  overscroll-behavior: none;
+}
+
 .shell {
   height: 100%;
   display: flex;
@@ -13,9 +19,12 @@
 }
 
 .shell__main {
+  /* Keeps absolutely placed hidden labels inside this scroll area, so the page itself cannot scroll. */
+  position: relative;
   flex: 1;
   min-width: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 24px 28px 56px;
 }
 
