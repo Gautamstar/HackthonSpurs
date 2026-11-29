@@ -1,0 +1,98 @@
+{
+  "version": 1,
+  "asOf": "2026-11-29",
+  "workbooks": {
+    "invented-multi-bom.xlsx": {
+      "group": "clean",
+      "sheets": {
+        "SYNTH-ROTOR-01": {
+          "metadata": {"A1": "SYNTH-ROTOR-01 Invented rotor - Engineering BOM", "A2": "Drawing SYN-R01 Rev R1 | Status: Released", "A11": "Costs in CAD per unit", "A12": "Cost basis date: 2026-11-01"},
+          "rowStart": 4,
+          "columns": ["lineId", "partId", "description", "quantity", "unit", "unitCost", "extendedCost", "supplierName", "supplierId", "lotId"],
+          "rows": [
+            ["10", "SYN-FLANGE", "Invented flange", "2", "EA", "344.9", "689.8", "Fictive Metals", "SYN-MET-1", "L-A"],
+            ["20", "SYN-PIN", "Invented pin", "2", "EA", "40", "80", "Fictive Metals", "SYN-MET-2", "L-B"],
+            ["30", "SYN-RING", "Invented ring", "3", "EA", "20", "60", "Imaginary Foundry", "SYN-FOU-1", "L-C"],
+            ["40", "SYN-BOLT", "Invented bolt", "4", "EA", "12.5", "50", "Imaginary Foundry", "SYN-FOU-1", "L-D"],
+            ["50", "SYN-WASHER", "Invented washer", "4", "EA", "10", "40", "Fictive Metals", "SYN-MET-1", "L-E"],
+            ["60", "SYN-NUT", "Invented nut", "2", "EA", "15", "30", "Imaginary Foundry", "SYN-FOU-1", "L-F"],
+            ["70", "SYN-SPACER", "Invented spacer", "1", "EA", "50.2", "50.2", "Fictive Metals", "SYN-MET-1", "L-G"]
+          ]
+        },
+        "SYNTH-ROTOR-02": {
+          "metadata": {"A1": "SYNTH-ROTOR-02 Invented coupling - Engineering BOM", "A2": "Drawing SYN-R02 Rev R2 | Status: Released", "A5": "Costs in CAD per unit", "A6": "Cost basis date: 2026-11-01"},
+          "rowStart": 4,
+          "columns": ["lineId", "partId", "description", "quantity", "unit", "unitCost", "extendedCost", "supplierName", "supplierId", "lotId"],
+          "rows": [["10", "SYN-FLANGE", "Different scope flange", "1", "EA", "120", "120", "Fictive Metals", "SYN-MET-2", "L-X"]]
+        }
+      }
+    },
+    "invented-scoped-declaration.xlsx": {
+      "group": "clean",
+      "sheets": {
+        "Synthetic declaration": {
+          "rowStart": 2,
+          "columns": ["productId", "revision", "lineId", "partId", "countryOfOrigin", "documentType", "validFrom", "validTo", "supplierName", "supplierId", "lotId"],
+          "rows": [
+            ["SYNTH-ROTOR-01", "R1", "10", "SYN-FLANGE", "Mexico", "Supplier Declaration", "2026-01-01", "2099-12-31", "Fictive Metals", "SYN-MET-1", "L-A"],
+            ["SYNTH-ROTOR-02", "R2", "10", "SYN-FLANGE", "China", "Supplier Declaration", "2026-01-01", "2099-12-31", "Fictive Metals", "SYN-MET-2", "L-X"]
+          ],
+          "normalizedOverrides": {"E2": "MX", "E3": "CN", "F2": "supplier_declaration", "F3": "supplier_declaration"}
+        }
+      }
+    },
+    "invented-ambiguous.xlsx": {
+      "group": "partial",
+      "sheets": {
+        "Assertions": {
+          "rowStart": 2,
+          "columns": ["productId", "revision", "lineId", "partId", "countryOfOrigin", "documentType", "validFrom", "validTo", "supplierName", "supplierId", "lotId"],
+          "rows": [
+            ["SYNTH-ROTOR-01", "R1", "10", "SYN-FLANGE", "China", "Supplier Declaration", "2019-01-01", "2020-12-31", "Fictive Metals", "SYN-MET-1", "L-A"],
+            ["SYNTH-ROTOR-01", "R1", "10", "SYN-FLANGE", "Inconnu", "Attestation non classée", "2026-10-01", null, "Fictive Metals", null, "L-Q"]
+          ],
+          "normalizedOverrides": {"E2": "CN", "F2": "supplier_declaration", "E3": null, "F3": null}
+        },
+        "Nomenclature": {
+          "rowStart": 2,
+          "columns": ["lineId", "partId", "description", "quantity", "unit", "unitCost", "extendedCost", "currency"],
+          "rows": [
+            ["10", "SYN-FLANGE", "Bride", "2", "EA", "344,90", "689,80", null],
+            null,
+            ["20", "SYN-PIN", "Axe", null, "EA", null, null, null]
+          ],
+          "normalizedOverrides": {"F2": null, "G2": null}
+        }
+      }
+    }
+  },
+  "pdf": {
+    "source": "invented-ambiguous-scan.pdf",
+    "group": "partial",
+    "rows": [
+      {"page": 1, "region": [700, 3600, 7900, 4350], "kind": "table", "literals": ["SYN-FLANGE", "L-A", "Mexique"], "normalizedOrigin": "MX"},
+      {"page": 1, "region": [700, 4780, 7900, 5500], "kind": "table", "literals": ["SYN-PIN", "L-B", "Inconnu"], "normalizedOrigin": null},
+      {"page": 2, "region": [700, 2450, 7900, 5500], "kind": "label", "literals": ["SYN-FLANGE", "L-A", "Chine"], "normalizedOrigin": "CN"}
+    ],
+    "incomplete": [{"page": 3, "region": [9150, 3950, 10000, 4700], "reason": "Part field clipped at right edge; do not recover or infer hidden characters."}]
+  },
+  "coverage": {
+    "source": "invented-multi-bom.xlsx",
+    "sheet": "SYNTH-ROTOR-01",
+    "revision": "R1",
+    "currency": "CAD",
+    "basis": "extended material cost per finished unit",
+    "basisDate": "2026-11-01",
+    "denominator": "1000",
+    "lineCount": 7,
+    "knownBeforeReview": "0",
+    "knownAfterReview": "0",
+    "knownAfterMatchingLink": "689.8",
+    "regionalAfterMatchingLink": "689.8",
+    "unknownAfterMatchingLink": "310.2",
+    "knownPercentAfterMatchingLink": "68.98",
+    "largestUnknownLineAfterMatchingLink": "20",
+    "otherScopeDenominator": "120",
+    "otherScopeKnownAfterOnlyR1Link": "0"
+  }
+}
