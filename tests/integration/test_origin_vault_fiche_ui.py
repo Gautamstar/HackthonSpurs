@@ -92,7 +92,7 @@ class BusinessFicheBrowser(WorkspaceBrowser):
         page.reload()
         use = fiche.locator(".fiche-relations > ul").first
         expect(use.get_by_text("Currently usable", exact=True)).to_be_visible()
-        counterpart = use.locator("a[href*='/fiche?']")
+        counterpart = use.get_by_role("link", name=re.compile(r"SYN-FLANGE.*A4"))
         counterpart.click()
         expect(page).to_have_url(re.compile(self.docs[BOM] + r"/fiche\?"))
         expect(fiche.locator(".fiche-relations > ul").first.get_by_text("Currently usable", exact=True)).to_be_visible()
