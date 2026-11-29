@@ -8,6 +8,13 @@ import { useNotice } from "../i18n/useNotice";
 import { FileIcon } from "./icons";
 import "./HsCodeSuggester.css";
 
+/** Link a finding source to its receipt, carrying the cited words so the reading highlights them. */
+function auditSourceHref(documentId: string, locator: string, quote: string): string {
+  const page = locator.match(/^page (\d+)$/)?.[1];
+  const params = new URLSearchParams({ quote: quote.trim().slice(0, 200) });
+  return `#/documents/${encodeURIComponent(documentId)}${page ? `/page/${page}` : ""}?${params}`;
+}
+
 /** Audit one claim against indexed evidence; findings stay advisory until a person checks the sources. */
 export function AuditSuggester({ enabled }: { enabled: boolean }) {
   const { lang, t } = useLang();
@@ -86,7 +93,8 @@ export function AuditSuggester({ enabled }: { enabled: boolean }) {
                       <div className="hs__sources">
                         {f.sources.map((src) => (
                           <a key={src.chunkId} className="hs__source-chip"
-                            href={`#/documents/${encodeURIComponent(src.documentId)}`}>
+                            href={auditSourceHref(src.documentId, src.locator, f.evidence)}
+                            onClick={() => setTimeout(() => window.scrollTo({ top: 0 }), 50)}>
                             <FileIcon size={12} />
                             <span>{src.sourceName} · {src.locator}</span>
                           </a>
