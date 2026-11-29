@@ -133,6 +133,7 @@
   "directory.field.to": "Fecha de fin impresa",
   "directory.field.origin": "Origen declarado",
   "directory.costUnitMissing": "Moneda sin identificar para este valor",
+  "fiche.term.ocr_record_boundaries_unverified": "La lectura no pudo verificar dónde empieza y termina cada registro.",
   "fiche.heading": "Ficha del documento",
   "fiche.about": "Qué se leyó",
   "fiche.guide": "Estos valores proceden de la fuente. Puedes consultarlos antes de la revisión; no demuestran origen ni cumplimiento.",

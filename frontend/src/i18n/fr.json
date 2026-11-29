@@ -133,6 +133,7 @@
   "directory.field.to": "Date de fin imprimée",
   "directory.field.origin": "Origine déclarée",
   "directory.costUnitMissing": "Devise non identifiée pour cette valeur",
+  "fiche.term.ocr_record_boundaries_unverified": "La lecture n’a pas permis de vérifier les limites de chaque enregistrement.",
   "fiche.heading": "Fiche du document",
   "fiche.about": "Ce qui a été lu",
   "fiche.guide": "Ces valeurs proviennent de la source. Leur consultation ne nécessite aucune révision ; elles ne prouvent ni l’origine ni la conformité.",

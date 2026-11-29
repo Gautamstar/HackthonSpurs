@@ -38,7 +38,7 @@ export function TechnicalCitation({ result, locator, id }: { result: ReadResult;
   if (!present || waiting) return null;
   const qualifier = context?.line ? t("fiche.line", context.line) : context?.row ? t("fiche.band", context.row) : null;
   return <section ref={section} className="fiche-citation fiche-source-target" tabIndex={-1} aria-label={t("fiche.cited")}>
-    <h3>{t("fiche.cited")} Â· {locationText(locator)}{qualifier && " Â· " + qualifier}</h3>
+    <h3>{t("fiche.cited")} · {locationText(locator)}{qualifier && " · " + qualifier}</h3>
     {visual && <p>{t("fiche.bandNote")}</p>}
     {observed.error ? <ReadProblem code={observed.error} retry={observed.retry} /> : texts.length ?
       texts.map((txt, i) => <blockquote key={i}>{txt}</blockquote>) : <p>{t("fiche.unavailableLocation")}</p>}

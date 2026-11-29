@@ -101,6 +101,21 @@ class FicheStates(unittest.TestCase):
         expect(page.locator(".fiche-source-target")).to_contain_text("Explicit blank cell")
         self.assertFalse(any(method != "GET" for method, _ in calls))
 
+    def test_two_explicit_returns_preserve_issuing_cell_and_later_page(self):
+        """Use both in-app returns, not browser Back, after opening a row on a known later source page."""
+        cursor = "Y" * 32
+        page, _ = self.open_fixture("/fiche?after=" + cursor)
+        row = page.locator(".fiche-rows").get_by_role("link", name="Invented spacer")
+        row.click()
+        source = page.locator("article.fiche table a[href*='/csv/2?']").first
+        source.click()
+        expect(page.locator(".fiche-source-target")).to_be_focused()
+        page.get_by_role("link", name="Back to business reading").click()
+        expect(source).to_be_focused()
+        page.get_by_role("link", name="Back to document details").click()
+        expect(page).to_have_url(BASE + "/#/documents/" + DOC + "/fiche?after=" + cursor)
+        expect(row).to_be_focused()
+
     def test_stale_pinned_row_cannot_show_sibling(self):
         """A stale generation must show a recoverable refusal rather than quietly reopening the first available row."""
         page, _ = self.open_fixture("/fiche?rowKey=csv%2F2&projectionVersion=99")
