@@ -16,6 +16,7 @@ internal static class DocumentEndpoints
         documents.MapGet(ObservationDetail.Route, DocumentObservationEndpoint.Handle).RequireAuthorization();
         documents.MapGet(Wire.Candidates, DocumentReadEndpoints.Candidates);
         ApplicabilityEndpoints.Map(documents);
+        ProofCaseEndpoints.Map(documents);
         documents.MapGet(Wire.Reviews, CandidateReviewEndpoints.List);
         documents.MapGet(Wire.ReviewAssertion, CandidateReviewEndpoints.Detail);
         documents.MapPost(Wire.ReviewDecisions, CandidateReviewEndpoints.Save).RequireAuthorization(Wire.AdminRole);

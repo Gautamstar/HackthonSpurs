@@ -31,7 +31,8 @@ internal static class TrackerOriginAuthority
     {
         var pins = linked.Link.Source.Assertions;
         if (line.Source is not { } baselineRef || baseline is null || !linked.Link.Active || linked.Row is not { } row ||
-            !Current(pins, row.Claims)) return (pins, null);
+            pins.Count == 0 || !Current(pins, row.Claims) ||
+            linked.Link.QualificationAssertions is { } selected && !Current(selected, row.Metadata)) return (pins, null);
 
         var anchored = baseline with { Claims = Pinned(baselineRef.Assertions, baseline.Claims) };
         if (!ProductProofRules.CoversIdentity(line.Identity, anchored, baselineRef, workbook: true)) return (pins, null);
@@ -41,7 +42,10 @@ internal static class TrackerOriginAuthority
             Claims = Pinned(pins, row.Claims),
             // Legacy selected refs only support physical row claims. A separately located, bound header may qualify that
             // row only when its review strictly predates the link. A tied timestamp does not prove prior approval.
-            Metadata = row.Metadata.Select(claim => claim.Head is { } head && head.DecidedAt < linked.Link.CreatedAt
+            Metadata = row.Metadata.Select(claim => claim.Head is { } head &&
+                (linked.Link.QualificationAssertions is { } cited
+                    ? cited.Contains(new(claim.Source.Target.AssertionId, head.Version))
+                    : head.DecidedAt < linked.Link.CreatedAt)
                 ? claim : claim with { Head = null }).ToArray()
         };
         if (!linked.Link.ReviewedBlanketSupplier && !linked.Link.UniquePartHsOnly &&
@@ -55,7 +59,7 @@ internal static class TrackerOriginAuthority
     {
         var heads = claims.Select(ProductProofRules.Value).OfType<ProductValue>()
             .Select(value => new ProductAssertionRef(value.AssertionId!, value.Version!.Value)).ToHashSet();
-        return pins.Count > 0 && pins.All(heads.Contains);
+        return pins.All(heads.Contains);
     }
 
     /// <summary>Preserve unselected literal observations for disagreement checks, but remove any independent approval power.</summary>

@@ -43,10 +43,13 @@ That model removes the global index fence and seeds scoped records only
 inside its disposable database. It is not a production migration or a V2
 writer. It tests different receipts/revisions sharing a line, a duplicate
 binding on the same physical row, a stale fingerprint, historic reads and
-the write refusals. If `SPURS_RETAIN_SCOPE_FLOOR=1`, the test retains the
-tested V1 API image and a local manifest under ignored `.local/`; do not
-retain test data volumes or original files. The independent version-pinned
-history regression still runs against the floor.
+the write refusals. If `SPURS_RETAIN_SCOPE_FLOOR=1`, the test records the
+exact tested API image ID and source manifest under ignored `.local/`.
+Compose cleanup may remove a local tag. To retain the binary after a run, use
+the recorded image ID, tag it independently and save it with `docker image save`.
+Hash the archive and record the hash alongside the manifest; do not retain
+test volumes or originals. Run the independent version-pinned history
+regression against the same image.
 
 Do not change main, apply the switch, or use a pre-floor binary once scoped
 writes exist. The later authorized switch must preserve all pins, records

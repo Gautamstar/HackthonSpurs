@@ -1,6 +1,10 @@
 {
   "unknown": "Se produjo un error. Vuelve a intentarlo en un momento.",
   "messages": {
+    "invalid_proof_case": "Selecciona un caso de prueba exacto y una acción compatible.",
+    "proof_case_disabled": "Las escrituras de prueba por ámbito están desactivadas.",
+    "proof_case_changed": "Este caso cambió. Vuelve a abrirlo antes de decidir.",
+    "proof_case_unavailable": "El material, la fuente o la decisión exacta no admite esta acción.",
     "invalid_request": "Se requiere un único archivo no vacío y una clave Idempotency-Key válida.",
     "invalid_document_inventory_request": "Verifica los límites de página del inventario de documentos e inténtalo de nuevo.",
     "invalid_review_request": "Verifica la afirmación, los campos de revisión y los límites de página e inténtalo de nuevo.",

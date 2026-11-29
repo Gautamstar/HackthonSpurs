@@ -65,6 +65,15 @@ internal static class ApiComposition
         builder.Services.AddScoped<IApplicabilityReads, ApplicabilityPostgresReads>();
         builder.Services.AddScoped<ApplicabilityQueries>();
         builder.Services.AddScoped<ApplicabilityRecordedQueries>();
+        builder.Services.AddSingleton(new ProofCaseSettings(
+            builder.Configuration.GetValue<bool>(SettingNames.ScopedProofWritesEnabled)));
+        builder.Services.AddScoped<IProofCaseAvailability, PostgresProofCaseAvailability>();
+        builder.Services.AddScoped<IProofCaseWriter, PostgresProofCaseWriter>();
+        builder.Services.AddScoped<ProofCaseQueries>();
+        builder.Services.AddScoped<ProofCaseEstablishment>();
+        builder.Services.AddScoped<ProofCaseSourceActions>();
+        builder.Services.AddScoped<ProofCaseReliance>();
+        builder.Services.AddScoped<SaveProofCaseAction>();
         builder.Services.AddScoped<NativeBomProjection>();
         builder.Services.AddScoped<PrivateValueTrackerQueries>();
         builder.Services.AddScoped<CreateProductLine>();

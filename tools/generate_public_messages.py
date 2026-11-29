@@ -23,11 +23,17 @@ def public_titles(locales):
              "public static class PublicLanguages", "{"]
     for language in LANGUAGES:
         lines += [f'    public const string {language.title()} = "{language}";']
-    lines += ["", "    public static string Title(BackendError error, string language) => (language, error.Code) switch", "    {"]
+    lines += ["", "    public static string Title(BackendError error, string language) => language switch", "    {"]
     for language in LANGUAGES[1:]:
+        lines += [f"        {language.title()} => Localized{language.title()}.Title(error),"]
+    lines += ["        _ => error.Message,", "    };", "}"]
+    for language in LANGUAGES[1:]:
+        lines += ["", f"internal static class Localized{language.title()}", "{",
+                  "    internal static string Title(BackendError error) => error.Code switch", "    {"]
         for code, value in locales[language]["messages"].items():
-            lines += [f"        ({language.title()}, {json.dumps(code)}) => {json.dumps(value, ensure_ascii=False)},"]
-    return "\n".join(lines + ["        _ => error.Message,", "    };", "}", ""])
+            lines += [f"        {json.dumps(code)} => {json.dumps(value, ensure_ascii=False)},"]
+        lines += ["        _ => error.Message,", "    };", "}"]
+    return "\n".join([*lines, ""])
 
 
 def browser_messages(locales):

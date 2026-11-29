@@ -1,6 +1,10 @@
 {
   "unknown": "Une erreur est survenue. Réessayez dans un instant.",
   "messages": {
+    "invalid_proof_case": "Sélectionnez un dossier de preuve exact et une action prise en charge.",
+    "proof_case_disabled": "Les écritures de preuves délimitées sont désactivées.",
+    "proof_case_changed": "Ce dossier a changé. Rouvrez-le avant de prendre une autre décision.",
+    "proof_case_unavailable": "Le matériau, la source ou la décision exacte ne permet pas cette action.",
     "invalid_request": "Un seul fichier non vide et une clé Idempotency-Key valide sont requis.",
     "invalid_document_inventory_request": "Vérifiez les limites de pagination de l’inventaire des documents, puis réessayez.",
     "invalid_review_request": "Vérifiez l’assertion, les champs de révision et la taille de la page, puis réessayez.",

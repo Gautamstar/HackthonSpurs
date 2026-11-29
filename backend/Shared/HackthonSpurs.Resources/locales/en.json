@@ -1,6 +1,10 @@
 {
   "unknown": "Something went wrong. Try again in a moment.",
   "messages": {
+    "invalid_proof_case": "Select one exact proof case and one supported action.",
+    "proof_case_disabled": "Scoped proof writes are disabled.",
+    "proof_case_changed": "This proof case changed. Reopen it before making another decision.",
+    "proof_case_unavailable": "The exact material, source or decision cannot support this action.",
     "invalid_request": "Exactly one non-empty file and a valid Idempotency-Key are required.",
     "invalid_document_inventory_request": "Check the document inventory page limits and try again.",
     "invalid_review_request": "Check the assertion, review fields and page limits and try again.",

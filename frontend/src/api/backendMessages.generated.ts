@@ -1,6 +1,10 @@
 // Generated from the public backend message catalogs; do not edit.
 type Row = readonly [string, string, string];
 const messages: ReadonlyMap<string, Row> = new Map<string, Row>([
+  ["invalid_proof_case", ["Select one exact proof case and one supported action.", "Selecciona un caso de prueba exacto y una acción compatible.", "Sélectionnez un dossier de preuve exact et une action prise en charge."]],
+  ["proof_case_disabled", ["Scoped proof writes are disabled.", "Las escrituras de prueba por ámbito están desactivadas.", "Les écritures de preuves délimitées sont désactivées."]],
+  ["proof_case_changed", ["This proof case changed. Reopen it before making another decision.", "Este caso cambió. Vuelve a abrirlo antes de decidir.", "Ce dossier a changé. Rouvrez-le avant de prendre une autre décision."]],
+  ["proof_case_unavailable", ["The exact material, source or decision cannot support this action.", "El material, la fuente o la decisión exacta no admite esta acción.", "Le matériau, la source ou la décision exacte ne permet pas cette action."]],
   ["invalid_request", ["Select a non-empty document and try again.", "Selecciona un documento que no esté vacío y vuelve a intentarlo.", "Sélectionnez un document non vide, puis réessayez."]],
   ["invalid_document_inventory_request", ["Check the document inventory page limits and try again.", "Verifica los límites de página del inventario de documentos e inténtalo de nuevo.", "Vérifiez les limites de pagination de l’inventaire des documents, puis réessayez."]],
   ["invalid_review_request", ["Check the assertion, review fields and page limits and try again.", "Verifica la afirmación, los campos de revisión y los límites de página e inténtalo de nuevo.", "Vérifiez l’assertion, les champs de révision et la taille de la page, puis réessayez."]],

@@ -6,6 +6,10 @@ namespace HackthonSpurs.Resources;
 
 public static class Errors
 {
+    public static readonly BackendError InvalidProofCase = new("invalid_proof_case", "Select one exact proof case and one supported action.", 400, false);
+    public static readonly BackendError ProofCaseDisabled = new("proof_case_disabled", "Scoped proof writes are disabled.", 409, false);
+    public static readonly BackendError ProofCaseChanged = new("proof_case_changed", "This proof case changed. Reopen it before making another decision.", 409, false);
+    public static readonly BackendError ProofCaseUnavailable = new("proof_case_unavailable", "The exact material, source or decision cannot support this action.", 409, false);
     public static readonly BackendError InvalidRequest = new("invalid_request", "Exactly one non-empty file and a valid Idempotency-Key are required.", 400, false);
     public static readonly BackendError InvalidDocumentId = new("invalid_document_id", "Invalid document ID.", 400, false);
     public static readonly BackendError DocumentNotFound = new("document_not_found", "Document not found.", 404, false);
@@ -101,6 +105,7 @@ public static class Errors
     public static readonly FrozenDictionary<string, BackendError> ByCode =
         new BackendError[]
         {
+            InvalidProofCase, ProofCaseDisabled, ProofCaseChanged, ProofCaseUnavailable,
             InvalidRequest, InvalidDocumentId, DocumentNotFound, IdempotencyConflict,
             IndexNotReady, ResultNotReady, ProcessingFailed, FileTooLarge,
             UnsupportedMediaType, CandidatesOverBudget, OcrDisabled, ServiceUnavailable,
@@ -129,6 +134,7 @@ public static class Errors
 
 public static class SettingNames
 {
+    public const string ScopedProofWritesEnabled = "ProductProof:ScopedWritesEnabled";
     public const string DocumentConnection = "Documents";
     public const string StorageRoot = "Storage:Root";
     public const string MaxFileBytes = "Storage:MaxFileBytes";
@@ -1064,6 +1070,35 @@ public static class EvidenceDirectoryWire
     public const int MaxLabelChars = 256;
     public const int MaxFieldsPerItem = 32;
     public const int QuerySeconds = 8;
+}
+
+public static class ProofCaseWire
+{
+    public const string Route = "/{id}/proof-case";
+    public const string SourceDocumentId = "sourceDocumentId";
+    public const string SourceProjectionVersion = "sourceProjectionVersion";
+    public const string SourceRowKey = "sourceRowKey";
+    public const string RowClaim = "row";
+    public const string MetadataClaim = "metadata";
+    public const string Establish = "establish";
+    public const string Link = "link";
+    public const string Renew = "renew";
+    public const string Rely = "rely";
+    public const string Missing = "missing";
+    public const string Legacy = "legacy";
+    public const string Scoped = "scoped";
+    public const string Ambiguous = "ambiguous";
+    public const string Unsupported = "unsupported";
+    public const string Unreviewable = "proof_case_row_not_reviewable";
+    public const string IdentityReviewRequired = "proof_case_identity_review_required";
+    public const string BaselineRequired = "proof_case_baseline_required";
+    public const string SelectedSourceRequired = "proof_case_source_required";
+    public const string ExactSourceUnconfirmed = "proof_case_source_unconfirmed";
+    public const string RenewalRequired = "proof_case_source_requires_renewal";
+    public const string BaselineAmbiguous = "proof_case_baseline_ambiguous";
+    public const string BaselineInactive = "proof_case_baseline_inactive";
+    public const string AlreadyLinked = "proof_case_source_already_linked";
+    public const string Disabled = "proof_case_disabled";
 }
 
 public static class ApplicabilityWire
