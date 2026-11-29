@@ -15,10 +15,10 @@ internal sealed class ApplicabilityOriginFixtures : IApplicabilityReads
     private readonly Dictionary<(Guid, string), ApplicabilityRow> observed = [];
 
     /// <summary>Parse publication using the real observation interpreter and keep one physical row by original coordinate.</summary>
-    internal ApplicabilityRow Store(Guid id, string publication, int row)
+    internal ApplicabilityRow Store(Guid id, string publication, int row, string? sheet = null)
     {
         var projection = DocumentObservationParser.Project(id, publication, default);
-        var exact = projection.Rows.Single(item => item.Locator.Row == row);
+        var exact = projection.Rows.Single(item => item.Locator.Row == row && (sheet is null || item.Locator.Sheet == sheet));
         var reference = new ApplicabilityReference(id, ObservationQueue.Version, new string('a', 64),
             exact.RowKey, exact.Kind, exact.Locator, exact.Label);
         var stored = new ApplicabilityRow(reference, exact.ScopeKey, exact.Fields);
@@ -74,16 +74,28 @@ internal sealed class ApplicabilityOriginFixtures : IApplicabilityReads
 
     /// <summary>Encode actual immutable native cells and coordinates in an invented result for the specified sheet.</summary>
     private static string Workbook(Guid id, string sheet, IReadOnlyList<IReadOnlyList<object?>> rows) =>
+        Workbooks(id, (sheet, rows));
+
+    /// <summary>Encode synthetic visible sheets using exact single-cell locators and native date cells.</summary>
+    internal static string Workbooks(Guid id, params (string Name, IReadOnlyList<IReadOnlyList<object?>> Rows)[] sheets) =>
         JsonSerializer.Serialize(new
         {
             documentId = id, version = Wire.Version, readerVersion = Wire.WorkbookVersion,
-            fragments = rows.SelectMany((record, row) => record.Select((cell, column) => new { cell, column })
-                .Where(input => input.cell is not null).Select(input => new
+            fragments = sheets.SelectMany(sheet => sheet.Rows.SelectMany((record, row) =>
+                record.Select((cell, column) => new { cell, column }).Where(input => input.cell is not null).Select(input => new
                 {
-                    method = Wire.Native, text = Convert.ToString(input.cell, CultureInfo.InvariantCulture),
-                    locator = new { kind = Wire.Cells, sheet, range = $"{(char)('A' + input.column)}{row + 1}" },
-                    cell = new { kind = input.cell is string ? WorkbookFormat.Text : WorkbookFormat.Number, source = WorkbookFormat.Literal }
-                })),
-            workbook = new { sheets = new[] { new { name = sheet, visibility = "visible" } } }, warnings = Array.Empty<string>()
+                    method = Wire.Native,
+                    text = input.cell is DateOnly date ? date.ToString(ProductWire.IsoDate, CultureInfo.InvariantCulture) :
+                        Convert.ToString(input.cell, CultureInfo.InvariantCulture),
+                    locator = new { kind = Wire.Cells, sheet = sheet.Name, range = $"{(char)('A' + input.column)}{row + 1}" },
+                    cell = new
+                    {
+                        kind = input.cell is DateOnly ? WorkbookFormat.Date :
+                            input.cell is string ? WorkbookFormat.Text : WorkbookFormat.Number,
+                        source = WorkbookFormat.Literal
+                    }
+                }))),
+            workbook = new { sheets = sheets.Select(sheet => new { name = sheet.Name, visibility = "visible" }) },
+            warnings = Array.Empty<string>()
         });
 }

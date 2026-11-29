@@ -17,7 +17,8 @@ internal static class ProofCaseQualification
     internal static bool Allows(ProductReviewedRow full, ProductReviewedRow selected, DateTimeOffset asOf)
     {
         var origins = OriginValues(full);
-        if (origins.Length == 0 || !Ready(full, asOf)) return false;
+        if (origins.Length == 0 || !Ready(full, asOf) || !ProductWorkbookValidity.IncludesReviewedStart(full, selected))
+            return false;
         var country = origins[0].Value;
         var today = DateOnly.FromDateTime(asOf.UtcDateTime);
         var chosen = OriginValues(selected).FirstOrDefault(value => value.Value == country);
