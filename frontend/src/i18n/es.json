@@ -154,6 +154,7 @@
   "fiche.empty": "No se publicaron filas estructuradas.",
   "fiche.file": "Documento {0} sin título",
   "fiche.unknownFormat": "de origen",
+  "fiche.first": "Primeras filas",
   "fiche.previous": "Filas anteriores",
   "fiche.next": "Filas siguientes",
   "fiche.retry": "Volver a intentar",

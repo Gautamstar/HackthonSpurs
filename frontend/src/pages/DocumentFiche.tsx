@@ -1,4 +1,5 @@
-import { ficheCursor, followFicheLink } from "../data/ficheNavigation";
+import { changeFichePage, ficheCursor, pageHref, visitedPages } from "../data/fichePaging";
+import { followFicheLink } from "../data/ficheNavigation";
 import { useFicheFocus } from "./fiche/useFicheFocus";
 import type { ObservationPage, RowSelection } from "../api/observations";
 import { observationsUrl } from "../api/observations";
@@ -21,11 +22,6 @@ function isPending(page: ObservationPage) {
   return ["awaiting_reading", "awaiting_projection", "queued", "processing"].includes(page.status);
 }
 
-/** Address a document's physical row page without saving private labels, user input or drafts. */
-function pageHref(id: string, cursor?: string) {
-  return ficheHref(id) + (cursor ? "?after=" + encodeURIComponent(cursor) : "");
-}
-
 /** Present published results before approval, or inspect one exact row and its two distinct relationship windows. */
 export function DocumentFiche({ documentId, rowKey, projectionVersion, canManage = false }: FicheProps) {
   const query = new URLSearchParams(window.location.hash.split("?")[1]);
@@ -41,7 +37,8 @@ export function DocumentFiche({ documentId, rowKey, projectionVersion, canManage
   const selected = rowKey ? doc.items.find(row => row.rowKey === rowKey) : undefined;
   const selection: RowSelection | undefined = selected && { documentId, rowKey: selected.rowKey, projectionVersion: doc.projectionVersion };
   const workIssue = issue && selected?.issues.includes(issue) ? issue : undefined;
-  const previous = history.state?.fichePage?.doc === documentId ? ficheCursor(history.state.fichePage.previous) : undefined;
+  const prior = visitedPages(documentId, cursor);
+  const previous = prior[prior.length - 1] ?? null;
   return <article ref={panel} onClick={followFicheLink} className="panel fiche">
     {selection && selected ? <>
       <a href={base} data-fiche-return>{t("fiche.doc")}</a>
@@ -64,17 +61,10 @@ export function DocumentFiche({ documentId, rowKey, projectionVersion, canManage
           <Reasons codes={row.issues} />
         </li>)}</ul></section> : !isPending(doc) && <p>{t("fiche.empty")}</p>}
       {(cursor || doc.nextCursor) && <nav className="fiche-actions" aria-label={t("fiche.rows")}>
-        {cursor && <a href={pageHref(documentId, previous)} onClick={event => {
-          if (history.state?.fichePage?.doc === documentId && !event.ctrlKey && !event.metaKey) {
-            event.preventDefault(); history.back();
-          }
-        }}>{t("fiche.previous")}</a>}
-        {doc.nextCursor && <a href={pageHref(documentId, doc.nextCursor)} onClick={event => {
-          if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-          event.preventDefault();
-          history.pushState({ fichePage: { doc: documentId, previous: cursor } }, "", pageHref(documentId, doc.nextCursor!));
-          window.dispatchEvent(new HashChangeEvent("hashchange"));
-        }}>{t("fiche.next")}</a>}</nav>}
+        {cursor && <a href={pageHref(documentId, previous)} onClick={event =>
+          changeFichePage(event, documentId, previous, prior.slice(0, -1))}>{t(prior.length ? "fiche.previous" : "fiche.first")}</a>}
+        {doc.nextCursor && <a href={pageHref(documentId, doc.nextCursor)} onClick={event =>
+          changeFichePage(event, documentId, doc.nextCursor!, [...prior, cursor ?? null])}>{t("fiche.next")}</a>}</nav>}
     </>}
   </article>;
 }

@@ -1,10 +1,7 @@
 import type { MouseEvent } from "react";
 import { ficheHref } from "./receiptRoutes";
 
-/** Accept only an opaque observation cursor; the server checks its receipt and generation on use. */
-export function ficheCursor(value: unknown) {
-  return typeof value === "string" && /^[A-Za-z0-9_-]{32}$/.test(value) ? value : undefined;
-}
+import { currentFicheTrail, ficheCursor } from "./fichePaging";
 
 /** Build a private, same-document row return and propagate its bounded page cursor instead of accepting a return URL. */
 export function backToBusinessHref(id: string, rowKey?: string, version?: number, issue?: string | null) {
@@ -53,6 +50,6 @@ export function followFicheLink(event: MouseEvent<HTMLElement>) {
   const updated = [...trail.filter(i => i.route !== here), { route: here, key }].slice(-8);
   history.replaceState({ ...history.state, ficheFocus: key, ficheTrail: updated }, "");
   event.preventDefault();
-  history.pushState({ ficheFocus: returning, ficheTrail: updated }, "", node.hash);
+  history.pushState({ fichePages: currentFicheTrail(), ficheFocus: returning, ficheTrail: updated }, "", node.hash);
   window.dispatchEvent(new HashChangeEvent("hashchange"));
 }
