@@ -59,6 +59,7 @@ public sealed class ProductLineQueries(IProductLineReads reads, ProductReviewRow
 
         var comparisons = ProductProofRules.Fields.Select(field => ProductComparisons.Build(field, today, line.Identity,
             baselineActive, baseline, baselineRow, current, history)).ToArray();
+        comparisons = ProductOriginIntegrity.Bind(line, comparisons, current);
         return new(new(line, baselineActive, current.Select(item => item.Link with
         {
             Certificate = ProductSourceQualifications.Certificate(item.Metadata, today, item.Link.Active)

@@ -10,11 +10,15 @@ internal static class TrackerOriginAuthority
         IReadOnlyList<ProductLinkedRow> links, IReadOnlyList<ProductComparison> comparisons, DateOnly today)
     {
         var qualified = links.ToDictionary(link => link.Link.Id, link => ForLink(line, baseline, link));
+        HashSet<Guid> conflicted = line.Scope is not null ? ProductOriginIntegrity.ConflictedRows(links, comparisons) : [];
+        var predecessors = links.Select(link => link.Link.RenewedFrom).OfType<Guid>().ToHashSet();
         return comparisons.Where(item => item.Field is CandidateFields.DeclaredOrigin or CandidateFields.ManufacturingOrigin)
             .SelectMany(comparison => comparison.Sources.Select(claim =>
             {
                 var link = qualified[claim.LinkId];
-                string? restriction = !link.Pins.Any(pin => pin.AssertionId == claim.AssertionId)
+                string? restriction = conflicted.Contains(claim.LinkId) ? TrackerWire.OriginConflict :
+                    predecessors.Contains(claim.LinkId) ? ApplicabilityWire.SourceVersionChanged :
+                    !link.Pins.Any(pin => pin.AssertionId == claim.AssertionId)
                     ? TrackerWire.OriginUnlinked
                     : link.Row is null || !link.Pins.Contains(new(claim.AssertionId, claim.Version))
                         ? ApplicabilityWire.SourceVersionChanged

@@ -93,7 +93,8 @@ public sealed class ApplicabilityRecordedQueries(IApplicabilityReads reads, IPro
 
         var detail = (await proof.AssembleAsync(use.Line.Id, ct, at)).Value;
         var storedLink = detail?.Links.SingleOrDefault(link => link.Id == use.Link.Id);
-        if (detail is not { BaselineActive: true } || storedLink is not { Active: true })
+        if (detail is not { BaselineActive: true } || storedLink is not { Active: true } ||
+            detail.Links.Any(link => link.RenewedFrom == use.Link.Id))
             return (ApplicabilityWire.Historical, [ApplicabilityWire.LinkInactive]);
 
         var used = TrackerOriginEvidence.Resolve(selection, detail);

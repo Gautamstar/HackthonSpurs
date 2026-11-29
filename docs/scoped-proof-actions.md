@@ -50,6 +50,19 @@ reference; changing the meaning or actor for an existing ID is a conflict.
 Explicit action history is bounded in the case view and is distinct from
 original receipts and review/reliance histories.
 
+## Scoped origin integrity
+
+A later review of a separate cited origin on the linked declaration may
+change whether earlier reliance remains valid, even if the earlier cell and
+its selected versions did not change. A scoped origin comparison also binds
+the opposing linked documentary origin when that claim has a review head,
+including rejected heads. Unreviewed cells do not force additional approvals.
+Historic decisions and links remain visible on their exact versions. A
+reviewed but unselected country never contributes authority. A contradiction
+on one physical declaration blocks proof and new reliance from that lineage.
+Even after the values agree, an explicit earlier choice on a different basis
+cannot become current again without a fresh authorized choice.
+
 ## Release boundaries
 
 Normal API boot only expands the private ledgers. It preserves the old
@@ -64,7 +77,9 @@ fences. Do not invoke it via normal application boot/deployment, on a shared
 database without separate approval, or before proving the exact rollback
 floor and draining pre-floor consumers. Reverting code does not undo
 expansion or re-add old uniqueness. Pause scoped writes and restore the
-tested V1 compatibility binary. V0 cannot be used once scoped records exist.
+tested V1b read-only scope compatibility binary, not the original V1 or V0.
+The earlier V1 archive remains historical evidence for additivity only:
+it cannot safely consume a later contradictory cross-origin state.
 Preserve the same database/objects; restoring backups over later decisions
 is not a rollback instruction.
 
@@ -72,10 +87,10 @@ is not a rollback instruction.
 
 Run `python -B tests/integration/test_explicit_scoped_proof.py` against a fresh
 private synthetic Compose project with an unused `SPURS_TEST_SUBNET`. Point
-`SPURS_SCOPE_FLOOR_MANIFEST` at the retained V1 manifest and image archive,
+`SPURS_SCOPE_FLOOR_MANIFEST` at the retained V1b manifest and image archive,
 or keep them under ignored `.local/`. The test verifies the archive hash,
 applies the actual switch solely in its disposable database, exercises each
 operator action, clones PostgreSQL and immutable original storage, then runs
-the exact archived V1 binary against the populated clone and returns to the
+the exact archived V1b binary against the populated clone and returns to the
 exact V2 binary. No production records/provider calls/staging are part of
 this rehearsal. See [the expansion and V1 floor](scoped-product-floor.md).
