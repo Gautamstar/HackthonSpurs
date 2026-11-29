@@ -9,6 +9,7 @@ import { DocumentFiche } from "./DocumentFiche";
 import { DocumentReading } from "./DocumentReading";
 import { DocumentUploadPanel } from "./DocumentUploadPanel";
 import { DocumentUtilities } from "./DocumentUtilities";
+import { ResumeWork } from "./work/ResumeWork";
 import "../styles/ui.css";
 import "./Documents.css";
 
@@ -60,7 +61,7 @@ function DocumentDetail({ documentId, address, addressKey, navigation, canUpload
       <a ref={back} href={returnList}>{t("directory.return", t(`directory.${origin?.collection ?? "documents"}`))}</a>
     </nav>
     <DocumentFiche key={addressKey ?? documentId} documentId={documentId}
-      rowKey={address?.rowKey} projectionVersion={address?.projectionVersion} />
+      rowKey={address?.rowKey} projectionVersion={address?.projectionVersion} canManage={canUpload} />
   </section>;
 }
 
@@ -86,6 +87,7 @@ export function Documents(props: DocumentsProps) {
     {real ? <div id="hybrid-inventory">
       <EvidenceDirectory key={directoryHref("documents", scope || undefined)}
         collection="documents" scope={scope || undefined} navigation={navigation}
+        beforeFilters={canUpload && !scope && <ResumeWork />}
         action={canUpload && <button className="btn directory__add" type="button" onClick={() => add.current?.focus()}>
           {t("hybrid.addDocument")}
         </button>} />
