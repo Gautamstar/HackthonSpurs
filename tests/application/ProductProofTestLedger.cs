@@ -21,6 +21,20 @@ internal sealed class ProductProofTestLedger : IProductLineReads, IProductLineWr
 
     internal Dictionary<Guid, string> ReceiptHashes { get; } = [];
 
+    /// <summary>Hydrate an existing exact line with the same scope shape as the real storage adapter in a projection-only fixture.</summary>
+    internal ProductLine ScopeForReadFixture(ProductLine line, ProductScopeBinding scope)
+    {
+        var index = lines.FindIndex(item => item.Value.Id == line.Id);
+        var hydrated = line with { Scope = scope };
+        lines[index] = lines[index] with { Value = hydrated };
+        return hydrated;
+    }
+
+    /// <summary>Model the committed child event without pretending the in-memory adapter verifies PostgreSQL writes.</summary>
+    internal void AppendRenewalForReadFixture(Guid line, ProductLink child) =>
+        links.Add((line, child.OperationId), new(child, string.Empty));
+
+
     /// <inheritdoc />
     public Task<T> ReadSnapshotAsync<T>(Func<CancellationToken, Task<T>> read, CancellationToken ct) => read(ct);
 

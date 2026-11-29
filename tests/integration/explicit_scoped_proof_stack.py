@@ -3,6 +3,7 @@ from hashlib import file_digest
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 
 from observation_test_environment import configure
@@ -59,10 +60,19 @@ def switch():
 
 
 def retained_floor():
-    """Verify and load the exact previously tested V1 bytes; do not rebuild this fallback."""
-    manifest = Path(os.environ.get("SPURS_SCOPE_FLOOR_MANIFEST", stack.ROOT / ".local/scope-floor-image.json"))
+    """Require independent source, image and archive pins before loading any private test fallback."""
+    manifest = Path(os.environ["SPURS_SCOPE_FLOOR_MANIFEST"]).resolve(strict=True)
+    commit = os.environ["SPURS_SCOPE_FLOOR_SOURCE"]
+    archive_hash = os.environ["SPURS_SCOPE_FLOOR_ARCHIVE_SHA256"]
+    image = os.environ["SPURS_SCOPE_FLOOR_IMAGE"]
     metadata = json.loads(manifest.read_text(encoding="utf-8"))
-    archive = manifest.parent / metadata["archive"]
+    if (not re.fullmatch("[0-9a-f]{40}", commit) or not re.fullmatch("[0-9a-f]{64}", archive_hash) or
+            not re.fullmatch("sha256:[0-9a-f]{64}", image) or
+            (metadata.get("floorCommit"), metadata.get("archiveSha256"), metadata.get("image")) != (commit, archive_hash, image)):
+        raise ValueError("The retained floor does not match the independently pinned source, archive and image.")
+    archive = (manifest.parent / metadata["archive"]).resolve(strict=True)
+    if archive.parent != manifest.parent or archive.name != metadata["archive"] or archive.suffix != ".tar":
+        raise ValueError("The retained image must be a local archive beside its manifest.")
     with archive.open("rb") as stream:
         assert file_digest(stream, "sha256").hexdigest() == metadata["archiveSha256"]
     subprocess.run(["docker", "image", "load", "-i", str(archive)], cwd=stack.ROOT, env=stack.ENV, check=True,

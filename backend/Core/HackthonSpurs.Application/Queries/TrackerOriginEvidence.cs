@@ -24,6 +24,8 @@ internal static class TrackerOriginEvidence
         List<string> restrictions = [];
         List<string> unsettled = [];
         bool unresolved = false;
+        bool opposingBasisChanged = false;
+        bool scoped = detail.Line.Scope is not null;
         var authority = detail.TrackerOriginAuthorizations.ToDictionary(
             item => (item.LinkId, item.AssertionId, item.Version));
         var previouslySelected = detail.Links.SelectMany(link =>
@@ -38,6 +40,14 @@ internal static class TrackerOriginEvidence
                 .OfType<string>());
             var qualified = independent.Where(source => source.EligibleForReliance &&
                 authority.GetValueOrDefault((source.LinkId, source.AssertionId, source.Version)) is { Eligible: true }).ToArray();
+            if (scoped)
+            {
+                opposingBasisChanged |= comparison.OpposingOriginDecisionStale;
+                // A current reviewed contradiction can block proof; it never supplies authority for another country.
+                unsettled.AddRange(independent.Where(source => source.EligibleForReliance &&
+                    authority.GetValueOrDefault((source.LinkId, source.AssertionId, source.Version)) is not { Eligible: true })
+                    .Select(source => source.Value));
+            }
             var current = comparison.Decision;
             if (current?.Action == ProductWire.Unresolved)
             {
@@ -46,7 +56,8 @@ internal static class TrackerOriginEvidence
             }
             if (current?.Action == ProductWire.RelyOnSource)
             {
-                var chosen = qualified.Where(source => source.AssertionId == current.AssertionId).ToArray();
+                var chosen = qualified.Where(source => source.AssertionId == current.AssertionId &&
+                    (current.SelectedLinkId is null || current.SelectedLinkId == source.LinkId)).ToArray();
                 if (chosen.Length != 1) unresolved = true;
                 qualified = chosen;
             }
@@ -68,9 +79,13 @@ internal static class TrackerOriginEvidence
         }
 
         var countries = proofs.Select(proof => proof.Country).Distinct(StringComparer.Ordinal).ToArray();
-        if (unresolved) return Unknown(TrackerWire.OriginUnresolved, proofs);
+        if (scoped && restrictions.Contains(TrackerWire.OriginConflict))
+            return Unknown(TrackerWire.OriginConflict, proofs);
+        if (!scoped && unresolved) return Unknown(TrackerWire.OriginUnresolved, proofs);
         if (countries.Length > 0 && countries.Concat(unsettled).Distinct(StringComparer.Ordinal).Skip(1).Any())
             return Unknown(TrackerWire.OriginConflict, proofs);
+        if (opposingBasisChanged) return Unknown(TrackerWire.OriginUnresolved, []);
+        if (unresolved) return Unknown(TrackerWire.OriginUnresolved, proofs);
         if (countries.Length == 0)
             return Unknown(restrictions.Distinct(StringComparer.Ordinal).Take(2).ToArray() is [var restriction]
                 ? restriction : TrackerWire.OriginProofUnavailable, []);

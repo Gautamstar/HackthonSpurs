@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 import subprocess
 
+from explicit_scoped_proof_cases import case_path
 from origin_vault_directory_cases import stack
 from workspace_client import api_json
 
@@ -51,6 +52,22 @@ class CaseWire:
         if method == "post" and code == 200:
             self.samples.append(dict(method=method, label=label + " request", status=0, media="application/json", body=body))
         return result
+
+    def probe_selectors(self, reader, admin, target, source):
+        """Verify the runtime rejects partial, repeated or unknown query members and a missing request marker."""
+        route = case_path(target)
+        for suffix in ("&sourceDocumentId=" + source[0], "&projectionVersion=1", "&lineId=" + target[0]):
+            invalid = self.capture(reader, route + suffix, "malformed selectors", status=400)
+            assert invalid["code"] == "invalid_proof_case", invalid["code"]
+        absent = case_path((target[0], target[1], "invented-unknown-row"))
+        missing_row = self.capture(reader, absent, "missing exact row", status=404)
+        assert missing_row["code"] == "observation_row_not_found", missing_row["code"]
+        missing = self.capture(admin, route, "missing request marker", {}, 403, marked=False)
+        assert missing["code"] == "workspace_request_required", missing["code"]
+        malformed = self.capture(admin, route, "unknown caller actor", {"actorId": source[0]}, 400)
+        assert malformed["code"] == "invalid_product_request", malformed["code"]
+        large = self.capture(admin, route, "oversize request", {"reason": "x" * 16384}, 413)
+        assert large["code"] == "product_body_too_large", large["code"]
 
     def validate(self):
         """Validate all sampled bodies against canonical schemas in a single PowerShell invocation."""

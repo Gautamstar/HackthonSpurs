@@ -178,7 +178,7 @@ This synthetic workflow does not establish accuracy on private scans.
 
 For the guarded V2 flow use `python -B tests/integration/test_explicit_scoped_proof.py -v` with
 Docker, PowerShell 7.6 and `SPURS_SCOPE_FLOOR_MANIFEST` pointing to the retained, hash-verified
-V1 test image archive manifest. It checks actual case responses against OpenAPI in the same
+V1b test image archive manifest, plus the separately pinned source, image and archive digest documented in [scoped proof actions](scoped-proof-actions.md). It checks actual case responses against OpenAPI in the same
 synthetic stack, alongside populated-clone rollback and independent tracker/applicability reads.
 
 `python -B tests/integration/test_product_table_proof.py -v` exercises a two-page synthetic

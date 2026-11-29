@@ -1,9 +1,10 @@
-"""Verify enabled V2 actions, actual synthetic switch and populated rollback to the retained exact V1 binary."""
+"""Verify enabled V2 actions, actual synthetic switch and populated rollback to the retained exact V1b binary."""
 from contextlib import ExitStack
 import tempfile
 import unittest
 from uuid import uuid4
 
+from explicit_proof_origin_inputs import assert_conflicted, change_other, origins_fixture
 from explicit_scoped_proof_cases import (
     approved, case_path, check_coverage, check_uses, draft, import_inputs, other_admin, read_original,
 )
@@ -18,7 +19,7 @@ class ExplicitScopedProof(unittest.TestCase):
     """Prove distinct intentions, isolated exact scope, historical pinning, and post-switch binary rollback."""
 
     def test_explicit_actions_and_exact_floor_on_populated_clone(self):
-        """Run actual V2 create/adopt/link/renew/rely, compare authority on exact V1, and return to the same V2 image."""
+        """Run actual V2 create/adopt/link/renew/rely, compare authority on exact V1b, and return to the same V2 image."""
         self.wire = CaseWire()
         with ExitStack() as done:
             local = stack.ROOT / ".local"
@@ -27,7 +28,7 @@ class ExplicitScopedProof(unittest.TestCase):
             v2 = start(done.callback, directory)
             v1 = retained_floor()
             self.admin = stack.DocumentsAPI.cookie
-            self.reader, docs, self.operands = import_inputs(self.admin)
+            self.reader, docs, self.operands = import_inputs(self.admin, origins_fixture)
             old, old_source, future, cert = self.operands
 
             pending = self.wire.capture(self.reader, case_path(future), "read disabled")
@@ -37,7 +38,7 @@ class ExplicitScopedProof(unittest.TestCase):
                                 for item in pending["target"]["assertions"]))
             self.wire.capture(None, case_path(future), "anonymous", status=401)
             self.wire.capture(self.reader, case_path((future[0], future[1] + 1, future[2])), "stale generation", status=409)
-            self.exercise_selectors(future, cert)
+            self.wire.probe_selectors(self.reader, self.admin, future, cert)
             old_line, historical_root, _ = explicit_confirmed_link(self.admin, self.reader, docs, lambda: None)
             material = approved(self.admin, self.reader, future, R1, 4, IDENTITY)
             certificate = approved(self.admin, self.reader, cert, FUTURE_SHEET, 2, DECLARATION)
@@ -72,6 +73,9 @@ class ExplicitScopedProof(unittest.TestCase):
             self.exercise_reliance(future, cert, child)
             check_coverage(self.reader, old, future, 68.98, 100)
             check_uses(self.reader, future, cert, {root: "historical", first: "historical", child: "usable"})
+            change_other(self.admin, self.reader, future, cert, 0)
+            assert_conflicted(self.reader, old, future, cert, new_line, (root, first, child))
+            self.exercise_reliance(future, cert, child, failure="product_reliance_unavailable")
             before_copy = digest(ORIGINAL_DB)
             original = read_original(cert)
             clone_exact()
@@ -79,9 +83,8 @@ class ExplicitScopedProof(unittest.TestCase):
 
             rollback_admin = activate(v1, False, clone=True)
             request(self.reader, case_path(future, cert), status=404)
-            check_coverage(self.reader, old, future, 68.98, 100)
             check_uses(self.reader, old, old_source, {historical_root: "usable"})
-            check_uses(self.reader, future, cert, {root: "historical", first: "historical", child: "usable"})
+            assert_conflicted(self.reader, old, future, cert, new_line, (root, first, child))
             self.assertEqual(read_original(cert), original)
             self.assertEqual(digest(CLONE_DB), before_copy)
             legacy_attempt = dict(operationId=str(uuid4()), reason="Legacy call cannot alter scoped history",
@@ -90,30 +93,19 @@ class ExplicitScopedProof(unittest.TestCase):
 
             self.admin = activate(v2, True, clone=True)
             self.assertEqual(digest(CLONE_DB), before_copy)
-            check_uses(self.reader, future, cert, {root: "historical", first: "historical", child: "usable"})
-            proof = self.wire.capture(self.reader, case_path(future, cert), "V2 restored proof and genealogy")
+            assert_conflicted(self.reader, old, future, cert, new_line, (root, first, child))
+            proof = self.wire.capture(self.reader, case_path(future, cert), "V2 restored contradictory proof and genealogy")
             self.assertEqual([entry["action"] for entry in proof["events"]], ["rely", "renew", "renew", "link", "establish"])
             self.assertEqual(proof["proof"]["comparisons"][-1]["history"][-1]["selectedLinkId"], child)
+            change_other(self.admin, self.reader, future, cert, 1)
+            check_coverage(self.reader, old, future, 68.98, 0)
+            self.exercise_reliance(future, cert, child)
+            check_coverage(self.reader, old, future, 68.98, 100)
+            check_uses(self.reader, future, cert, {root: "historical", first: "historical", child: "usable"})
             self.exercise_reliance(future, cert, child, "unresolved")
             check_coverage(self.reader, old, future, 68.98, 0)
             self.assertEqual(digest(ORIGINAL_DB), before_copy, "Returning to V2 touched the original fixture instead of the restored copy.")
             self.wire.validate()
-
-    def exercise_selectors(self, target, source):
-        """Verify the runtime rejects partial, repeated or unknown query members and a missing request marker."""
-        route = case_path(target)
-        for suffix in ("&sourceDocumentId=" + source[0], "&projectionVersion=1", "&lineId=" + target[0]):
-            invalid = self.wire.capture(self.reader, route + suffix, "malformed selectors", status=400)
-            self.assertEqual(invalid["code"], "invalid_proof_case")
-        absent = case_path((target[0], target[1], "invented-unknown-row"))
-        missing_row = self.wire.capture(self.reader, absent, "missing exact row", status=404)
-        self.assertEqual(missing_row["code"], "observation_row_not_found")
-        missing = self.wire.capture(self.admin, route, "missing request marker", {}, 403, marked=False)
-        self.assertEqual(missing["code"], "workspace_request_required")
-        malformed = self.wire.capture(self.admin, route, "unknown caller actor", {"actorId": source[0]}, 400)
-        self.assertEqual(malformed["code"], "invalid_product_request")
-        large = self.wire.capture(self.admin, route, "oversize request", {"reason": "x" * 16384}, 413)
-        self.assertEqual(large["code"], "product_body_too_large")
 
     def exercise_source(self, future, cert, wrong, pins, line_id):
         """Reject cross-revision, duplicate and cross-actor replay; only explicit fresh pins restore coverage."""
@@ -168,7 +160,7 @@ class ExplicitScopedProof(unittest.TestCase):
         self.assertEqual(request(self.admin, path, renew), child, "Renewal replay must not resolve to a later authorization.")
         return root, first, event["eventId"]
 
-    def exercise_reliance(self, future, cert, link, action="rely_on_source"):
+    def exercise_reliance(self, future, cert, link, action="rely_on_source", failure=None):
         """Pin the exact current link and comparison, and distinguish relying from leaving unresolved."""
         path = case_path(future, cert)
         case = request(self.reader, path)
@@ -180,6 +172,9 @@ class ExplicitScopedProof(unittest.TestCase):
                     decision=action, field=comp["field"], revision=comp["revision"],
                     expectedVersion=len(comp["history"]), **pins)
         self.reject(path, body | {"expectedVersion": len(comp["history"]) + 2}, "product_version_conflict")
+        if failure:
+            self.reject(path, body, failure)
+            return
         result = self.wire.capture(self.admin, path, "rely " + action, body)
         self.assertEqual(request(self.admin, path, body), result)
 

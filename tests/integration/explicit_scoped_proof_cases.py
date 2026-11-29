@@ -14,11 +14,11 @@ from scoped_product_floor_fixture import FUTURE_REVISION, FUTURE_SHEET, future_s
 from workspace_client import session
 
 
-def import_inputs(admin):
+def import_inputs(admin, future=future_sources):
     """Admit four fixed invented originals, waiting for real native projection and remembering exact source coordinates."""
     _, reader = reader_account(admin)
     inputs = [(name, media, data) for name, (media, data) in originals().items() if name in (BOM, DECLARATION_BOOK)]
-    inputs.extend(future_sources())
+    inputs.extend(future())
     inputs = [(str(UUID(admit(name, media, data, reader))), name) for name, media, data in inputs]
     wait_for(lambda: all(terminal_run(receipt) for receipt, _ in inputs))
     documents = {name: receipt for receipt, name in inputs}

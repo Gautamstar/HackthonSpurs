@@ -1,5 +1,11 @@
 # Scoped product read compatibility floor
 
+This page describes the original V1 expand/read rehearsal. Do not restore
+that historical binary onto a database with scoped proof actions. Use the
+separately verified V1b floor in [exact scoped proof cases](scoped-proof-actions.md);
+the original V1 does not fence an independently reviewed cross-origin
+contradiction after an earlier scoped reliance.
+
 The `20261129110000_ScopedProductReadFloor` migration adds a private scope table,
 a nullable line-to-scope and physical-row binding, and standby partial uniqueness
 indexes. It keeps the existing global product/line unique constraint. It does
