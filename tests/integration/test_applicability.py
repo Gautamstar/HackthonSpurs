@@ -3,6 +3,7 @@ import unittest
 import uuid
 from urllib.parse import urlencode
 
+from applicability_paired_origin import verify_paired_origins
 from observation_test_environment import configure, wait_for, wait_for_reading
 from origin_vault_baseline import bootstrap_reader, request, upload
 from origin_vault_coverage_probe import DECLARATION as REVIEWED, IDENTITY, decisions, review_row, value
@@ -131,6 +132,7 @@ class ApplicabilityIntegration(unittest.TestCase):
             self.assertEqual((use["linkId"], use["state"]), (link_id, "historical"))
             self.assertIn("applicability_source_version_changed", use["reasons"])
         self.assertEqual(self.ledger_count(), after)
+        verify_paired_origins(self, received, observed_row, path)
 
     def test_b_reports_truncation_instead_of_claiming_complete_matches(self):
         """Limit a crowded exact-key search and disclose that unseen competitors remain."""

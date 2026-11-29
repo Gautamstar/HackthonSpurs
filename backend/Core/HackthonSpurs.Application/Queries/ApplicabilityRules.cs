@@ -58,6 +58,8 @@ internal static class ApplicabilityRules
         var type = Field(declaration, CandidateFields.DocumentType)?.Normalized;
         if (type is not (ProductWire.OriginCertificate or ProductWire.SupplierDeclaration))
             issues.Add(ApplicabilityWire.ScopeUnconfirmed);
+        bool sameScope = issues.Count == 0 && input.Reference.Kind == ObservationWire.Material &&
+            declaration.Reference.Kind == ObservationWire.Declaration;
         var origins = declaration.Fields.Where(field => field.Field is CandidateFields.DeclaredOrigin or
             CandidateFields.ManufacturingOrigin).ToArray();
         if (origins.Any(field => field.Status == CandidateLexicon.Conflict) ||
@@ -76,9 +78,15 @@ internal static class ApplicabilityRules
         else if (end is null || type == ProductWire.OriginCertificate && start is null)
             issues.Add(ApplicabilityWire.DateUnconfirmed);
 
+        var checks = IdentityFields.Select(field => Check(source, target, field)).OfType<ApplicabilityCheck>().ToList();
+        if (sameScope && DeclaredOriginCheck(source, target) is { } paired)
+        {
+            checks.Add(paired);
+            if (!paired.Equal) issues.Add(ApplicabilityWire.OriginConflict);
+        }
+
         var state = issues.Count == 0 ? ApplicabilityWire.Candidate : ApplicabilityWire.Restricted;
         issues.Add(ApplicabilityWire.NotConfirmed);
-        var checks = IdentityFields.Select(field => Check(source, target, field)).OfType<ApplicabilityCheck>().ToArray();
         return new(targetReference, state, checks, issues.Distinct(StringComparer.Ordinal).ToArray());
     }
 
@@ -95,6 +103,36 @@ internal static class ApplicabilityRules
     private static ApplicabilityCheck? Check(ApplicabilityRow source, ApplicabilityRow target, string field) =>
         Field(source, field) is { } left && Field(target, field) is { } right
             ? new(field, Equal(left.Normalized, right.Normalized), left.Evidence, right.Evidence) : null;
+
+    /// <summary>Compare only two independently cited declared origins, never a manufacturing location or unproved value.</summary>
+    private static ApplicabilityCheck? DeclaredOriginCheck(ApplicabilityRow source, ApplicabilityRow target) =>
+        DeclaredOrigin(source) is { } left && DeclaredOrigin(target) is { } right
+            ? new(CandidateFields.DeclaredOrigin, Equal(left.Value, right.Value), [left.Evidence], [right.Evidence]) : null;
+
+    /// <summary>Bind the unique declared country to a value citation at row's own physical location.</summary>
+    private static (string Value, ObservationEvidence Evidence)? DeclaredOrigin(ApplicabilityRow row)
+    {
+        if (Field(row, CandidateFields.DeclaredOrigin) is not { Normalized: { Length: 2 } country } field ||
+            !country.All(char.IsAsciiLetterUpper)) return null;
+        var values = field.Evidence.Where(evidence => AtValue(row.Reference.Locator, field, evidence)).Take(2).ToArray();
+        return values is [var found] ? (country, found) : null;
+    }
+
+    /// <summary>Identify the actual local value, not a header, borrowed page line or similarly numbered row on another sheet.</summary>
+    private static bool AtValue(ObservationLocator row, ObservationField field, ObservationEvidence evidence)
+    {
+        var at = evidence.Locator;
+        if (row.Kind != at.Kind || string.IsNullOrWhiteSpace(evidence.Excerpt)) return false;
+        return row.Kind switch
+        {
+            Wire.Cells => row is { Sheet: not null, Row: > 0 } && at.Sheet == row.Sheet && at.Row == row.Row &&
+                at is { Column: > 0, Range.Length: > 0 } && evidence.Excerpt == field.Literal,
+            Wire.CsvCell => row.Row is > 0 && at.Row == row.Row && at.Column is > 0 && evidence.Excerpt == field.Literal,
+            Wire.Page => row is { Page: > 0, Fragment: > 0 } && at.Page == row.Page && at.Fragment == row.Fragment &&
+                at.Row == row.Row && at.Line == row.Line && row is { Row: > 0, Line: null } or { Row: null, Line: > 0 },
+            _ => false
+        };
+    }
 
     /// <summary>Parse a located literal date from row in the normalized ISO date format.</summary>
     private static DateOnly? Date(ApplicabilityRow row, string field) => DateOnly.TryParseExact(
