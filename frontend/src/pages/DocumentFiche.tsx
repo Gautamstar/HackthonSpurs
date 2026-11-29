@@ -62,7 +62,7 @@ export function DocumentFiche({ documentId, rowKey, projectionVersion, canManage
       <a href={base} data-fiche-return>{t("fiche.doc")}</a>
       <p className="fiche-eyebrow">{t("fiche.selected")} · {term(selected.kind)}</p>
       <h1 ref={heading} tabIndex={-1}>{selected.label || term(selected.kind)}</h1>
-      <p>{t("fiche.version", selection.projectionVersion)} · <SourceLink selection={selection} locator={selected.locator} workIssue={workIssue} /></p>
+      <p>{t("fiche.version", selection.projectionVersion)} · <SourceLink selection={selection} locator={selected.locator} fields={selected.fields} workIssue={workIssue} /></p>
       {issue !== undefined && <SelectedWorkIssue code={issue} issues={selected.issues} />}
       {selected.kind === "material" && validCaseRow(selection) && <a href={proofHref(selection) + (cursor ? "&after=" + cursor : "") + (workIssue ? "&issue=" + workIssue : "")}>
         {t("proof.open")}</a>}
@@ -77,7 +77,7 @@ export function DocumentFiche({ documentId, rowKey, projectionVersion, canManage
           <a href={ficheHref(documentId, row.rowKey, doc.projectionVersion) + (cursor ? "&after=" + cursor : "")}>
             {row.label || term(row.kind)}</a>
           <span>{term(row.kind)} · <SourceLink selection={{ documentId, rowKey: row.rowKey,
-            projectionVersion: doc.projectionVersion }} locator={row.locator} /></span>
+            projectionVersion: doc.projectionVersion }} locator={row.locator} fields={row.fields} /></span>
           <Reasons codes={row.issues} />
         </li>)}</ul></section> : !isPending(doc) && <p>{t("fiche.empty")}</p>}
       {(cursor || doc.nextCursor) && <nav className="fiche-actions" aria-label={t("fiche.rows")}>

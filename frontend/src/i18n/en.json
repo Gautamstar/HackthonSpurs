@@ -249,6 +249,8 @@
   "fiche.band": "visual row {0}",
   "fiche.cited": "Cited location",
   "fiche.bandNote": "Visual rows follow the page layout, not transcript line numbers. The cited text below is the saved observation for this location.",
+  "fiche.csvRow": "CSV row {0}",
+  "fiche.fieldSources": "See exact locations in the individual fields.",
   "fiche.unavailableLocation": "No exact source coordinate available",
   "fiche.rowFallback": "Source row",
   "fiche.otherCode": "Other source detail ({0})",

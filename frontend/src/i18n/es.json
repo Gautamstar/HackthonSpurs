@@ -249,6 +249,8 @@
   "fiche.band": "fila visual {0}",
   "fiche.cited": "Ubicación citada",
   "fiche.bandNote": "Las filas visuales siguen la disposición de la página, no la numeración de la transcripción. El texto citado es la observación guardada en esta ubicación.",
+  "fiche.csvRow": "Fila {0} del CSV",
+  "fiche.fieldSources": "Consulta las ubicaciones exactas en cada campo.",
   "fiche.unavailableLocation": "No hay coordenadas de origen exactas",
   "fiche.rowFallback": "Fila de origen",
   "fiche.otherCode": "Otro detalle de la fuente ({0})",

@@ -249,6 +249,8 @@
   "fiche.band": "ligne visuelle {0}",
   "fiche.cited": "Emplacement cité",
   "fiche.bandNote": "Les lignes visuelles suivent la mise en page, pas les numéros de la transcription. Le texte cité est l’observation conservée pour cet emplacement.",
+  "fiche.csvRow": "Ligne {0} du CSV",
+  "fiche.fieldSources": "Consultez les emplacements précis dans les champs.",
   "fiche.unavailableLocation": "Aucune coordonnée source exacte",
   "fiche.rowFallback": "Ligne source",
   "fiche.otherCode": "Autre détail de la source ({0})",

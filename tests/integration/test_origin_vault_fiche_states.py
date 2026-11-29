@@ -27,7 +27,7 @@ class FicheStates(unittest.TestCase):
         cls.browser = driver.chromium.launch(channel=os.environ.get("SPURS_BROWSER_CHANNEL"))
         cls.addClassCleanup(cls.browser.close)
 
-    def open_fixture(self, path, pending=False, lookup="insufficient_identity", paginated=False):
+    def open_fixture(self, path, pending=False, lookup="insufficient_identity", paginated=False, row_level=False):
         """Serve static assets and synthetic endpoint responses entirely in the test browser context."""
         context = self.browser.new_context(locale="en-US", viewport={"width": 390, "height": 844}, color_scheme="dark",
                                            service_workers="block")
@@ -60,6 +60,8 @@ class FicheStates(unittest.TestCase):
                             readerVersion="synthetic", issues=[] if waiting else ["missing_fields"],
                             rowCount=0 if waiting else 1, observedRows=0 if waiting else 1, fieldCount=0 if waiting else 1,
                             items=[] if waiting else [ROW], nextCursor=None)
+                if row_level and not waiting:
+                    body["items"] = [ROW | {"locator": {"kind": "csvCell", "row": 2}}]
                 if paginated and "rowKey=" not in url.query:
                     cursor = parse_qs(url.query).get("cursor", [""])[0]
                     number = {"": 1, "Y" * 32: 2, "Z" * 32: 3}[cursor]
@@ -137,6 +139,16 @@ class FicheStates(unittest.TestCase):
         expect(page.get_by_role("link", name="Invented page 2")).to_be_visible(timeout=2500)
         page.get_by_role("link", name="Previous rows").click()
         expect(page.get_by_role("link", name="Invented page 1")).to_be_visible()
+
+    def test_csv_row_names_cited_fields_without_inventing_a_column(self):
+        """Identify the printed row independently of the field's real cell link in both summary and detail."""
+        page, _ = self.open_fixture("/fiche", row_level=True)
+        rows = page.locator(".fiche-rows")
+        expect(rows).to_contain_text("CSV row 2 · See exact locations in the individual fields.")
+        expect(rows.locator("a[href*='/csv/2?']")).to_have_count(0)
+        rows.get_by_role("link", name="Invented spacer").click()
+        expect(page.locator("article.fiche")).to_contain_text("CSV row 2 · See exact locations in the individual fields.")
+        expect(page.locator("article.fiche table a[href*='/csv/2?']")).to_have_count(1)
 
     def test_stale_pinned_row_cannot_show_sibling(self):
         """A stale generation must show a recoverable refusal rather than quietly reopening the first available row."""

@@ -1,14 +1,19 @@
 import type { ObservedEvidence, ObservedField, ObservedLocation, RowSelection } from "../../api/observations";
-import { ficheSourceHref, sourceLabel } from "../../data/ficheSource";
+import { ficheSourceHref, receiptLocation, sourceLabel } from "../../data/ficheSource";
 import { t } from "../../i18n/messages";
 import { term } from "./labels";
 import { isWorkIssue } from "../work/workTargets";
 
 /** Display an exact technical link for locator within the supplied pinned row, or disclose unavailable coordinates. */
-export function SourceLink({ selection, locator, workIssue }: { selection: RowSelection; locator: ObservedLocation; workIssue?: string }) {
+export function SourceLink({ selection, locator, workIssue, fields }: {
+  selection: RowSelection; locator: ObservedLocation; workIssue?: string; fields?: ObservedField[];
+}) {
   const url = ficheSourceHref(selection, locator);
   const issue = workIssue && isWorkIssue(workIssue) ? "&" + new URLSearchParams({ issue: workIssue }) : "";
-  return url ? <a href={url + issue}>{sourceLabel(locator)}</a> : <span>{sourceLabel(locator)}</span>;
+  if (url) return <a href={url + issue}>{sourceLabel(locator)}</a>;
+  const hasCitedFields = locator.kind === "csvCell" && !!locator.row && !locator.column &&
+    fields?.some(field => field.evidence.some(item => !!receiptLocation(item.locator)));
+  return <span>{sourceLabel(locator)}{hasCitedFields && <> · {t("fiche.fieldSources")}</>}</span>;
 }
 
 /** Present every literal excerpt at its actual location in the selected publication, including cached formula evidence. */

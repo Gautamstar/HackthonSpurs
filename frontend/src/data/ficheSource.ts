@@ -14,6 +14,7 @@ export function receiptLocation(loc: ObservedLocation): ReceiptLocator | undefin
 /** Format the finest published coordinate, keeping physical visual bands distinct from transcript lines. */
 export function sourceLabel(loc: ObservedLocation) {
   const base = receiptLocation(loc);
+  if (!base && loc.kind === "csvCell" && loc.row && !loc.column) return t("fiche.csvRow", loc.row);
   if (!base) return t("fiche.unavailableLocation");
   const labels = [locationText(base)];
   if (loc.kind === "page") {
