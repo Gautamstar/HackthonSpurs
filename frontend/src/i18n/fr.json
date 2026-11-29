@@ -348,6 +348,7 @@
   "tracker.webAdd": "Choisir une capture web enregistrée",
   "tracker.webFormat": "Choisissez une page PDF enregistrée comportant « Source URL: https://… » et « Captured: YYYY-MM-DD » sur deux lignes séparées. Seul le texte imprimé est utilisé.",
   "tracker.webPickLine": "Déclaration imprimée du site",
+  "tracker.webCaptureChoice": "{0} — {1} · {2} · page {3}, extrait {4}, ligne {5}",
   "tracker.webChoose": "Choisir une ligne",
   "tracker.webUnavailable": "Cette lecture ne contient pas cette ligne avec une date et une source identifiables.",
   "tracker.webOpenPage": "Ouvrir la page capturée {0}",
