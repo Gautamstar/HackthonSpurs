@@ -74,8 +74,9 @@ public sealed class ApplicabilityRecordedQueries(IApplicabilityReads reads, IPro
     {
         var reference = use.Link.Source;
         if (scope is null || input is null) return (ApplicabilityWire.Historical, [ApplicabilityWire.ScopeUnconfirmed]);
-        var heads = await reviews.GetLatestAsync(reference.DocumentId, reference.Assertions.Select(item => item.AssertionId).ToArray(), ct);
-        if (reference.Assertions.Any(item => !heads.TryGetValue(item.AssertionId, out var head) ||
+        var pins = reference.Assertions.Concat(use.Link.QualificationAssertions ?? []).ToArray();
+        var heads = await reviews.GetLatestAsync(reference.DocumentId, pins.Select(item => item.AssertionId).ToArray(), ct);
+        if (pins.Any(item => !heads.TryGetValue(item.AssertionId, out var head) ||
             !ProductProofRules.Approved(head) || head.Version != item.Version))
             return (ApplicabilityWire.Historical, [ApplicabilityWire.SourceVersionChanged]);
 
