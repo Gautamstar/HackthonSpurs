@@ -14,7 +14,7 @@ export interface DirectoryOrigin {
 }
 
 export interface DirectoryNavigation {
-  read(href: string): DirectoryView;
+  read(href: string, initial?: DirectoryFilters): DirectoryView;
   save(href: string, view: DirectoryView): void;
   link(receipt: string, origin: DirectoryOrigin): void;
   origin(receipt: string): DirectoryOrigin | undefined;
@@ -38,7 +38,7 @@ export function createDirectoryNavigation(): DirectoryNavigation {
     }
   }
   return {
-    read: (href) => views.get(href) ?? { filters: DEFAULT_DIRECTORY_FILTERS, cursors: [undefined], page: 1 },
+    read: (href, initial = DEFAULT_DIRECTORY_FILTERS) => views.get(href) ?? { filters: initial, cursors: [undefined], page: 1 },
     save: (href, view) => store(views, href, view),
     link: (receipt, origin) => store(origins, receipt, origin),
     origin: (receipt) => origins.get(receipt),

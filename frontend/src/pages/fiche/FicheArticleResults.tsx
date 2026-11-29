@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { getDirectoryPage, type DirectoryFilters } from "../../api/evidenceDirectory";
 import type { ObservationPage } from "../../api/observations";
 import { validCaseRow } from "../../api/proofCases";
-import { CURSOR_HISTORY_LIMIT, directoryHref, type DirectoryNavigation, type DirectoryView } from "../../data/directoryNavigation";
+import { CURSOR_HISTORY_LIMIT, DEFAULT_DIRECTORY_FILTERS, directoryHref, type DirectoryNavigation, type DirectoryView } from "../../data/directoryNavigation";
 import { ficheHref } from "../../data/receiptRoutes";
 import { usePrivateQuery } from "../../data/usePrivateQuery";
 import { t } from "../../i18n/messages";
@@ -11,13 +11,13 @@ import { FicheArticleRows } from "./FicheArticleRows";
 import "./FicheArticleResults.css";
 
 /** Search and page a whole receipt through the published Results collection, without reading each row again. */
-export function FicheArticleResults({ doc, canManage, navigation, refreshPublication, children }: {
-  doc: ObservationPage; canManage: boolean; navigation: DirectoryNavigation;
+export function FicheArticleResults({ doc, printedBom, canManage, navigation, refreshPublication, children }: {
+  doc: ObservationPage; printedBom: boolean; canManage: boolean; navigation: DirectoryNavigation;
   refreshPublication: () => void; children?: ReactNode;
 }) {
   const { documentId, projectionVersion } = doc;
-  const key = ficheHref(documentId) + "|articles|" + projectionVersion;
-  const [view, setView] = useState(() => navigation.read(key));
+  const key = ficheHref(documentId) + (printedBom ? "|bom-materials|" : "|articles|") + projectionVersion;
+  const [view, setView] = useState(() => navigation.read(key, printedBom ? { ...DEFAULT_DIRECTORY_FILTERS, kind: "material" } : undefined));
   const { filters, cursors, page, focusId } = view;
   const cursor = cursors[cursors.length - 1];
   const read = useCallback((signal: AbortSignal) => getDirectoryPage("results", filters, { documentId }, cursor, signal),

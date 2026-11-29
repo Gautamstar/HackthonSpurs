@@ -1,3 +1,4 @@
+import { isPrintedComponent } from "../../data/printedBom";
 import { useCallback } from "react";
 import { getDirectoryPage, type DirectoryEntry, type DirectoryPage } from "../../api/evidenceDirectory";
 import type { ObservationPage, ObservedLocation, RowSelection } from "../../api/observations";
@@ -26,16 +27,19 @@ function publishedInvoice(page: DirectoryPage, doc: ObservationPage): FicheInvoi
   return { item: row, number: number.literal, citation: number.evidence[0].locator, selection };
 }
 
-/** Inspect at most two materials for one terminal image or PDF overview; leave other titles and routes alone. */
+/** Inspect a bounded material page for a terminal printout; PDF tables may begin with legacy component rows. */
 export function useFicheInvoice(doc?: ObservationPage) {
   const active = doc && doc.readingState === "Completed" && (doc.status === "available" || doc.status === "partial") &&
     (doc.mediaType.startsWith("image/") || doc.mediaType === "application/pdf");
   const documentId = active ? doc.documentId : undefined;
   const version = active ? doc.projectionVersion : undefined;
+  const limit = doc?.mediaType === "application/pdf" ? 25 : 2;
   const read = useCallback((signal: AbortSignal) => documentId && version ?
-    getDirectoryPage("materials", DEFAULT_DIRECTORY_FILTERS, { documentId }, undefined, signal, 2) :
-    Promise.resolve(undefined), [documentId, version]);
+    getDirectoryPage("materials", DEFAULT_DIRECTORY_FILTERS, { documentId }, undefined, signal, limit) :
+    Promise.resolve(undefined), [documentId, version, limit]);
   const { state } = usePrivateQuery(read);
   return { loading: !!active && state.kind === "loading",
+    printedBom: !!(active && state.kind === "ready" && state.data?.items.some(row =>
+      row.documentId === documentId && row.projectionVersion === version && isPrintedComponent(row))),
     invoice: active && state.kind === "ready" && state.data ? publishedInvoice(state.data, doc) : undefined };
 }

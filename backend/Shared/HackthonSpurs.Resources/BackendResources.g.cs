@@ -224,6 +224,7 @@ public static class ServiceDefaults
 public static class ObservationQueue
 {
     public const string RefreshInvoiceCommand = "refresh-invoice";
+    public const string RefreshPrintedBomCommand = "refresh-printed-bom";
     public const int Version = 1;
     public const int BatchSize = 64;
     public const int SweepSeconds = 300;
@@ -1232,6 +1233,12 @@ public static class TabularSchemas
     public const string ApprovedSupplierAnchors = "code|supplier|commodity|basis of approval|status";
     public const string DrawingAnchors = "drawing no.|rev|title|part no.|rev date";
     public const string RoutingAnchors = "op|operation|work centre|equipment / gauge";
+}
+
+public static class PrintedBom
+{
+    public const string Section = "BOM Details";
+    public const string KeySuffix = "/printed-bom-component";
 }
 
 public static class PrintedRecord

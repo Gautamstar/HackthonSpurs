@@ -1,3 +1,4 @@
+import { isPrintedComponent } from "../../data/printedBom";
 import type { DirectoryEntry } from "../../api/evidenceDirectory";
 import type { ObservedField, RowSelection } from "../../api/observations";
 import { receiptLocation } from "../../data/ficheSource";
@@ -18,6 +19,16 @@ function literals(fields: ObservedField[], names: readonly string[], units?: "co
       units === "cost" && !unit ? " · " + t("demoArticles.noCurrency") : "");
     return [field.status === "candidate" ? value : value + " · " + term(field.status)];
   }))];
+}
+
+/** Keep the printed BOM unit beside its quantity, rather than showing both the printed and normalized unit. */
+function quantities(entry: DirectoryEntry) {
+  if (isPrintedComponent(entry)) {
+    const amount = literals(entry.fields, ["quantity"]);
+    const unit = literals(entry.fields, ["unit", "quantityUnit"]);
+    if (amount.length === 1 && unit.length === 1) return [amount[0] + " " + unit[0]];
+  }
+  return literals(entry.fields, ["quantity", "quantityUnit"], "quantity");
 }
 
 /** Render an absent summary value without inventing data from nearby rows or other files. */
@@ -71,7 +82,7 @@ export function FicheArticleRows({ entries, canManage, onPassport }: {
           </th>
           <td><Values values={literals(entry.fields, ["description"])} /></td>
           <td><Values values={literals(entry.fields, ["supplier", "supplierId", "supplierName"])} /></td>
-          <td><Values values={literals(entry.fields, ["quantity", "quantityUnit"], "quantity")} /></td>
+          <td><Values values={quantities(entry)} /></td>
           <td>{hasCost ? <dl>
             {(["unitCost", "extendedCost"] as const).map(field => entry.fields.some(value => value.field === field && value.literal?.trim()) &&
               <div key={field}><dt>{term(field)}</dt><dd><Values values={literals(entry.fields, [field], "cost")} /></dd></div>)}

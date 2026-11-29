@@ -474,6 +474,7 @@
   },
   "ObservationQueue": {
     "RefreshInvoiceCommand": "refresh-invoice",
+    "RefreshPrintedBomCommand": "refresh-printed-bom",
     "Version": 1,
     "BatchSize": 64,
     "SweepSeconds": 300,
@@ -1428,6 +1429,10 @@
     "ApprovedSupplierAnchors": "code|supplier|commodity|basis of approval|status",
     "DrawingAnchors": "drawing no.|rev|title|part no.|rev date",
     "RoutingAnchors": "op|operation|work centre|equipment / gauge"
+  },
+  "PrintedBom": {
+    "Section": "BOM Details",
+    "KeySuffix": "/printed-bom-component"
   },
   "PrintedRecord": {
     "LineBudget": 45,

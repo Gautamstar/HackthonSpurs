@@ -46,7 +46,7 @@ export function DocumentFiche({ documentId, rowKey, projectionVersion, canManage
     observationsUrl(documentId, projectionVersion, rowKey, cursor, tracker?.focus.pin.sourceFingerprint) : null,
   tracker ? undefined : isPending);
   const doc = request.data;
-  const { invoice, loading: checkingInvoice } = useFicheInvoice(!rowKey && !cursor && doc?.documentId === documentId ? doc : undefined);
+  const { invoice, printedBom, loading: checkingInvoice } = useFicheInvoice(!rowKey && !cursor && doc?.documentId === documentId ? doc : undefined);
   const { panel, heading } = useFicheFocus(window.location.hash, !!doc, rowKey);
   if (!valid) return <article className="panel fiche"><h1>{t("proof.title")}</h1>
     <p role="alert">{t("proof.invalid")}</p><a href={base}>{t("fiche.openCurrent")}</a></article>;
@@ -107,7 +107,7 @@ export function DocumentFiche({ documentId, rowKey, projectionVersion, canManage
             <a href={directoryHref("exceptions", { documentId })}>{t("demoArticles.exceptions")}</a></div>
           <FicheArticleRows entries={[invoice.item]} canManage={canManage} />
         </section> : !cursor && !isPending(doc) && doc.rowCount > 0 && (doc.status === "available" || doc.status === "partial") ?
-          <FicheArticleResults key={doc.projectionVersion} doc={doc} navigation={navigation} canManage={canManage}
+          <FicheArticleResults key={doc.documentId + ":" + doc.projectionVersion + ":" + printedBom} doc={doc} printedBom={printedBom} navigation={navigation} canManage={canManage}
             refreshPublication={request.retry}>{physical}</FicheArticleResults> : <>
             {!isPending(doc) && <p><a href={directoryHref("exceptions", { documentId })}>{t("demoArticles.exceptions")}</a></p>}
             {physical}

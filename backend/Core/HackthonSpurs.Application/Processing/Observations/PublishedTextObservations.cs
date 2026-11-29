@@ -54,6 +54,7 @@ internal static class PublishedTextObservations
         PublishedInvoiceObservations.Read(root, rows, issues, ct);
         if (root.GetProperty(WireFields.ReaderVersion).GetString() == Wire.LocalPdfVersion)
             PublishedDocumentHeaders.Read(root, rows, ct);
+        PublishedPrintedBomObservations.Read(root, rows, ct);
     }
 
     /// <summary>Record a physical line or table row with issue codes rather than promising a complete reading.</summary>

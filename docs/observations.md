@@ -119,3 +119,15 @@ The authenticated receipt view uses the sample passport layout, not sample value
 For native single-page PDFs without an earlier business record, a unique supported heading plus an explicitly labeled reference or ISO date in the same header yields a cited source row. This includes invoices, orders, packing slips, quotations and selected technical certificates or engineering forms. Conflicting identifiers or headings, bare mentions and unrecognized layouts cannot label an item. A typed header is partial and creates neither a material nor proof of origin.
 
 Known native register and export layouts require a unique contiguous set of explicit column headings. Rows preserve the printed header and value coordinates. An unusable identity terminates the table. A country in an address is not a declared origin, invoice register totals are not component costs, and ERP parent/revision and component records are provisional, not approved Tracker links. Unknown layouts retain their original text.
+
+### Single-page printed bills of materials
+
+For a recognized printed BOM with a **BOM Details** section, the reader of the saved publication can recover the Item, Description, Qty, UoM and Supplier columns. Local OCR uses the stored word positions; the SPUR path can use an explicit pipe-delimited table. A wrapped description is joined only within its own component. Published components keep their cited printed values, including letter-only part codes; the projector does not fix a possible OCR typo by copying another receipt. Source text and uncertainty remain available in the fiche. The article list opens on material rows when printed components are detected.
+
+New readings use the normal observation worker. For an existing terminal receipt, a local operator can run the following one-receipt maintenance operation inside the updated worker using only its private database connection:
+
+```text
+dotnet HackthonSpurs.Worker.dll refresh-printed-bom <receipt-uuid>
+```
+
+The operation appends missing component rows only when the stored reading fingerprint and original observations match. Replaying it does not send a document or schedule OCR. Exit 0 means rows were appended; 3 means there was nothing safe to add. The saved original, reading, earlier row keys and review decisions are unchanged. Re-uploading is a separate operation with a separate receipt.
