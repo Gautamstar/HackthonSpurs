@@ -58,7 +58,8 @@ export function TopBar({ onToggleSidebar, sidebarOpen }: TopBarProps) {
           <LockIcon size={14} />
           <span className="vault-status__text">{msg("topBar.localVault")}</span>
         </span>
-        <button type="button" className="btn btn--sm tour-start" onClick={startTour} aria-label={msg("tour.start")}>
+        <button type="button" className="btn btn--sm tour-start" onClick={(event) => startTour(event.currentTarget)}
+          aria-haspopup="dialog" aria-label={msg("tour.start")}>
           <span aria-hidden="true">?</span> <span className="tour-start__label">{msg("tour.startShort")}</span>
         </button>
         <LangToggle />

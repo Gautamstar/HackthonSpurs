@@ -26,6 +26,10 @@ export const TOUR_STEPS: TourStep[] = [
   { route: "#/workspace", targets: [".lang-toggle", ".tour-start"], title: "tour.language.title", body: "tour.language.body" },
 ];
 
-/** Starting the tour from anywhere in the app. */
+/** Event emitted only when the workspace toolbar help control is activated. */
 export const TOUR_EVENT = "origin-vault:start-tour";
-export const startTour = () => window.dispatchEvent(new Event(TOUR_EVENT));
+
+/** Start the optional tour and identify the launcher to receive focus on close. */
+export function startTour(launcher: HTMLButtonElement) {
+  window.dispatchEvent(new CustomEvent(TOUR_EVENT, { detail: launcher }));
+}

@@ -55,7 +55,7 @@ export function AppShell({ active, badges, user, onSignOut, signingOut, children
           {children}
         </main>
       </div>
-      <Tour userId={user.id} />
+      <Tour />
     </div>
   );
 }
