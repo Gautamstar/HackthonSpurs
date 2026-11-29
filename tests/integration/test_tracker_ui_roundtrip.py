@@ -91,8 +91,7 @@ class TrackerUiRoundtrip(unittest.TestCase):
             self.assertNotIn("webReceiptId", call)
             self.assertNotIn("focusRow", call)
         self.assertEqual(api.writes, [])
-        # Reject capture traffic; the pre-existing workspace font stylesheet is unrelated and blocked by the stub too.
-        self.assertLessEqual(set(api.external), {("fonts.googleapis.com", "stylesheet", "GET"), ("fonts.gstatic.com", "font", "GET")})
+        self.assertEqual(api.external, [], "Private material navigation must not request external fonts or captured websites.")
 
     def test_current_priority_can_change_without_restoring_focus_to_a_different_material(self):
         """Restore the original row and show updated shares after an independent current proof change."""

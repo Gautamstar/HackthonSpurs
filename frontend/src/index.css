@@ -1,6 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Lato:wght@400;700;900&display=swap");
-
-/* Color and layout tokens live in styles/theme.css. */
+/* Theme font stacks use locally installed faces; opening a private document must not request a third-party font. */
 
 *,
 *::before,
