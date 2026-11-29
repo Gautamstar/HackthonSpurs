@@ -14,13 +14,13 @@ RECOMMENDED WALKTHROUGH (4 MINUTES)
    The answer to compare against: invoice DEMO-1042; supplier Metales Prisma Demo; one line, PL-204, steel plate
    ("Placa de acero"); lot LT-8821, 10 units, CAD 25.00 per unit, CAD 250.00 total, declared origin Canada ("Canadá").
    The invoice itself is in Spanish on purpose.
-6. Ask the audit agent. Upload SYNTH-FRAME-301-B.xlsx (read locally) and wait a minute for it to be indexed for search.
-   In Documents, open the search tools, type a claim under "Audit a claim against indexed evidence" and click "Run audit".
-   Try: "Every part in SYNTH-FRAME-301 revision B has a documented country of origin."
-   The file gives an origin only for SYN-RAIL (United States), so expect a missing-evidence or mismatch finding
-   for SYN-PIN and SYN-CAP, citing the passages it was read from.
-   Also try: "All UX-271 parts are made in Canada." SYN-UX-CAP-271 has no origin, so the claim is not supported.
+6. Ask the audit agent. After step 5, wait about a minute for the invoice to be indexed for search.
+   In Documents, open "Search and indexing tools", type a claim under "Audit a claim against indexed evidence" and click "Run audit".
+   Try: "The steel plate PL-204 on invoice DEMO-1042 is of Mexican origin."
+   Expect a mismatch finding that cites the invoice line "País de origen declarado | Canadá".
+   Also try: "Invoice DEMO-1042 from Metales Prisma Demo totals CAD 300.00." Expect a mismatch citing "Total facturado | CAD 250.00".
    Audit findings are AI suggestions with sources, not decisions. A person checks each one against the cited file.
+   The audit searches indexed OCR transcripts, so use claims about the scanned invoice.
 
 OPTIONAL TESTS
 - factura-demo-1042.pdf: the same invoice as the PNG, as a PDF. Use it to compare the two formats.
