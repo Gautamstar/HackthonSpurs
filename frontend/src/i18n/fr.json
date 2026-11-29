@@ -1049,6 +1049,7 @@
   "audit.kind.missing_evidence": "preuve manquante",
   "audit.kind.mismatch": "incohérence",
   "audit.kind.stale": "obsolète",
+  "audit.productClaim": "Les matériaux de la pièce {1} du produit {0} sont d’origine canadienne",
   "pp.hsPrivate": "Usage interne uniquement. Ces confirmations ne figurent pas dans les liens destinés aux acheteurs.",
   "pp.hsCodeFor": "Code SH ({0})",
   "search.oneResultFor": "1 résultat pour",

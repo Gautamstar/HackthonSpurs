@@ -16,9 +16,9 @@ function auditSourceHref(documentId: string, locator: string, quote: string): st
 }
 
 /** Audit one claim against indexed evidence; findings stay advisory until a person checks the sources. */
-export function AuditSuggester({ enabled }: { enabled: boolean }) {
+export function AuditSuggester({ enabled, defaultClaim }: { enabled: boolean; defaultClaim?: string }) {
   const { lang, t } = useLang();
-  const [claim, setClaim] = useState("");
+  const [claim, setClaim] = useState(defaultClaim ?? "");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useNotice();
   const [unavailable, setUnavailable] = useState(false);
