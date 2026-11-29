@@ -12,6 +12,7 @@ export interface ObservedField {
 export interface ObservedRow {
   rowKey: string; kind: string; scopeKey: string | null; label: string | null;
   locator: ObservedLocation; fields: ObservedField[]; issues: string[];
+  unavailableValue?: { label: string };
 }
 export interface ObservationPage {
   documentId: string; readingState: JobState; status: string; failureCode: string | null; mediaType: string;

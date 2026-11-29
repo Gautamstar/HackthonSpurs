@@ -1,4 +1,4 @@
-import type { ObservedEvidence, ObservedField, ObservedLocation, RowSelection } from "../../api/observations";
+import type { ObservedEvidence, ObservedField, ObservedLocation, ObservedRow, RowSelection } from "../../api/observations";
 import { ficheSourceHref, receiptLocation, sourceLabel } from "../../data/ficheSource";
 import { withTrackerOrigin, type TrackerOrigin } from "../../data/trackerNavigation";
 import { t } from "../../i18n/messages";
@@ -43,7 +43,12 @@ export function FicheFields({ selection, fields, workIssue, tracker }: {
     </tr>)}</tbody></table></div>;
 }
 
-/** List concrete reported reasons as explanations, without creating a review queue for every value. */
-export function Reasons({ codes }: { codes: string[] }) {
-  return codes.length ? <ul className="fiche-reasons">{codes.map((code, i) => <li key={i}>{term(code)}</li>)}</ul> : null;
+/** Explain codes and, when the read API supplies it, the unavailable value at this row's literal label. */
+export function Reasons({ codes, unavailableValue }: { codes: string[]; unavailableValue?: ObservedRow["unavailableValue"] }) {
+  const label = unavailableValue?.label;
+  const otherReasons = label ? codes.filter(code => code !== "unattributed_text") : codes;
+  return label || otherReasons.length ? <ul className="fiche-reasons">
+    {label && <li>{t("fiche.noVerifiedRowValue", label)}</li>}
+    {otherReasons.map((code, i) => <li key={i}>{term(code)}</li>)}
+  </ul> : null;
 }

@@ -217,6 +217,7 @@
   "fiche.about": "Ce qui a été lu",
   "fiche.guide": "Ces valeurs proviennent de la source. Leur consultation ne nécessite aucune révision ; elles ne prouvent ni l’origine ni la conformité.",
   "fiche.issues": "Points à vérifier",
+  "fiche.noVerifiedRowValue": "Texte lu sur cette ligne : « {0} ». Aucune valeur associée n’a pu être vérifiée sur cette ligne.",
   "fiche.rows": "Lignes repérées",
   "fiche.counts": "{0} lignes source · {1} occurrences de champs",
   "fiche.selected": "Ligne source sélectionnée",

@@ -7,6 +7,7 @@ import unittest
 from urllib.parse import parse_qs, urlsplit
 
 from playwright.sync_api import expect, sync_playwright
+from fiche_unavailable_label_fixture import scan_rows
 
 DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
 DOC = "53f246d2-09db-487c-b961-09c1dfe3fd47"
@@ -27,7 +28,7 @@ class FicheStates(unittest.TestCase):
         cls.browser = driver.chromium.launch(channel=os.environ.get("SPURS_BROWSER_CHANNEL"))
         cls.addClassCleanup(cls.browser.close)
 
-    def open_fixture(self, path, pending=False, lookup="insufficient_identity", paginated=False, row_level=False):
+    def open_fixture(self, path, pending=False, lookup="insufficient_identity", paginated=False, row_level=False, scan=False):
         """Serve static assets and synthetic endpoint responses entirely in the test browser context."""
         context = self.browser.new_context(locale="en-US", viewport={"width": 390, "height": 844}, color_scheme="dark",
                                            service_workers="block")
@@ -62,6 +63,10 @@ class FicheStates(unittest.TestCase):
                             items=[] if waiting else [ROW], nextCursor=None)
                 if row_level and not waiting:
                     body["items"] = [ROW | {"locator": {"kind": "csvCell", "row": 2}}]
+                if scan:
+                    items = scan_rows(parse_qs(url.query).get("rowKey", [None])[0])
+                    body.update(mediaType="application/pdf", readerVersion="local-pdf/1:tesseract", rowCount=2,
+                                observedRows=2, fieldCount=2, issues=["unattributed_text"], items=items)
                 if paginated and "rowKey=" not in url.query:
                     cursor = parse_qs(url.query).get("cursor", [""])[0]
                     number = {"": 1, "Y" * 32: 2, "Z" * 32: 3}[cursor]
@@ -149,6 +154,28 @@ class FicheStates(unittest.TestCase):
         rows.get_by_role("link", name="Invented spacer").click()
         expect(page.locator("article.fiche")).to_contain_text("CSV row 2 · See exact locations in the individual fields.")
         expect(page.locator("article.fiche table a[href*='/csv/2?']")).to_have_count(1)
+
+    def test_scan_names_unavailable_value_only_on_its_cited_label(self):
+        """Keep visible text and unverified field value distinct in both the list and its selected physical row."""
+        page, calls = self.open_fixture("/fiche", scan=True)
+        reason = "Text read on this row: “Article”. No associated value could be verified here."
+        rows = page.locator(".fiche-rows")
+        genuine = rows.get_by_role("link", name="Article", exact=True)
+        ordinary = rows.get_by_role("link", name="PAGE ROGNEE", exact=True).locator("..")
+        expect(ordinary.get_by_text(reason, exact=True)).to_have_count(0)
+        expect(genuine.locator("..").get_by_text(reason, exact=True)).to_be_visible()
+        cite = "Page 3 · fragment 3 · visual row 2"
+        expect(genuine.locator("..").get_by_role("link", name=cite, exact=True)).to_be_visible()
+        genuine.press("Enter")
+        selected = page.locator("article.fiche")
+        expect(selected.get_by_role("heading", name="Article", exact=True)).to_be_focused()
+        expect(selected.get_by_text(reason, exact=True)).to_be_visible()
+        expect(selected.get_by_role("link", name=cite, exact=True).first).to_be_visible()
+        raw_row = selected.get_by_role("rowheader", name="Source text", exact=True).locator("..")
+        expect(raw_row.locator("td").first).to_have_text("Article")
+        expect(selected.get_by_role("rowheader", name="Part identifier", exact=True)).to_have_count(0)
+        expect(selected.get_by_text("Part of a row may be cut off or unclassified.", exact=True)).to_have_count(0)
+        self.assertFalse(any(method != "GET" for method, _ in calls))
 
     def test_stale_pinned_row_cannot_show_sibling(self):
         """A stale generation must show a recoverable refusal rather than quietly reopening the first available row."""

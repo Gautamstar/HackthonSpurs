@@ -217,6 +217,7 @@
   "fiche.about": "What we read",
   "fiche.guide": "These values come from the source. They can be inspected before review and do not establish origin or compliance.",
   "fiche.issues": "What needs checking",
+  "fiche.noVerifiedRowValue": "Text read on this row: “{0}”. No associated value could be verified here.",
   "fiche.rows": "Located rows",
   "fiche.counts": "{0} source rows · {1} field occurrences",
   "fiche.selected": "Selected source row",

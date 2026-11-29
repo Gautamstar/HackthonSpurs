@@ -7,6 +7,13 @@ or writes review, evidence links, reliance decisions or public passports. A
 successful extraction is **not** an attestation, compliance status or evidence of
 certificate applicability.
 
+For an isolated OCR row such as **Article**, the list and its selected detail
+can show both the exact text that was read and that no associated value was
+verified **on that row**. Follow the adjacent page and row citation to check
+the original evidence. This notice does not classify the text as a part number,
+diagnose a cropped document, or require an attestation. A value in another
+row is neither attached nor declared missing.
+
 ## Lifecycle and recovery
 
 - The leased technical publication and new projection run are written in the same

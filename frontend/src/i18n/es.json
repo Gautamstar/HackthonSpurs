@@ -217,6 +217,7 @@
   "fiche.about": "Qué se leyó",
   "fiche.guide": "Estos valores proceden de la fuente. Puedes consultarlos antes de la revisión; no demuestran origen ni cumplimiento.",
   "fiche.issues": "Qué necesita atención",
+  "fiche.noVerifiedRowValue": "Texto leído en esta fila: «{0}». No se pudo verificar un valor asociado en esta fila.",
   "fiche.rows": "Filas localizadas",
   "fiche.counts": "{0} filas de origen · {1} valores de campo",
   "fiche.selected": "Fila de origen seleccionada",

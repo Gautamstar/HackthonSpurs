@@ -72,7 +72,8 @@ export function DocumentFiche({ documentId, rowKey, projectionVersion, canManage
       {issue !== undefined && <SelectedWorkIssue code={issue} issues={selected.issues} />}
       {selected.kind === "material" && validCaseRow(selection) && <a href={withTrackerOrigin(proofHref(selection) + (cursor ? "&after=" + cursor : "") + (workIssue ? "&issue=" + workIssue : ""), tracker)}>
         {t("proof.open")}</a>}
-      {selected.issues.length > 0 && <aside><h2>{t("fiche.issues")}</h2><Reasons codes={selected.issues} /></aside>}
+      {(selected.issues.length > 0 || selected.unavailableValue) && <aside><h2>{t("fiche.issues")}</h2>
+        <Reasons codes={selected.issues} unavailableValue={selected.unavailableValue} /></aside>}
       {canManage && selected.kind !== "header" && <SaveWork selection={selection} issues={selected.issues} initialIssue={workIssue} />}
       <FicheFields selection={selection} fields={selected.fields} workIssue={workIssue} tracker={tracker} />
       <FicheRelations selection={selection} workIssue={workIssue} tracker={tracker} />
@@ -84,7 +85,7 @@ export function DocumentFiche({ documentId, rowKey, projectionVersion, canManage
             {row.label || term(row.kind)}</a>
           <span>{term(row.kind)} · <SourceLink selection={{ documentId, rowKey: row.rowKey,
             projectionVersion: doc.projectionVersion }} locator={row.locator} fields={row.fields} /></span>
-          <Reasons codes={row.issues} />
+          <Reasons codes={row.issues} unavailableValue={row.unavailableValue} />
         </li>)}</ul></section> : !isPending(doc) && <p>{t("fiche.empty")}</p>}
       {(cursor || doc.nextCursor) && <nav className="fiche-actions" aria-label={t("fiche.rows")}>
         {cursor && <a href={pageHref(documentId, previous)} onClick={event =>
