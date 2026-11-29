@@ -1,3 +1,4 @@
+import { t } from "../i18n/messages";
 import { t as msg } from "../i18n/messages";
 import { setPublicLanguage, type Language } from "../i18n/locale";
 import { useEffect, useLayoutEffect } from "react";
@@ -33,6 +34,7 @@ export function PublicPassport({ passport, productId, share, lots, language }: P
   return (
     <div className="theme-light" style={{ minHeight: "100%", background: "var(--bg)" }}>
       <div style={{ maxWidth: 560, margin: "0 auto", minHeight: "100%" }}>
+        <p className="notice">{t("hybrid.demoPublic")}</p>
         <PassportView passport={passport} shared={shared} showLots={lots} />
       </div>
     </div>

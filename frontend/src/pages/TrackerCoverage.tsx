@@ -34,21 +34,31 @@ export function TrackerCoverage({ result }: { result: TrackerResult }) {
   ];
   return <section className="panel private-proof" aria-labelledby="tracker-coverage">
     <h2 id="tracker-coverage">{t("tracker.coverage")}</h2>
-    <p>{t("tracker.coverageDefinition")}</p>
-    <dl className="tracker-metrics">
+
+    <dl className="tracker-metrics tracker-metrics--headline">
       <div><dt>{t("tracker.evidenceCoverage")}</dt>
         <dd>{coveragePercent(denominatorComplete, result.evidenceCoveragePercent)}</dd></div>
       <div><dt>{t("tracker.regionalEvidenceCoverage")}</dt>
         <dd>{coveragePercent(denominatorComplete, result.regionalEvidencePercent)}</dd></div>
-      {amounts.map(([label, amount]) => <div key={label}>
-        <dt>{t(label)}</dt><dd>{trackerAmount(amount, currency)}</dd>
-      </div>)}
+      <div><dt>{t("hybrid.unknownCoverage")}</dt>
+        <dd>{coveragePercent(denominatorComplete, result.totalValue !== null && result.totalValue > 0 && result.unknownOriginValue !== null
+          ? result.unknownOriginValue / result.totalValue * 100 : null)}</dd></div>
     </dl>
-    <p>{t("tracker.costCount", costedLineCount, missingCostLineCount)}</p>
-    {!denominatorComplete && <p role="status">{t("tracker.incompleteDenominator")}</p>}
+    <p>{t("tracker.denominator")}: {trackerAmount(denominatorComplete ? result.totalValue : null, currency)}</p>
     <p className="notice">{t("tracker.notRvc")}</p>
-    <h3>{t("tracker.finishedUnitCost")}</h3>
-    <p>{t(`tracker.compatibility.${result.costCompatibility}`)}</p>
-    {result.costingReceiptId && <TrackerCostRecord cost={result.finishedUnitCost} label="tracker.costingCitation" />}
+    {!denominatorComplete && <p role="status">{t("tracker.incompleteDenominator")}</p>}
+    {result.costCompatibility === "revision_mismatch" && <p role="status">{t("tracker.compatibility.revision_mismatch")}</p>}
+    <details><summary>{t("hybrid.costBasis")}</summary>
+      <p>{t("tracker.coverageDefinition")}</p>
+      <dl className="tracker-metrics">
+        {amounts.map(([label, amount]) => <div key={label}>
+          <dt>{t(label)}</dt><dd>{trackerAmount(amount, currency)}</dd>
+        </div>)}
+      </dl>
+      <p>{t("tracker.costCount", costedLineCount, missingCostLineCount)}</p>
+      <h3>{t("tracker.finishedUnitCost")}</h3>
+      <p>{t(`tracker.compatibility.${result.costCompatibility}`)}</p>
+      {result.costingReceiptId && <TrackerCostRecord cost={result.finishedUnitCost} label="tracker.costingCitation" />}
+    </details>
   </section>;
 }

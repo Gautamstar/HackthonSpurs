@@ -56,40 +56,14 @@ export function Documents({ documentId, locator, canUpload, rememberReceipt }: D
       <header className="docs__hero">
         <div>
           <h1>{t("docs.title")}</h1>
-          <p className="docs__subtitle">{t(real ? "docs.subtitle" : "documents.mockModeResultsAreInventedKeptIn")}</p>
+          <p className="docs__subtitle">{t(real ? "hybrid.inboxIntro" : "documents.mockModeResultsAreInventedKeptIn")}</p>
         </div>
         {real && <button type="button" className="btn btn--sm" onClick={() => setRefresh((n) => n + 1)}>{t("docs.refresh")}</button>}
       </header>
-      {real && <section className="docs__metrics" aria-label={t("docs.indexingStatus")}>
-        <div className="docs__metric">
-          <span className="docs__metric-label">{t("docs.embeddings")}</span>
-          <span className={`stamp ${stats?.embeddingsConfigured ? "docs__stamp--ok" : "docs__stamp--warn"}`}>
-            {stats ? (stats.embeddingsConfigured ? stats.model : t("docs.off")) : loadingState}
-          </span>
-        </div>
-        <div className="docs__metric">
-          <span className="docs__metric-label">{t("docs.visionOcr")}</span>
-          <span className={`stamp ${stats?.visionOcrConfigured ? "docs__stamp--ok" : "docs__stamp--muted"}`}>
-            {typeof stats?.visionOcrConfigured === "boolean" ? (stats.visionOcrConfigured ? (stats.visionModel ?? t("docs.enabled")) : t("docs.off")) : "—"}
-          </span>
-        </div>
-        <div className="docs__metric">
-          <span className="docs__metric-label">{t("docs.indexedDocs")}</span>
-          <span className="docs__metric-value">{stats ? `${stats.indexedDocuments} / ${stats.totalDocuments}` : "—"}</span>
-        </div>
-        <div className="docs__metric">
-          <span className="docs__metric-label">{t("docs.vectorChunks")}</span>
-          <span className="docs__metric-value">{stats ? stats.totalChunks.toLocaleString(getLanguage()) : "—"}</span>
-        </div>
-      </section>}
       {statsError && <div className="docs__alert docs__alert--error" role="alert">
         {t("documentsSearch.cannotCheckSearchAvailabilityRefreshToTry")}
       </div>}
       {!canUpload && <p className="notice">{t("documents.readOnlyAccessOpenAReceiptLink")}</p>}
-      <div className="docs__workspace">
-        {real && <SemanticSearchPanel enabled={stats?.embeddingsConfigured === true} />}
-        {canUpload && <DocumentUploadPanel onSelect={startUpload} onAccepted={openReceipt} />}
-      </div>
       {documentId && (isReceiptId(documentId)
         ? <>
           <p><a href={receiptHref("review", documentId)}>{t(real ? "receiptReview.openReview" : "intake.reviewYourUploads")}</a></p>
@@ -97,8 +71,38 @@ export function Documents({ documentId, locator, canUpload, rememberReceipt }: D
             onVerified={real ? rememberReceipt : undefined} />
         </>
         : <p className="docs__alert docs__alert--error" role="alert">{t("documents.invalidDocumentLink")}</p>)}
-      {real && canUpload && <StorageBucketPanel refreshKey={refresh} />}
-      {real && !documentId && <DocumentInventory key={refresh} screen="documents" />}
+      {real && (documentId ? <a href="#/documents">{t("hybrid.allDocs")}</a> :
+        <button className="btn btn--sm" onClick={() => document.getElementById("hybrid-inventory")?.focus()}>{t("hybrid.skipInventory")}</button>)}
+      <div className={documentId ? "hybrid-docs-reading" : "hybrid-docs-inbox"}>
+        {canUpload && <DocumentUploadPanel onSelect={startUpload} onAccepted={openReceipt} />}
+        {real && !documentId && <div tabIndex={-1} id="hybrid-inventory"><DocumentInventory key={refresh} screen="documents" /></div>}
+      </div>
+      {real && <details className="panel hybrid-tools"><summary>{t("hybrid.searchTools")}</summary>
+        <SemanticSearchPanel enabled={stats?.embeddingsConfigured === true} />
+        {real && <section className="docs__metrics" aria-label={t("docs.indexingStatus")}>
+          <div className="docs__metric">
+            <span className="docs__metric-label">{t("docs.embeddings")}</span>
+            <span className={`stamp ${stats?.embeddingsConfigured ? "docs__stamp--ok" : "docs__stamp--warn"}`}>
+              {stats ? (stats.embeddingsConfigured ? stats.model : t("docs.off")) : loadingState}
+            </span>
+          </div>
+          <div className="docs__metric">
+            <span className="docs__metric-label">{t("docs.visionOcr")}</span>
+            <span className={`stamp ${stats?.visionOcrConfigured ? "docs__stamp--ok" : "docs__stamp--muted"}`}>
+              {typeof stats?.visionOcrConfigured === "boolean" ? (stats.visionOcrConfigured ? (stats.visionModel ?? t("docs.enabled")) : t("docs.off")) : "—"}
+            </span>
+          </div>
+          <div className="docs__metric">
+            <span className="docs__metric-label">{t("docs.indexedDocs")}</span>
+            <span className="docs__metric-value">{stats ? `${stats.indexedDocuments} / ${stats.totalDocuments}` : "—"}</span>
+          </div>
+          <div className="docs__metric">
+            <span className="docs__metric-label">{t("docs.vectorChunks")}</span>
+            <span className="docs__metric-value">{stats ? stats.totalChunks.toLocaleString(getLanguage()) : "—"}</span>
+          </div>
+        </section>}
+        {canUpload && <StorageBucketPanel refreshKey={refresh} />}
+      </details>}
     </section>
   );
 }
