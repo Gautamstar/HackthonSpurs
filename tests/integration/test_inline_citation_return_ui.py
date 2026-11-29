@@ -35,7 +35,9 @@ class InlineCompareStub(SelectedOriginConflictStub):
         view = super().applicability(document)
         other = FIRST if document == MATERIAL else MATERIAL
         check = origin_check(document, other)
-        view["suggestions"][0]["checks"] = [check]
+        same = dict(field="partId", equal=True, source=[placed(SHEET[document], "D4", "SYN-SPACER")],
+                    target=[placed(SHEET[other], "D5", "SYN-SPACER")])
+        view["suggestions"][0]["checks"] = [same, check]
         if self.alternate and document == MATERIAL:
             rival = dict(target=reference(SECOND) | {"label": "Spare declaration"},
                          state="restricted", reasons=[BLOCKER], checks=[check])
@@ -83,6 +85,7 @@ class InlineCitationReturn(unittest.TestCase):
     def open_disclosure(self, disclosure, cite, keyboard=True):
         """Activate a cited value using the same DOM control a user sees."""
         disclosure.locator("summary").press("Enter")
+        expect(disclosure.get_by_role("heading", level=3).first).to_have_text("Declared origin · Values differ")
         link = disclosure.get_by_role("link", name=f"{SHEET[cite]} · {ORIGIN_CELL[cite]}", exact=True)
         href = link.get_attribute("href")
         if keyboard:
@@ -119,6 +122,8 @@ class InlineCitationReturn(unittest.TestCase):
                         back.tap()
                     expect(page).to_have_url(start)
                     expect(disclosure).to_have_js_property("open", True)
+                    expect(disclosure.get_by_role("heading", level=3)).to_have_count(2)
+                    expect(disclosure.get_by_role("heading", level=3).last).to_contain_text("Values match")
                     expect(link).to_be_focused()
                     expect(link).to_be_in_viewport(ratio=1)
                     expect(link).to_have_css("outline-style", "solid")

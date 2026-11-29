@@ -9,6 +9,7 @@ import uuid
 
 from playwright.sync_api import expect, sync_playwright
 
+from certificate_origin_directory import identical_scope_certificates, observe_origin_choices
 from document_fixtures import form
 from origin_vault_fixtures import XLSX, ambiguous_book, certificates, clean_bom
 from product_proof_fixture import login, workspace
@@ -174,6 +175,16 @@ class WorkspaceBusinessDirectory(unittest.TestCase):
         expect(page).to_have_url(re.compile(re.escape(document) + "/fiche$"))
         expect(page.get_by_text("SYN-NEW-RECEIPT", exact=False).first).to_be_visible(timeout=30000)
         expect(page.locator("input[type=file]")).to_have_count(0)
+
+    def test_same_part_certificates_can_be_chosen_by_the_printed_origin(self):
+        """A reader chooses by the reported country, not the worksheet address, without guessing a missing origin."""
+        publish(self.base, login(self.base), "synthetic-same-part.xlsx", XLSX, identical_scope_certificates())
+        page = self.page(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, color_scheme="dark")
+        expect(page.get_by_role("heading", level=1, name="Documents", exact=True)).to_be_visible()
+        writes = []
+        page.on("request", lambda r: writes.append(r.method) if "/api/" in r.url and r.method != "GET" else None)
+        observe_origin_choices(page, self.capture)
+        self.assertEqual(writes, [])
 
 
 if __name__ == "__main__":

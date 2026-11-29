@@ -25,6 +25,19 @@ const COLUMNS: Record<DirectoryCollection, readonly FieldName[]> = {
   exceptions: ["productId", "revision", "partId"],
 };
 
+/** Show only the origin readings on this declaration row, never an inferred country or proof verdict. */
+function DeclaredOrigin({ fields }: Pick<DirectoryEntry, "fields">) {
+  const readings = fields.filter(({ field }) => field === "declaredOrigin");
+  const literals = [...new Set(readings.flatMap(({ literal }) => literal?.trim() ? [literal] : []))];
+  const problem = readings.some(({ status }) => status === "conflict") ? "fiche.term.conflict" :
+    readings.some(({ status }) => status === "unresolved") ? "fiche.term.unresolved" : undefined;
+  return <span className="directory__meta">
+    {t("directory.field.origin")}: <span>{literals.length ?
+      literals.join(" · ") : t("directory.originNotShown")}</span>
+    {problem && <> · {t(problem)}</>}
+  </span>;
+}
+
 /** Render available literals verbatim; use explicit unknowns for important absent summary fields. */
 function FieldSummary({ collection, entry }: { collection: DirectoryCollection; entry: DirectoryEntry }) {
   const shown = COLUMNS[collection].flatMap((name) => {
@@ -73,6 +86,7 @@ export function DirectoryTable({ collection, items, onOpen }: {
             <a href={href} data-directory-focus={entry.id} onClick={(event) => remember(event, entry, onOpen)}>
               {directoryTitle(entry, collection)}
               {revision && <> · {t("directory.revision", revision)}</>}
+              {collection === "certificates" && <DeclaredOrigin fields={entry.fields} />}
             </a>
             {(entry.label || documents && entry.kind !== "document") &&
               <span className="directory__meta">{directoryKind(entry.kind)}</span>}

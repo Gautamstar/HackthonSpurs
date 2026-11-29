@@ -141,6 +141,7 @@
   "directory.unknownFormat": "format inconnu",
   "directory.untitled": "Document {0} sans titre",
   "directory.notIdentified": "Non identifié",
+  "directory.originNotShown": "Non identifiée dans ce résumé",
   "directory.noLocation": "Aucun emplacement identifié dans la source",
   "directory.noSummary": "Aucun autre détail disponible",
   "directory.moreIssues": "Ouvrez le dossier pour en savoir plus.",

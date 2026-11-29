@@ -86,6 +86,17 @@ receipt. The directory never joins documents by filename, display label or
 printed line number alone. **Product lines** remains the existing authorized
 registered-line view at `#/products/lines`.
 
+In **Certificates**, compare the declared origins as printed before opening
+a row. Two declarations for the same part, supplier, lot and dates can report
+different origins. The summary preserves distinct literals on each row, marks
+conflicts reported by the reader, and distinguishes an unidentified summary
+value from a finding about the whole original. It does not attest origin or
+change coverage.
+
+Within a row's **Compare cited values** disclosure, differences come before
+matches. Both sides keep their own physical citations, including for fields
+that agree. The order guides inspection, not eligibility or authority.
+
 Browser Back or the named **Back to** link can restore filters, cursor and row
 focus within the same signed-in tab. Private query text and cursor history
 remain in bounded memory; they are not saved in the URL or browser storage.

@@ -25,7 +25,8 @@ function ComparedValues({ checks, here, other, tracker, recordedLink }: {
 }) {
   const disclosure = comparisonDisclosureKey([recordedLink ? "recorded" : "proposed", recordedLink ?? "",
     other.documentId, other.projectionVersion, other.rowKey]);
-  return <details data-fiche-comparison={disclosure}><summary>{t("fiche.why")}</summary>{checks.map((c, i) => <section key={i}>
+  const differencesFirst = [...checks.filter(c => !c.equal), ...checks.filter(c => c.equal)];
+  return <details data-fiche-comparison={disclosure}><summary>{t("fiche.why")}</summary>{differencesFirst.map((c, i) => <section key={i}>
     <h3>{term(c.field)} · {t(c.equal ? "fiche.match" : "fiche.different")}</h3>
     <p>{t("fiche.this")}</p><EvidenceList selection={here} evidence={c.source} tracker={tracker} />
     <p>{t("fiche.other")}</p><EvidenceList selection={other} evidence={c.target} />

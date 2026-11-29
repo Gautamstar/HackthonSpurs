@@ -141,6 +141,7 @@
   "directory.unknownFormat": "unknown format",
   "directory.untitled": "Untitled {0} document",
   "directory.notIdentified": "Not identified",
+  "directory.originNotShown": "Not identified in this summary",
   "directory.noLocation": "No source location identified",
   "directory.noSummary": "No other summary details available",
   "directory.moreIssues": "Open the record for more details.",
