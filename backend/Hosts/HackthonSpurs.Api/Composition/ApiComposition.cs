@@ -52,6 +52,8 @@ internal static class ApiComposition
         builder.Services.AddScoped<IDocumentReads, PostgresDocumentReads>();
         builder.Services.AddScoped<IDocumentInventoryReads, PostgresDocumentInventoryReads>();
         builder.Services.AddScoped<IEvidenceDirectoryReads, PostgresEvidenceDirectoryReads>();
+        builder.Services.AddScoped<IWorkspaceAutomationReads, PostgresWorkspaceAutomationReads>();
+        builder.Services.AddScoped<WorkspaceAutomationQueries>();
         builder.Services.AddScoped<ExtractEvidenceCandidates>();
         builder.Services.AddScoped<ReviewSources>();
         builder.Services.AddScoped<CandidateReviewQueries>();

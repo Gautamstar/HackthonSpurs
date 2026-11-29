@@ -1251,6 +1251,9 @@
     "Aliases": "article=partId|ligne=lineId|référence=partId|reference=partId|quantité=quantity|unité=quantityUnit|coût unitaire=unitCost|coût étendu=extendedCost|devise=currency|révision=revision|revision=revision|origine=declaredOrigin|fournisseur=supplier|nº de lot=lotId",
     "BasisDatePrefix": "Cost basis date:"
   },
+  "WorkspaceAutomationWire": {
+    "Route": "/api/workspace/automation-summary"
+  },
   "EvidenceDirectoryWire": {
     "Route": "/api/workspace/evidence/{collection}",
     "Documents": "documents",

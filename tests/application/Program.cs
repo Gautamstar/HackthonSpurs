@@ -5,6 +5,7 @@ await SearchChecks.RunAsync();
 await ReadingChecks.RunAsync();
 await IndexingChecks.RunAsync();
 await WorkspaceChecks.RunAsync();
+await WorkspaceAutomationChecks.RunAsync();
 await WorkContinuationChecks.RunAsync();
 await MirrorChecks.RunAsync();
 await CandidateChecks.RunAsync();

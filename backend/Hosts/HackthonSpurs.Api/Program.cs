@@ -15,6 +15,7 @@ ApiPipeline.Configure(app);
 WorkspaceEndpoints.Map(app);
 WorkContinuationEndpoints.Map(app);
 EvidenceDirectoryEndpoints.Map(app);
+WorkspaceAutomationEndpoints.Map(app);
 DocumentEndpoints.Map(app);
 ProductLineEndpoints.Map(app);
 SearchEndpoints.Map(app);

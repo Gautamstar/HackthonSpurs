@@ -1040,6 +1040,11 @@ public static class ObservationHeaders
     public const string BasisDatePrefix = "Cost basis date:";
 }
 
+public static class WorkspaceAutomationWire
+{
+    public const string Route = "/api/workspace/automation-summary";
+}
+
 public static class EvidenceDirectoryWire
 {
     public const string Route = "/api/workspace/evidence/{collection}";

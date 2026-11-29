@@ -8,6 +8,27 @@
 
 Sign in (`POST /api/auth/login`), then use the same-origin HttpOnly cookie for all document and account requests. Send `X-Workspace-Request: 1` on every POST/PATCH, including login and search. A reader may search, follow a receipt or inspect its review history, but may not upload or save a decision. See [workspace roles and provisioning](../workspace-access.md) and the [schema](openapi.json) for the user-management contract. Treat 401 as an expired/missing session and 403 as a refusal, not a retryable document-processing error. Unauthenticated legacy callers must sign in; document success payloads have not changed.
 
+### Private automation summary
+
+`GET /api/workspace/automation-summary` gives authenticated readers and administrators one workspace-wide,
+`Cache-Control: no-store` snapshot. No list filters, per-page totals, or cursor apply. Each admitted receipt
+counts once. Replaying an admission or retaining more than one publication generation does not add counts.
+The server uses the current observation projection version and the same durable states as the Documents directory.
+
+| Field | What it counts |
+|---|---|
+| `totalDocuments` | All admitted documents; equals the sum of the five mutually exclusive buckets. |
+| `availableDocuments` | The current provisional result is available. |
+| `partialDocuments` | The current provisional result is partial. |
+| `pendingDocuments` | Queued, processing, awaiting reading, or awaiting the current projection (including a completed technical reading with no current observation run). |
+| `unavailableDocuments` | Current unavailable projection, or a failed technical reading without a current observation run. |
+| `unclassifiedDocuments` | Current unclassified projection, or any unfamiliar durable status. Such a status is never promoted to available or omitted from the total. |
+
+An empty workspace returns six zeros. A missing or expired session returns 401, and a temporary storage or
+database outage returns 503, not six zeros. These counts describe automation progress, not evidence approval,
+cost or regional coverage, or a legal determination. The endpoint reads no original files, extracted content,
+proof assertions, or case history and starts no work.
+
 ### Private work continuation
 
 Use `GET /api/workspace/continuation` after sign-in to offer the current account's exact saved task.

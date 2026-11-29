@@ -75,7 +75,15 @@ $directory = $spec.paths['/api/workspace/evidence/{collection}'].get
 $applicability = $spec.paths['/api/documents/{id}/applicability'].get
 $continuation = $spec.paths['/api/workspace/continuation']
 $caseRoute = $spec.paths['/api/documents/{id}/proof-case']
-Require ($spec.paths.Count -eq 35 -and $caseRoute.get -and $caseRoute.post -and $continuation.get -and $continuation.post -and $applicability -and $directory -and $observations -and $tracker -and $trackerScopes -and $spec.paths['/api/product-lines/{id}/history'].get -and $spec.paths['/api/documents'].get -and $spec.paths['/api/product-lines'].post -and $spec.paths['/api/product-lines/{id}'].get -and $spec.paths['/api/product-lines/{id}/links'].post -and $spec.paths['/api/product-lines/{id}/reliance'].post -and $reviews -and $reviewDetail -and $reviewSave -and $chunks -and $reindex -and $upload -and $status -and $result -and $candidates -and $index -and $search -and $stats) 'Unexpected public routes.'
+$automation = $spec.paths['/api/workspace/automation-summary']
+Require ($automation.Count -eq 1 -and $automation.get.responses['200'].headers['Cache-Control'] -and
+    $automation.get.responses['401'] -and $automation.get.responses['503']) 'The automation summary must remain private and read-only.'
+foreach ($example in $automation.get.responses['200'].content['application/json'].examples.Values) {
+    $v = $example.value
+    Require ($v.totalDocuments -eq ($v.availableDocuments + $v.partialDocuments + $v.pendingDocuments +
+        $v.unavailableDocuments + $v.unclassifiedDocuments)) 'Automation buckets must partition the whole workspace.'
+}
+Require ($spec.paths.Count -eq 36 -and $caseRoute.get -and $caseRoute.post -and $continuation.get -and $continuation.post -and $applicability -and $directory -and $observations -and $tracker -and $trackerScopes -and $spec.paths['/api/product-lines/{id}/history'].get -and $spec.paths['/api/documents'].get -and $spec.paths['/api/product-lines'].post -and $spec.paths['/api/product-lines/{id}'].get -and $spec.paths['/api/product-lines/{id}/links'].post -and $spec.paths['/api/product-lines/{id}/reliance'].post -and $reviews -and $reviewDetail -and $reviewSave -and $chunks -and $reindex -and $upload -and $status -and $result -and $candidates -and $index -and $search -and $stats) 'Unexpected public routes.'
 Require ($upload.parameters[0].name -ceq 'Idempotency-Key' -and $upload.parameters[0].required) 'Missing upload key.'
 $ocr = $upload.parameters | Where-Object name -CEQ 'X-OCR-Provider'
 Require ($ocr -and !$ocr.required -and $ocr.schema.enum -ccontains 'spur') 'SPUR must be an explicit optional header.'
@@ -154,7 +162,7 @@ Require (-not (Matches-Schema $spec.components.schemas.ObservedUnavailableValue 
 $typedLabel = $ocrLabel.unavailableValue.Clone()
 $typedLabel.field = 'partId'
 Require (-not (Matches-Schema $spec.components.schemas.ObservedUnavailableValue $typedLabel)) 'A standalone title or homonym cannot be assigned a field.'
-foreach ($op in @($caseRoute.get, $caseRoute.post, $continuation.get, $continuation.post, $applicability, $directory, $observations, $upload, $status, $result, $candidates, $reviews, $reviewDetail, $reviewSave, $index, $search, $stats, $chunks, $reindex)) {
+foreach ($op in @($caseRoute.get, $caseRoute.post, $continuation.get, $continuation.post, $applicability, $directory, $automation.get, $observations, $upload, $status, $result, $candidates, $reviews, $reviewDetail, $reviewSave, $index, $search, $stats, $chunks, $reindex)) {
     foreach ($entry in $op.responses.GetEnumerator()) {
         $response = $entry.Value
         if ($response.'$ref') { $response = Resolve-LocalRef $response.'$ref' }

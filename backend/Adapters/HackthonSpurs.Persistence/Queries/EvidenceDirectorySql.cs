@@ -8,7 +8,8 @@ internal static class EvidenceDirectorySql
           SELECT d."Id" AS document_id, d."State" AS reading_state, d."MediaType" AS media_type, d."CreatedAt" AS created_at,
             run.projection_version,
             COALESCE(run.outcome,run.queue_state,CASE d."State" WHEN 'Failed' THEN 'unavailable'
-              WHEN 'Completed' THEN 'awaiting_projection' ELSE 'awaiting_reading' END) AS status,
+              WHEN 'Completed' THEN 'awaiting_projection' WHEN 'Queued' THEN 'awaiting_reading'
+              WHEN 'Processing' THEN 'awaiting_reading' ELSE 'unclassified' END) AS status,
             COALESCE(CASE WHEN d."FailureCode" IS NOT NULL THEN jsonb_build_array(d."FailureCode") END, run.issues, '[]'::jsonb) AS run_issues
           FROM document_jobs d LEFT JOIN document_observation_runs run
             ON run.document_id=d."Id" AND run.projection_version=$10
