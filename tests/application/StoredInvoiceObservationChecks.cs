@@ -35,10 +35,12 @@ internal static class StoredInvoiceObservationChecks
     {
         var projected = Project(Invoice);
         var material = projected.Rows.Single(item => item.Kind == ObservationWire.Material);
-        Check.Require(projected.Outcome == ObservationWire.Partial &&
+        Check.Require(projected.Outcome == ObservationWire.Available &&
+            projected.Issues.Contains(ObservationWire.Unattributed) &&
+            projected.Rows.Any(row => row.Issues.Contains(ObservationWire.Unattributed)) &&
             projected.Issues.Contains(Errors.OcrRecordBoundariesUnverified.Code) &&
             !projected.Rows.Any(row => row.Kind == ObservationWire.Declaration),
-            "An invoice can add a material without laundering the original OCR warning into origin evidence.");
+            "A complete invoice is available while retaining the whole OCR warning and physical row details without proving origin.");
         Check.Require(material.RowKey == "page/1/1/13//invoice-item" && material.ScopeKey is null &&
             material.Locator is { Page: 1, Fragment: 1, Line: 13, Row: null } &&
             projected.Rows[^1] == material &&
@@ -72,11 +74,23 @@ internal static class StoredInvoiceObservationChecks
             "A second fragment or page prevents treating a whole invoice total as one material.");
         foreach (string unmatched in new[] { "CAD 30.00", "USD 29.00", "$29.00", "CAD 29.000000000000000000001" })
         {
-            var mismatch = Project(Invoice.Replace("CAD 29.00", unmatched)).Rows.Single(row => row.Kind == ObservationWire.Material);
-            Check.Require(mismatch.Fields.All(field => field.Field != CandidateFields.ExtendedCost) &&
+            var checkedInvoice = Project(Invoice.Replace("CAD 29.00", unmatched));
+            var mismatch = checkedInvoice.Rows.Single(row => row.Kind == ObservationWire.Material);
+            Check.Require(checkedInvoice.Outcome == ObservationWire.Partial &&
+                mismatch.Fields.All(field => field.Field != CandidateFields.ExtendedCost) &&
                 mismatch.Issues.Contains(ObservationWire.MissingPriceBasis),
                 "A printed total that cannot be attributed exactly stays only in the original lines, never an item cost.");
         }
+        foreach (var source in new[] {
+            Invoice.Replace("Fecha: 19 de octubre de 2026", string.Empty),
+            Invoice.Replace("Proveedor Inventado", string.Empty),
+            Invoice.Replace("Canadá", "Inconnu")
+        })
+            Check.Require(Project(source).Outcome != ObservationWire.Available,
+                "Missing or unresolved invoice fields never count as OK.");
+        var warned = Project(Invoice, extraWarning: Errors.NoReadableText.Code);
+        Check.Require(warned.Outcome == ObservationWire.Partial && warned.Issues.Contains(Errors.NoReadableText.Code),
+            "An actionable technical warning remains partial even if all located article fields are complete.");
     }
 
     /// <summary>Check meaning, preservation of the source literal and the original transcript line for field of the item.</summary>
@@ -89,8 +103,8 @@ internal static class StoredInvoiceObservationChecks
             $"An invoice must retain literal, normalized value and own physical line for {field}.");
     }
 
-    /// <summary>Project a synthetic OCR publication with known payload and an optional separate text page.</summary>
-    private static ObservationProjection Project(string text, bool continuation = false)
+    /// <summary>Project text with optional continuation and a separate stored diagnostic, without running OCR.</summary>
+    private static ObservationProjection Project(string text, bool continuation = false, string? extraWarning = null)
     {
         var id = Guid.NewGuid();
         object[] fragments = continuation
@@ -98,7 +112,8 @@ internal static class StoredInvoiceObservationChecks
         return DocumentObservationParser.Project(id, JsonSerializer.Serialize(new
         {
             documentId = id, version = Wire.Version, readerVersion = Wire.SpurPrefix + "synthetic",
-            fragments, warnings = new[] { new { code = Errors.OcrRecordBoundariesUnverified.Code } }
+            fragments, warnings = new[] { Errors.OcrRecordBoundariesUnverified.Code, extraWarning }
+                .OfType<string>().Select(code => new { code })
         }), default);
     }
 

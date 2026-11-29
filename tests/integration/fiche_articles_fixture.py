@@ -90,17 +90,22 @@ class FicheArticleFixture(CaseBrowserStub):
 class InvoiceArticleFixture(FicheArticleFixture):
     """Model one backend-published invoice material appended after raw transcript rows."""
 
-    def __init__(self, mismatch=None):
+    def __init__(self, mismatch=None, *, outcome="partial", ocr_notes=False):
         """Select a conflicting invoice number, stale version, or non-exhaustive material page."""
         super().__init__("reader")
         self.mismatch = mismatch
+        self.outcome = outcome
+        self.issues = ["ocr_record_boundaries_unverified", "unattributed_text"] if ocr_notes else []
+        if ocr_notes and outcome == "partial":
+            self.issues.append("missing_fields")
 
     def invoice_rows(self):
         """Return the actual row and per-field page citations, independent of the display title."""
         number = "INV-FX-029"
         locator = dict(kind="page", page=1, fragment=1, line=8)
         typed = item(25) | dict(kind="material", rowKey="page/1/1/8//invoice-item", label="PART-294",
-                               locator=locator, mediaType="image/png", scopeKey=None, fields=[])
+                               locator=locator, mediaType="image/png", scopeKey=None, status=self.outcome, fields=[],
+                               issues=[] if self.outcome == "available" else ["missing_fields"])
         for key, text, norm, line in [("documentType", "Factura de materiales", "supplier_invoice", 1),
                                       ("invoiceNumber", number, number, 3), ("partId", "PART-294", "PART-294", 8),
                                       ("unitCost", "CAD 25.00", "25.00", 12)]:
@@ -120,10 +125,10 @@ class InvoiceArticleFixture(FicheArticleFixture):
         self.requests.append((route.request.method, url.path, query))
         raw, typed = self.invoice_rows()
         if url.path == OBS:
-            return route.fulfill(json=dict(documentId=DOC, readingState="Completed", status="partial",
+            return route.fulfill(json=dict(documentId=DOC, readingState="Completed", status=self.outcome,
                 failureCode=None, mediaType="image/png", sendToOcr=True, originalDownloadAllowed=False,
                 createdAt=CREATED, projectionVersion=1, sourceFingerprint="2"*64, readerVersion="synthetic",
-                issues=[], observedRows=19, rowCount=19, fieldCount=4, items=raw[:10], nextCursor="x"*32))
+                issues=self.issues, observedRows=19, rowCount=19, fieldCount=4, items=raw[:10], nextCursor="x"*32))
         if url.path == "/api/workspace/evidence/materials":
             assert query == dict(documentId=[DOC], sort=["newest"], limit=["2"]), query
             if self.mismatch == "duplicate":
@@ -133,4 +138,7 @@ class InvoiceArticleFixture(FicheArticleFixture):
             return route.fulfill(json=dict(items=[typed], nextCursor=CURSOR if self.mismatch == "cursor" else None))
         if url.path == RESULTS:
             return route.fulfill(json=dict(items=raw+[typed], nextCursor=None))
-        return route.fulfill(json=dict(items=[dict(documentId=DOC, kind="document", label=None)], nextCursor=None))
+        document = dict(id=DOC, documentId=DOC, kind="document", label=None, rowKey=None, projectionVersion=1,
+                        status=self.outcome, readingState="Completed", mediaType="image/png", createdAt=CREATED,
+                        scopeCount=0, issues=self.issues, fields=[], locator=None)
+        return route.fulfill(json=dict(items=[document], nextCursor=None))

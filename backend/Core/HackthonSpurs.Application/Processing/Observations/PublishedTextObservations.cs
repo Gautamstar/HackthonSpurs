@@ -47,11 +47,13 @@ internal static class PublishedTextObservations
                 PublishedTextObservationsTranscript.Read(locator, text, rows, issues, ct);
         }
 
-        if (root.GetProperty(WireFields.ReaderVersion).GetString() == Wire.CsvVersion)
-            PublishedTextObservationsCsv.IncludeBlanks(root, cells);
-        PublishedTextObservationsCsv.Read(cells, rows, issues, ct);
+        bool nativeCsv = root.GetProperty(WireFields.ReaderVersion).GetString() == Wire.CsvVersion;
+        if (nativeCsv) PublishedTextObservationsCsv.IncludeBlanks(root, cells);
+        PublishedTextObservationsCsv.Read(cells, rows, issues, ct, nativeCsv);
         ReadUnreadPages(root, seenPages, rows, issues, ct);
         PublishedInvoiceObservations.Read(root, rows, issues, ct);
+        if (root.GetProperty(WireFields.ReaderVersion).GetString() == Wire.LocalPdfVersion)
+            PublishedDocumentHeaders.Read(root, rows, ct);
     }
 
     /// <summary>Record a physical line or table row with issue codes rather than promising a complete reading.</summary>

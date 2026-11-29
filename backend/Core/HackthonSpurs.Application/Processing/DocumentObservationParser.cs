@@ -40,8 +40,9 @@ public static class DocumentObservationParser
             if (rows.Count == 0) issues.Add(ObservationWire.NoRows);
             var hasTyped = rows.Any(row => row.Kind != ObservationWire.Header && row.Kind != ObservationWire.DocumentContext &&
                 row.Fields.Any(f => f.Field != ObservationWire.SourceText && f.Literal is not null));
-            var outcome = !hasTyped ? ObservationWire.Unclassified : issues.Count != 0 || rows.Any(r => r.Issues.Count != 0)
-                ? ObservationWire.Partial : ObservationWire.Available;
+            var usable = issues.Count == 0 && rows.All(row => row.Issues.Count == 0) ||
+                PublishedInvoiceObservations.HasCompleteBusinessResult(rows, issues);
+            var outcome = !hasTyped ? ObservationWire.Unclassified : usable ? ObservationWire.Available : ObservationWire.Partial;
             return new(outcome, reader, issues.Order(StringComparer.Ordinal).ToArray(), rows.Count, rows);
         }
         catch (CandidateProjectionLimitException) { return Unavailable(ObservationWire.Limit); }

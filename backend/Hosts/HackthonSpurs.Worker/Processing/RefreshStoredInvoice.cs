@@ -20,6 +20,6 @@ internal static class RefreshStoredInvoice
         var source = await refresh.SourceAsync(id, timeout.Token);
         if (source is null) return 3;
         var projected = DocumentObservationParser.Project(id, source.Value.Json, timeout.Token);
-        return await refresh.AppendAsync(id, source.Value.Fingerprint, projected, timeout.Token) ? 0 : 3;
+        return await refresh.ApplyAsync(id, source.Value.Fingerprint, projected, timeout.Token) ? 0 : 3;
     }
 }

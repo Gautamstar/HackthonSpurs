@@ -28,22 +28,34 @@ internal static class PublishedTextObservationsCsv
 
     /// <summary>Append source rows without borrowing fields across independent header sections.</summary>
     internal static void Read(List<ObservationEvidence> cells, List<ObservationRow> rows, HashSet<string> issues,
-        CancellationToken ct)
+        CancellationToken ct, bool native)
     {
         HeaderBands? layout = null;
+        TabularObservationTable? namedTable = null;
+        int last = 0;
         foreach (var group in cells.GroupBy(cell => cell.Locator.Row!.Value).OrderBy(group => group.Key))
         {
             ct.ThrowIfCancellationRequested();
             var row = new ObservationLocator(Wire.CsvCell, Row: group.Key);
+            if (last > 0 && group.Key != last + 1) namedTable = null;
+            last = group.Key;
             var current = group.OrderBy(item => item.Locator.Column).ToArray();
             if (current.Select(item => item.Locator.Column).Distinct().Count() != current.Length)
             {
                 issues.Add(ObservationWire.MixedHeader);
                 layout = null;
+                namedTable = null;
                 PublishedTextObservations.Add(rows, issues, row, Raw(current));
+            }
+            else if (native && TabularObservationTable.From(current, workbook: false) is { } namedHeader)
+            {
+                namedTable = namedHeader;
+                layout = null;
+                PublishedTextObservations.Add(rows, issues, row, Raw(current), header: true);
             }
             else if (PublishedTextObservationsTranscript.IsHeader(current))
             {
+                namedTable = null;
                 var candidate = new HeaderBands(current);
                 layout = candidate.HasTyped ? candidate : null;
                 if (layout is null || candidate.Ambiguous) issues.Add(ObservationWire.MixedHeader);
@@ -51,12 +63,22 @@ internal static class PublishedTextObservationsCsv
             }
             else if (current.All(item => string.IsNullOrWhiteSpace(item.Excerpt)))
             {
+                namedTable = null;
                 // An explicit blank record can separate tables. An unresolved value within a record cannot.
                 layout = null;
                 PublishedTextObservations.Add(rows, issues, row, Raw(current));
             }
+            else if (namedTable?.Read(PublishedTextObservations.Key(row), row, current) is { } namedRow)
+            {
+                if (rows.Count >= Policy.MaxCandidateAssertions) throw new CandidateProjectionLimitException();
+                issues.UnionWith(namedRow.Issues);
+                rows.Add(namedRow);
+            }
             else if (layout is null)
+            {
+                namedTable = null;
                 PublishedTextObservations.Add(rows, issues, row, Raw(current));
+            }
             else
                 layout.Append(row, current, rows, issues);
         }

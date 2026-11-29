@@ -4,6 +4,8 @@
 .fiche .fiche-eyebrow, .fiche-meta { color: var(--ink-2); font-size: .9rem; }
 .fiche .fiche-eyebrow { margin: .9rem 0 .2rem; font-weight: 700; }
 .fiche-heading > p { max-width: 78ch; }
+.fiche-ready { color: var(--ok-fg); }
+.reading-notes > summary { cursor: pointer; inline-size: fit-content; }
 .fiche aside { border-inline-start: .2rem solid var(--warn-fg); padding: .1rem 1rem; background: var(--warn-bg); color: var(--warn-fg); }
 .fiche aside :is(h2, h3) { margin-block-start: .45rem; }
 .fiche-actions { display: flex; flex-wrap: wrap; gap: .75rem 1.4rem; margin-block: 1.15rem; }

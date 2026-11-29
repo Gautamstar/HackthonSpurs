@@ -30,7 +30,7 @@ class FicheArticlesUi(unittest.TestCase):
         self.addCleanup(context.close)
         context.route("**/*", stub.respond)
         page = context.new_page()
-        if isinstance(stub, InvoiceArticleFixture):
+        if isinstance(stub, InvoiceArticleFixture) and route == FICHE:
             with page.expect_response(lambda response: "/api/workspace/evidence/materials?" in response.url):
                 page.goto(route)
         else:
@@ -163,6 +163,36 @@ class FicheArticlesUi(unittest.TestCase):
                 expect(page.get_by_role("heading", name="Untitled image/png document", exact=True)).to_be_visible()
                 expect(page.get_by_role("heading", name="Supplier invoice · INV-FX-029", exact=True)).to_have_count(0)
                 expect(table.get_by_role("row").nth(1).get_by_role("link", name="RAW 1", exact=True)).to_be_visible()
+
+
+    def test_invoice_ready_is_distinct_from_actionable_partial_reading(self):
+        """Use available server state without requesting attention for retained OCR diagnostics."""
+        for outcome in ("available", "partial"):
+            with self.subTest(outcome=outcome):
+                ready = outcome == "available"
+                stub = InvoiceArticleFixture(outcome=outcome, ocr_notes=True)
+                page = self.page(stub, BASE + "/#/documents")
+                doc = page.get_by_role("main").get_by_role("link", name="Untitled PNG document", exact=True)
+                row = doc.locator("xpath=ancestor::tr")
+                expect(row.get_by_role("link", name="Needs attention", exact=True)).to_have_count(0 if ready else 1)
+                if ready:
+                    expect(row.get_by_text("Processing complete · provisional", exact=True)).to_be_visible()
+                    row.get_by_text("OCR reading notes", exact=True).click()
+                    expect(row.get_by_text("Some text could not be assigned to a row.", exact=True)).to_be_visible()
+                else:
+                    expect(row.get_by_text("Some fields are missing.", exact=True)).to_be_visible()
+                doc.click()
+                header = page.locator(".fiche-heading")
+                expect(header.get_by_role("heading", name="Supplier invoice · INV-FX-029", exact=True)).to_be_visible()
+                expect(header.get_by_role("heading", name="What needs checking", exact=True)).to_have_count(0 if ready else 1)
+                expect(header.get_by_text("Processing complete · provisional", exact=True)).to_have_count(1 if ready else 0)
+                if ready:
+                    header.get_by_text("OCR reading notes", exact=True).click()
+                    expect(header.get_by_text("Text could not be assigned to an item.", exact=True)).to_be_visible()
+                material = page.get_by_role("table", name="Articles and products read").get_by_role("row").nth(1)
+                expect(material.get_by_role("link", name="PART-294", exact=True)).to_be_visible()
+                expect(material.get_by_role("link", name="Prepare private passport")).to_have_count(0)
+                self.capture(page, "invoice-" + outcome)
 
 if __name__ == "__main__":
     unittest.main()

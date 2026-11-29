@@ -27,21 +27,47 @@ internal static class WorkbookObservations
             var scope = bom is null ? [] : ScopeFields(bom, cells);
             var groups = cells.GroupBy(c => c.Row).OrderBy(g => g.Key);
             WorkbookObservationBands? bands = null;
+            TabularObservationTable? namedTable = null;
             var last = 0;
             foreach (var g in groups)
             {
                 ct.ThrowIfCancellationRequested();
-                if (bom is null && last != 0 && g.Key != last + 1) bands = null;
+                if (bom is null && last != 0 && g.Key != last + 1)
+                {
+                    bands = null;
+                    namedTable = null;
+                }
                 last = g.Key;
                 var physical = g.OrderBy(c => c.Column).ToArray();
                 var key = string.Concat(sheet, '/', g.Key.ToString(CultureInfo.InvariantCulture));
                 var location = ObservationCells.Evidence(physical[0]).Locator;
+                var evidence = namedTable is not null || bom is null && physical.Length >= 3
+                    ? physical.Select(ObservationCells.Evidence).ToArray() : [];
+                if (bom is null && TabularObservationTable.From(evidence, workbook: true) is { } namedHeader)
+                {
+                    namedTable = namedHeader;
+                    bands = null;
+                    rows.Add(new(key, ObservationWire.Header, null, null, location, physical.Select(ObservationCells.Raw).ToArray(), []));
+                    continue;
+                }
                 if (WorkbookObservationBands.From(physical) is { } header)
                 {
                     bands = header;
+                    namedTable = null;
                     rows.Add(new(key, ObservationWire.Header, null, null, location, physical.Select(ObservationCells.Raw).ToArray(),
                         header.Ambiguous ? [ObservationWire.MixedHeader] : []));
                     continue;
+                }
+                if (namedTable is not null)
+                {
+                    var nativeNumbers = physical.Where(cell => cell.Kind == WorkbookFormat.Number).Select(cell => cell.Column).ToHashSet();
+                    if (namedTable.Read(key, location, evidence, nativeNumbers) is { } namedRow)
+                    {
+                        if ((fieldBudget -= namedRow.Fields.Count) < 0) throw new CandidateProjectionLimitException();
+                        rows.Add(namedRow);
+                        continue;
+                    }
+                    namedTable = null;
                 }
                 var scoped = inputs.Contains(g.Key);
                 if (bands is null || bom is not null && !scoped)

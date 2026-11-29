@@ -265,6 +265,8 @@
   "fiche.heading": "Fiche du document",
   "fiche.about": "Ce qui a été lu",
   "fiche.guide": "Ces valeurs proviennent de la source. Leur consultation ne nécessite aucune révision ; elles ne prouvent ni l’origine ni la conformité.",
+  "fiche.processingComplete": "Traitement terminé · provisoire",
+  "fiche.ocrNotes": "Notes de lecture OCR",
   "fiche.issues": "Points à vérifier",
   "fiche.noVerifiedRowValue": "Texte lu sur cette ligne : « {0} ». Aucune valeur associée n’a pu être vérifiée sur cette ligne.",
   "fiche.rows": "Lignes repérées",

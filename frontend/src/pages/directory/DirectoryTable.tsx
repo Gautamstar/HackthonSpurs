@@ -1,5 +1,6 @@
 import type { MouseEvent } from "react";
 import type { DirectoryCollection, DirectoryEntry } from "../../api/evidenceDirectory";
+import { readingNotes } from "../../data/readingNotes";
 import { directoryHref } from "../../data/directoryNavigation";
 import { isWorkIssue } from "../work/workTargets";
 import { ficheSourceHref } from "../../data/ficheSource";
@@ -80,6 +81,11 @@ export function DirectoryTable({ collection, items, onOpen }: {
         {(documents || attention) && <th scope="col">{t("demoUx.actions")}</th>}
       </tr></thead>
       <tbody>{items.map((entry) => {
+        const { notes, problems } = documents ? readingNotes(entry, entry.issues) : { notes: [], problems: entry.issues };
+        const needsAttention = problems.length > 0 || entry.readingState === "Failed" ||
+          ["partial", "unclassified", "unavailable"].includes(entry.status);
+        const statusLabel = notes.length > 0 && !needsAttention ?
+          <strong className="fiche-ready">{t("fiche.processingComplete")}</strong> : directoryStatus(entry);
         const source = ficheHref(entry.documentId, entry.rowKey, entry.projectionVersion);
         const issue = attention && entry.rowKey && entry.projectionVersion && entry.issues.find(isWorkIssue);
         const href = issue ? source + "&" + new URLSearchParams({ issue }) : source;
@@ -96,9 +102,13 @@ export function DirectoryTable({ collection, items, onOpen }: {
             {(entry.label || documents && entry.kind !== "document") &&
               <span className="directory__meta">{directoryKind(entry.kind)}</span>}
           </th>
-          <td>{directoryStatus(entry)}
-            {entry.issues.slice(0, 3).map((issue) => <span key={issue} className="directory__meta">{directoryIssue(issue, entry.readingState)}</span>)}
-            {entry.issues.length > 3 && <span className="directory__meta">{t("directory.moreIssues")}</span>}
+          <td>{statusLabel}
+            {problems.slice(0, 3).map((issue) => <span key={issue} className="directory__meta">{directoryIssue(issue, entry.readingState)}</span>)}
+            {problems.length > 3 && <span className="directory__meta">{t("directory.moreIssues")}</span>}
+            {notes.length > 0 && <details className="directory__meta reading-notes">
+              <summary>{t("fiche.ocrNotes")}</summary>
+              <ul>{notes.map(note => <li key={note}>{directoryIssue(note, entry.readingState)}</li>)}</ul>
+            </details>}
           </td>
           <td>{documents ? <>
             <time dateTime={entry.createdAt}>{dates.format(new Date(entry.createdAt))}</time>
@@ -117,7 +127,7 @@ export function DirectoryTable({ collection, items, onOpen }: {
           {documents && <td><div className="directory__row-actions">
             {(["products", "materials"] as const).map(c => <a key={c} href={directoryHref(c, { documentId: entry.documentId })}>
               {t(`directory.${c}`)}</a>)}
-            {(entry.issues.length > 0 || ["partial", "unclassified", "failed"].includes(entry.status)) &&
+            {needsAttention &&
               <a href={directoryHref("exceptions", { documentId: entry.documentId })}>{t("demoUx.attention")}</a>}
           </div></td>}
           {attention && <td><span className="directory__meta">{t(entry.readingState === "Failed" ||

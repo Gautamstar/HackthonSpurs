@@ -14,6 +14,8 @@ PublishedTextObservationChecks.Run();
 StoredInvoiceObservationChecks.Run();
 ObservedUnavailableLabelChecks.Run();
 CsvObservationBandsChecks.Run();
+NativeTabularSchemaChecks.Run();
+PrintedHeaderChecks.Run();
 await NativeBomProjectionChecks.RunAsync();
 await ReviewChecks.RunAsync();
 await ProductProofChecks.RunAsync();

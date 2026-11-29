@@ -1179,3 +1179,80 @@ public static class WorkContinuationWire
     public const int MaxBody = 4096;
     public const int RequestShape = 1;
 }
+
+public static class TabularSchemas
+{
+    public const string CustomerMaster = "cust_code=customerId|name=customerName|status=recordStatus|currency=currency";
+    public const string VendorMaster = "vendor_code=supplierId|vendor_name=supplier|status=recordStatus|currency=currency";
+    public const string ErpBom = "parent_item=productId|parent_rev=revision|seq=lineId|component_item=partId|component_desc=description|qty_per=quantity|uom=quantityUnit|std_cost=unitCost|ext_std_cost=extendedCost|vendor_code=supplierId|currency=currency";
+    public const string InvoiceRegister = "invoice no.=invoiceNumber|invoice date=documentDate|vendor=supplierId|vendor name=supplier|po ref=purchaseOrder|description=description|cur=currency|total=invoiceTotal|total cad=invoiceTotalCad|status=recordStatus";
+    public const string ApprovedSupplierRegister = "code=supplierId|supplier=supplier|commodity=description|status=recordStatus";
+    public const string DrawingRegister = "drawing no.=drawingId|rev=revision|title=description|part no.=partId|rev date=documentDate|status=recordStatus";
+    public const string RoutingRegister = "op=operationId|operation=description|work centre=workCenter|equipment / gauge=equipment";
+    public const string CustomerIdentity = "customerId";
+    public const string CustomerName = "customerName";
+    public const string DrawingIdentity = "drawingId";
+    public const string OperationIdentity = "operationId";
+    public const string InvoiceTotal = "invoiceTotal";
+    public const string InvoiceTotalCad = "invoiceTotalCad";
+    public const string CurrencyCad = "CAD";
+    public const string CustomerAnchors = "cust_id|cust_code|name|address1|country|status";
+    public const string VendorAnchors = "vendor_id|vendor_code|vendor_name|address1|country|status";
+    public const string ErpBomAnchors = "parent_item|parent_rev|seq|component_item|component_desc|qty_per|uom";
+    public const string InvoiceAnchors = "vendor|vendor name|invoice no.|invoice date|cur|total|total cad";
+    public const string ApprovedSupplierAnchors = "code|supplier|commodity|basis of approval|status";
+    public const string DrawingAnchors = "drawing no.|rev|title|part no.|rev date";
+    public const string RoutingAnchors = "op|operation|work centre|equipment / gauge";
+}
+
+public static class PrintedRecord
+{
+    public const int LineBudget = 45;
+    public const int TitleBudget = 16;
+    public const string KeySuffix = "/printed-record";
+    public const string IdentifierBoundary = "(?=$|[\\s|,;])";
+    public const string DatePattern = "^(?:invoice date|document date|date de facture|date)\\s*[:#]?\\s*(?<id>\\d{4}-\\d{2}-\\d{2})(?=$|[\\s|,;])";
+    public const string IsoDate = "yyyy-MM-dd";
+    public const string IdentifierCapture = "id";
+    public const string InvoiceType = "supplier_invoice";
+    public const string InvoiceHeading = "^\\s*(?:(?:(?:commercial |supplier )?invoice|facture(?: commerciale)?)(?:\\s*(?:(?:no\\.?|n[°º]|number|#)\\s*[:.#-]?\\s*)?[A-Z0-9][A-Z0-9./_-]*\\d[A-Z0-9./_-]*)?)\\s*[:#|-]?\\s*$";
+    public const string InvoiceReference = "^(?:(?:invoice(?:\\s+(?:no\\.?|number)|\\s*#)|inv[.#]|facture\\s*(?:n[°ºo]\\.?|#)))\\s*[:#]?\\s+(?<id>[A-Z0-9][A-Z0-9./_-]{1,45})(?=$|[\\s|,;])";
+    public const string InvoiceField = "invoiceNumber";
+    public const string PackingType = "packing_list";
+    public const string PackingHeading = "^\\s*(?:(?:packing (?:list|slip)|liste de colisage|bordereau de livraison)(?:\\s*(?:(?:no\\.?|n[°º]|number|#)\\s*[:.#-]?\\s*)?[A-Z0-9][A-Z0-9./_-]*\\d[A-Z0-9./_-]*)?)\\s*[:#|-]?\\s*$";
+    public const string PackingReference = "^(?:packing (?:slip|list)(?:\\s+(?:no\\.?|number)|\\s*#)?)\\s*[:#]?\\s+(?<id>[A-Z0-9][A-Z0-9./_-]{1,45})(?=$|[\\s|,;])";
+    public const string PackingField = "shipmentReference";
+    public const string PurchaseType = "purchase_order";
+    public const string PurchaseHeading = "^\\s*(?:(?:purchase order|bon de commande)(?:\\s*(?:(?:no\\.?|n[°º]|number|#)\\s*[:.#-]?\\s*)?[A-Z0-9][A-Z0-9./_-]*\\d[A-Z0-9./_-]*)?)\\s*[:#|-]?\\s*$";
+    public const string PurchaseReference = "^(?:(?:purchase order|p\\.?o\\.?)(?:\\s+(?:no\\.?|number)|\\s*#)?)\\s*[:#]?\\s+(?<id>[A-Z0-9][A-Z0-9./_-]{1,45})(?=$|[\\s|,;])";
+    public const string PurchaseField = "purchaseOrder";
+    public const string QuoteType = "quotation";
+    public const string QuoteHeading = "^\\s*(?:(?:(?:sales )?(?:quote|quotation)|devis)(?:\\s*(?:(?:no\\.?|n[°º]|number|#)\\s*[:.#-]?\\s*)?[A-Z0-9][A-Z0-9./_-]*\\d[A-Z0-9./_-]*)?)\\s*[:#|-]?\\s*$";
+    public const string QuoteReference = "^(?:(?:quote|quotation|devis)(?:\\s+(?:no\\.?|number)|\\s*#)?)\\s*[:#]?\\s+(?<id>[A-Z0-9][A-Z0-9./_-]{1,45})(?=$|[\\s|,;])";
+    public const string QuoteField = "quotationReference";
+    public const string MillType = "mill_test_report";
+    public const string MillHeading = "^\\s*(?:(?:mill test report(?:\\s*[/–—-]\\s*certificate of inspection)?|material test report)(?:\\s*(?:(?:no\\.?|n[°º]|number|#)\\s*[:.#-]?\\s*)?[A-Z0-9][A-Z0-9./_-]*\\d[A-Z0-9./_-]*)?)\\s*[:#|-]?\\s*$";
+    public const string MillReference = "^(?:(?:heat|lot|batch)\\s+(?:number|no\\.?))\\s*[:#]?\\s+(?<id>[A-Z0-9][A-Z0-9./_-]{1,45})(?=$|[\\s|,;])";
+    public const string MillField = "lotId";
+    public const string CalibrationType = "calibration_certificate";
+    public const string CalibrationHeading = "^\\s*(?:(?:calibration certificate|certificat d[’']étalonnage)(?:\\s*(?:(?:no\\.?|n[°º]|number|#)\\s*[:.#-]?\\s*)?[A-Z0-9][A-Z0-9./_-]*\\d[A-Z0-9./_-]*)?)\\s*[:#|-]?\\s*$";
+    public const string CalibrationReference = "^(?:(?:certificate|certificat)(?:\\s+(?:number|no\\.?|n[°º])|\\s*#)?)\\s*[:#]?\\s+(?<id>[A-Z0-9][A-Z0-9./_-]{1,45})(?=$|[\\s|,;])";
+    public const string CalibrationField = "certificateReference";
+    public const string ConformanceType = "certificate_of_conformance";
+    public const string ConformanceHeading = "^\\s*(?:(?:certificate of (?:conformance|conformity)|certificat de conformité)(?:\\s*(?:(?:no\\.?|n[°º]|number|#)\\s*[:.#-]?\\s*)?[A-Z0-9][A-Z0-9./_-]*\\d[A-Z0-9./_-]*)?)\\s*[:#|-]?\\s*$";
+    public const string ConformanceReference = "^(?:(?:lot|heat)\\s+(?:number|no\\.?)|numéro de lot)\\s*[:#]?\\s+(?<id>[A-Z0-9][A-Z0-9./_-]{1,45})(?=$|[\\s|,;])";
+    public const string ConformanceField = "lotId";
+    public const string SpecType = "product_specification";
+    public const string SpecHeading = "^\\s*(?:(?:product specification sheet)(?:\\s*(?:(?:no\\.?|n[°º]|number|#)\\s*[:.#-]?\\s*)?[A-Z0-9][A-Z0-9./_-]*\\d[A-Z0-9./_-]*)?)\\s*[:#|-]?\\s*$";
+    public const string SpecReference = "^(?:part\\s+(?:number|no\\.?))\\s*[:#]?\\s+(?<id>[A-Z0-9][A-Z0-9./_-]{1,45})(?=$|[\\s|,;])";
+    public const string SpecField = "partId";
+    public const string ChangeType = "engineering_change_notice";
+    public const string ChangeHeading = "^\\s*(?:(?:engineering change notice)(?:\\s*(?:(?:no\\.?|n[°º]|number|#)\\s*[:.#-]?\\s*)?[A-Z0-9][A-Z0-9./_-]*\\d[A-Z0-9./_-]*)?)\\s*[:#|-]?\\s*$";
+    public const string ChangeReference = "^(?:part\\s+(?:number|no\\.?))\\s*[:#]?\\s+(?<id>[A-Z0-9][A-Z0-9./_-]{1,45})(?=$|[\\s|,;])";
+    public const string ChangeField = "partId";
+    public const string BomType = "bill_of_materials";
+    public const string BomHeading = "^\\s*(?:(?:bill of materials)(?:\\s*(?:(?:no\\.?|n[°º]|number|#)\\s*[:.#-]?\\s*)?[A-Z0-9][A-Z0-9./_-]*\\d[A-Z0-9./_-]*)?)\\s*[:#|-]?\\s*$";
+    public const string BomReference = "^(?:part\\s+(?:number|no\\.?))\\s*[:#]?\\s+(?<id>[A-Z0-9][A-Z0-9./_-]{1,45})(?=$|[\\s|,;])";
+    public const string BomField = "partId";
+    public const int PatternTimeoutMs = 100;
+}

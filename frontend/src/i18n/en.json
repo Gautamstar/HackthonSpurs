@@ -265,6 +265,8 @@
   "fiche.heading": "Document details",
   "fiche.about": "What we read",
   "fiche.guide": "These values come from the source. They can be inspected before review and do not establish origin or compliance.",
+  "fiche.processingComplete": "Processing complete · provisional",
+  "fiche.ocrNotes": "OCR reading notes",
   "fiche.issues": "What needs checking",
   "fiche.noVerifiedRowValue": "Text read on this row: “{0}”. No associated value could be verified here.",
   "fiche.rows": "Located rows",

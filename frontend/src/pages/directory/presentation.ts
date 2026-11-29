@@ -24,6 +24,7 @@ const ISSUE_KEYS = {
   unclassified_row: "directory.issue.unclassified", invalid_publication: "directory.issue.invalid",
   projection_limit: "directory.issue.limit", hidden_sheet_not_read: "directory.issue.hidden",
   no_visible_rows: "directory.issue.empty", unsupported_reader: "directory.issue.unsupported",
+  ocr_record_boundaries_unverified: "fiche.term.ocr_record_boundaries_unverified",
   unattributed_text: "directory.issue.unattributed", incomplete_or_unclassified_text: "directory.issue.incomplete",
   cost_basis_unavailable: "directory.issue.basis",
 } as const satisfies Record<string, MessageKey>;

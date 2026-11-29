@@ -3,6 +3,7 @@ import { describeProblem } from "../../api/client";
 import type { ObservationPage } from "../../api/observations";
 import { documentOriginalUrl } from "../../api/storage";
 import type { TrackerScope } from "../../api/productTracker";
+import { readingNotes } from "../../data/readingNotes";
 import { readingHref } from "../../data/receiptRoutes";
 import { getLanguage } from "../../i18n/locale";
 import { t } from "../../i18n/messages";
@@ -38,6 +39,8 @@ export function FicheHeader({ doc, pending, invoice }: { doc: ObservationPage; p
   const title = invoiceTitle ? t("privateProduct.type.supplier_invoice") + " · " + invoice.number :
     item?.label && item.label !== item.kind ? item.label : known ? term(item!.kind) :
       t("fiche.file", formatLabel(doc.mediaType));
+  const { notes, problems } = readingNotes(doc, doc.issues);
+  const readyInvoice = invoiceTitle && doc.status === "available" && doc.readingState === "Completed" && !doc.failureCode && !problems.length;
   return <header className="fiche-heading">
     <p className="fiche-eyebrow">{t("fiche.heading")}</p><h1>{title}</h1>
     <p className="fiche-meta">{formatLabel(doc.mediaType)} · {new Date(doc.createdAt).toLocaleDateString(getLanguage())}
@@ -45,10 +48,14 @@ export function FicheHeader({ doc, pending, invoice }: { doc: ObservationPage; p
         known && title !== term(item!.kind) && <> · {term(item!.kind)}</>}</p>
     {identity.error && <ReadProblem code={identity.error} retry={identity.retry} />}
     <h2>{t("fiche.about")}</h2>
-    <p><strong>{term(doc.status)}</strong>{!pending && <> · {t("fiche.counts", doc.rowCount, doc.fieldCount)}</>}</p>
+    <p><strong className={readyInvoice ? "fiche-ready" : undefined}>
+      {readyInvoice ? t("fiche.processingComplete") : term(doc.status)}</strong>{!pending && <> · {t("fiche.counts", doc.rowCount, doc.fieldCount)}</>}</p>
     <p>{pending ? t("fiche.pending") : t("fiche.guide")}</p>
     {doc.failureCode && <p role="alert">{describeProblem(doc.failureCode)}</p>}
-    {doc.issues.length > 0 && <aside><h2>{t("fiche.issues")}</h2><Reasons codes={doc.issues} /></aside>}
+    {problems.length > 0 && <aside><h2>{t("fiche.issues")}</h2><Reasons codes={problems} /></aside>}
+    {notes.length > 0 && <details className="reading-notes">
+      <summary>{t("fiche.ocrNotes")}</summary><Reasons codes={notes} />
+    </details>}
     {!pending && doc.readingState === "Completed" && formatLabel(doc.mediaType) === "XLSX" && <FicheScopes doc={doc} />}
     <div className="fiche-actions"><a href={readingHref(doc.documentId)}>{t("fiche.raw")}</a>
       {doc.originalDownloadAllowed && <a href={documentOriginalUrl(doc.documentId, true)} download>{t("fiche.original")}</a>}</div>

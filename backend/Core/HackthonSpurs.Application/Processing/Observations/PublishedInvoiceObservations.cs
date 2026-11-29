@@ -14,6 +14,25 @@ internal static class PublishedInvoiceObservations
     private static readonly HashSet<string> Sections = new(InvoiceObservation.Sections.Split('|'), StringComparer.OrdinalIgnoreCase);
     private static readonly HashSet<string> Totals = new(InvoiceObservation.Totals.Split('|'), StringComparer.OrdinalIgnoreCase);
 
+    private static readonly string[] RequiredFields =
+    [
+        CandidateFields.DocumentType, CandidateFields.InvoiceNumber, CandidateFields.DocumentDate,
+        CandidateFields.Supplier, CandidateLexicon.Description, CandidateFields.PartId, CandidateFields.LotId,
+        CandidateFields.Quantity, CandidateFields.UnitCost, CandidateFields.ExtendedCost, CandidateFields.DeclaredOrigin
+    ];
+
+    /// <summary>Distinguish a complete usable invoice from page-layout cautions without removing any published issue.</summary>
+    internal static bool HasCompleteBusinessResult(List<ObservationRow> rows, HashSet<string> issues) =>
+        rows.Count > 0 && rows[^1] is { Kind: ObservationWire.Material, Issues.Count: 0 } item &&
+        item.RowKey.EndsWith(InvoiceObservation.ItemKeySuffix, StringComparison.Ordinal) &&
+        RequiredFields.All(key => item.Fields.Count(field => field.Field == key &&
+            field is { Status: CandidateLexicon.Candidate, Literal: not null, Normalized: not null }) == 1) &&
+        issues.All(IsLayoutCaution) && rows.All(row => row.Issues.All(IsLayoutCaution));
+
+    /// <summary>Allow only these two known non-actionable cautions in an otherwise complete single-item invoice.</summary>
+    private static bool IsLayoutCaution(string code) =>
+        code == ObservationWire.Unattributed || code == Errors.OcrRecordBoundariesUnverified.Code;
+
     /// <summary>Append a provisional item from one complete page in publication, preserving rows and their original ordinals.</summary>
     internal static void Read(JsonElement publication, List<ObservationRow> rows, HashSet<string> issues, CancellationToken ct)
     {
@@ -29,8 +48,8 @@ internal static class PublishedInvoiceObservations
         var line = part.Evidence[0].Locator;
         var local = new List<string>();
         if (match.Any(field => field.Status == CandidateLexicon.Unresolved)) local.Add(ObservationWire.Uncertain);
-        if (new[] { CandidateFields.LotId, CandidateFields.Quantity, CandidateFields.UnitCost, CandidateFields.DeclaredOrigin }
-            .Any(key => match.All(field => field.Field != key))) local.Add(ObservationWire.MissingFields);
+        if (RequiredFields.Any(key => key != CandidateFields.ExtendedCost && match.All(field => field.Field != key)))
+            local.Add(ObservationWire.MissingFields);
         if (match.All(field => field.Field != CandidateFields.ExtendedCost)) local.Add(ObservationWire.MissingPriceBasis);
         if (rows.Count >= Policy.MaxCandidateAssertions) throw new CandidateProjectionLimitException();
         issues.UnionWith(local);
