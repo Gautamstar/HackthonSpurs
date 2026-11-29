@@ -25,3 +25,12 @@ export function trackerLineLabel(line: TrackerLine, index: number) {
   const identity = [line.lineId, line.partId].filter(Boolean).join(" · ");
   return identity || t("tracker.lineWithoutId", index + 1);
 }
+
+/** Return a highest-value unresolved row only when the entire material cost basis is comparable. */
+export function highestComparableGap(result: TrackerResult) {
+  if (!result.denominatorComplete || !result.currency || result.totalValue === null || result.totalValue <= 0 ||
+      result.missingCostLineCount !== 0 || !result.lines.every(line => line.extendedCost &&
+        line.extendedCost.currency === result.currency && line.extendedCost.basis === "material_per_finished_unit" &&
+        Number.isFinite(line.extendedCost.amount))) return undefined;
+  return rankTrackerGaps(result).find(gap => gap.originMissing);
+}

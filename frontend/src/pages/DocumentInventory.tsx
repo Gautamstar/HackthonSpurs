@@ -5,6 +5,7 @@ import { readingHref, receiptHref } from "../data/receiptRoutes";
 import { usePrivateQuery } from "../data/usePrivateQuery";
 import { getLanguage } from "../i18n/locale";
 import { t } from "../i18n/messages";
+import { ReceiptPending } from "./ReceiptPending";
 import "./PrivateProducts.css";
 
 const workbook = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
@@ -14,8 +15,8 @@ export function InventorySummary({ item }: { item: DocumentInventoryItem }) {
   const formatted = new Intl.DateTimeFormat(getLanguage(), { dateStyle: "medium", timeStyle: "short" })
     .format(new Date(item.createdAt));
   return <>
-    <span className="mono">{item.id}</span>
-    <small><time dateTime={item.createdAt}>{formatted}</time> · {item.mediaType} · {
+    <strong>{item.mediaType === workbook ? "XLSX" : item.mediaType === "application/pdf" ? "PDF" : item.mediaType === "text/csv" ? "CSV" : item.mediaType}</strong>
+    <small><time dateTime={item.createdAt}>{formatted}</time> · {
       t(item.sendToOcr ? "documentInventory.ocr" : "documentInventory.local")
     } · {t(`receipt.state${item.state}`)}</small>
   </>;
@@ -37,8 +38,10 @@ export function DocumentInventory({ screen, onSelect, inspect }: {
   const hasPrevious = cursors.length > 1;
   const items = (page?.items ?? []).filter((item) => screen !== "workbook" || item.mediaType === workbook && !item.sendToOcr);
 
+  const completed = screen === "documents" ? items.find(i => i.state === "Completed") : undefined;
   return <section className="panel private-proof" aria-labelledby={title}>
     <h2 id={title}>{t("documentInventory.title")}</h2>
+    {completed && <ReceiptPending item={completed} />}
     {state.kind === "loading" && <p role="status">{t("documentInventory.loading")}</p>}
     {state.kind === "error" && <>
       <p role="alert">{describeProblem(state.code)}</p>
@@ -48,11 +51,13 @@ export function DocumentInventory({ screen, onSelect, inspect }: {
     {items.length > 0 && <ul className="private-proof__list">{items.map((item) => <li key={item.id}>
       {onSelect
         ? <button className="btn private-proof__item" type="button" disabled={item.state !== "Completed"}
-          data-receipt-id={item.id} onClick={() => onSelect(item)}><InventorySummary item={item} /></button>
-        : <a className="private-proof__item" data-receipt-id={item.id}
+          title={item.id} data-receipt-id={item.id} onClick={() => onSelect(item)}><InventorySummary item={item} /></button>
+        : <a className="private-proof__item" title={item.id} data-receipt-id={item.id}
           href={screen === "review" ? receiptHref("review", item.id) : readingHref(item.id)}>
           <InventorySummary item={item} />
         </a>}
+      {screen === "documents" && item.state === "Completed" && <a href={receiptHref("review", item.id)}>{t("receiptReview.openReview")}</a>}
+      <details><summary>{t("hybrid.receiptId")}</summary><small className="mono">{item.id}</small></details>
       {inspect && item.state === "Completed" && <a className="tracker-inventory-link"
         href={readingHref(item.id)} target="_blank" rel="noreferrer">{t("tracker.inspectReceipt")}</a>}
     </li>)}</ul>}

@@ -17,3 +17,22 @@ export function ReviewedCertificate({ link }: { link: ProductLink }) {
     </li>)}</ul>
   </section>;
 }
+
+/** Compare the current and restricted certificates returned for this line; never build a candidate list. */
+export function LinkedCertificateComparison({ links }: { links: ProductLink[] }) {
+  const certificates = links.filter(link => link.certificate);
+  if (certificates.length < 2) return null;
+  return <section className="panel private-proof">
+    <h2>{t("hybrid.compareLinked")}</h2>
+    <div className="private-proof__compare">{certificates.map(link => {
+      const eligible = link.active && link.certificate?.eligibleForReliance === true;
+      return <div key={link.id}>
+        <strong>{link.documentType || t("tracker.unknown")}</strong>
+        <p>{t(eligible ? "privateProduct.certificateCurrent" : "privateProduct.certificateNotCurrent")}</p>
+        {link.certificate?.restriction && <p>{t(`privateProduct.restriction.${link.certificate.restriction}`)}</p>}
+        <p>{t("receiptReview.field.validTo")}: {link.validTo ?? t("tracker.unknown")}</p>
+        <a href={receiptHref("review", link.source.documentId)}>{t("receiptReview.openReview")}</a>
+      </div>;
+    })}</div>
+  </section>;
+}

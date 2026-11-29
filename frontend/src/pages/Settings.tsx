@@ -72,7 +72,7 @@ export function Settings({ passport, canManage }: { passport: Passport; canManag
             className="st__tab"
             onClick={() => setTab(t.id)}
           >
-            {t.label}
+            {t.id === "review" || t.id === "sharing" ? msg("hybrid.demoTab", t.label) : t.label}
             {t.count ? <span className="st__count">{t.count}</span> : null}
           </button>
         ))}

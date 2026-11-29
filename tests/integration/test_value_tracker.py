@@ -76,6 +76,10 @@ class ValueTracker(unittest.TestCase):
         self.assertEqual((line["basis"], line["location"]["row"]), ("workbook", bom_row))
         declaration_fields = (*identity, "declaredOrigin", "documentType", "validTo")
         reviewed = self.source(declaration_receipt, source_row, declaration_fields)
+        # No document approval is a product link. Check the target before posting one.
+        before_link = self.request(self.tracker_path(bom_receipt, "B"), identity="reader")
+        unlinked, = [row for row in before_link["lines"] if row["partId"] == line["identity"]["partId"]]
+        self.assertEqual((unlinked["originStatus"], unlinked["originProofs"]), ("unknown", []))
         detail = self.request(f'/api/product-lines/{line["id"]}/links', data=dict(operationId=str(uuid.uuid4()),
                               reason="Matched exact synthetic declaration and input identifiers", source=reviewed))
         origin, = [item for item in detail["comparisons"] if item["field"] == "declaredOrigin"]

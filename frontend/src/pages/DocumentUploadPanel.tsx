@@ -48,11 +48,10 @@ export function DocumentUploadPanel({ onSelect, onAccepted }: UploadPanelProps) 
   }
 
   /** Send the form using the explicitly selected action and preserve the key when acceptance is uncertain. */
-  async function upload(event: FormEvent) {
+  async function upload(event: FormEvent, ocr = false) {
     event.preventDefault();
     if (!submission || inFlight.current) return;
-    const sender = (event.nativeEvent as SubmitEvent).submitter;
-    const ocr = real && sender instanceof HTMLButtonElement && sender.value === "ocr";
+    if (ocr && !real) return;
     if (real && !ocr && !/\.(pdf|xlsx|csv)$/i.test(submission.file.name)) return;
     inFlight.current = true;
     setBusy(true);
@@ -84,9 +83,9 @@ export function DocumentUploadPanel({ onSelect, onAccepted }: UploadPanelProps) 
   }
 
   return (
-    <section className="panel" aria-label={t("docs.uploadTitle")}>
+    <section className="panel" aria-label={t(real ? "hybrid.addDocument" : "docs.uploadTitle")}>
       <div className="panel__head">
-        <h2>{t("docs.uploadTitle")}</h2>
+        <h2>{t(real ? "hybrid.addDocument" : "docs.uploadTitle")}</h2>
         <span className="muted small">{t("docs.uploadLimit")}</span>
       </div>
       <form onSubmit={upload} ref={form}>
@@ -112,20 +111,18 @@ export function DocumentUploadPanel({ onSelect, onAccepted }: UploadPanelProps) 
           <span className="docs__selected-name" title={submission.file.name}>{submission.file.name}</span>
           <span className="muted small mono">{formatSize(submission.file.size)}</span>
         </div>}
-        {real && <p className="muted small">{t("documents.pDFDOCXXLSXPPTXUTF8TXT")}</p>}
+        {real && <p className="muted small">{t("hybrid.localFormats")}</p>}
         {workbook && <p id="upload-workbook-hint" className="docs__hint small">{t("documents.spreadsheetUploadHint")}</p>}
         <div className="docs__upload-actions">
-          {/* The first submit button also answers the Enter key, so spreadsheets list local upload first. */}
-          {(workbook ? ["local", "ocr"] : ["ocr", "local"]).map((mode) => {
-            const ocrMode = mode === "ocr";
-            if (ocrMode ? !real : real && submission && !/\.(pdf|xlsx|csv)$/i.test(name)) return null;
-            const primary = !real || ocrMode !== workbook;
-            const label = ocrMode ? "documents.sendToOCR" : real ? "documents.uploadDocumentLocally" : "documents.uploadDocument";
-            return <button key={mode} type="submit" className={primary ? "btn btn--primary" : "btn"} value={mode}
-              disabled={!submission || busy} aria-describedby={workbook ? "upload-workbook-hint" : undefined}>
-              {t(ocrMode && busy ? "documents.uploading" : label)}
-            </button>;
-          })}
+          <button className="btn btn--primary" type="submit" value="local"
+            disabled={!submission || busy || (real && !/\.(pdf|xlsx|csv)$/i.test(name))}>
+            {t(real ? "documents.uploadDocumentLocally" : "documents.uploadDocument")}
+          </button>
+          {real && submission && <div className="docs__external">
+            <p id="external-processing">{t("hybrid.consent", name)}</p>
+            <button className="btn" type="button" value="ocr" disabled={busy}
+              aria-describedby="external-processing" onClick={(e) => void upload(e, true)}>{t("documents.sendToOCR")}</button>
+          </div>}
           {submission && !busy && <button type="button" className="btn btn--sm" onClick={() => {
             form.current?.reset();
             selectFile();

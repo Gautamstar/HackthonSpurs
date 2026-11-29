@@ -1,5 +1,5 @@
 import { t as msg } from "./i18n/messages";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import type { WorkspaceUser } from "./api/auth";
 import { apiMode } from "./api/client";
 import { AppShell } from "./components/AppShell";
@@ -29,6 +29,8 @@ import { RealPassports } from "./pages/RealPassports";
 import { RealProblems } from "./pages/RealProblems";
 import { ReceiptReviewQueue } from "./pages/ReceiptReviewQueue";
 import { Settings } from "./pages/Settings";
+import type { TrackerSelection } from "./data/trackerAddress";
+import { WorkspaceOverview } from "./pages/WorkspaceOverview";
 import { Users } from "./pages/Users";
 import type { WorkspaceRoute } from "./WorkspaceGate";
 
@@ -43,6 +45,7 @@ interface WorkspaceProps {
 
 /** Render the authorized route, keeping persisted receipt data apart from synthetic fixture screens. */
 export function Workspace({ route, user, accountChanged, onSignOut, signingOut, signOutProblem }: WorkspaceProps) {
+  const [lastScope, setLastScope] = useState<TrackerSelection>();
   const demo = useDemoData();
   const { id } = route;
   const item = allNav.find((n) => n.id === id);
@@ -76,7 +79,7 @@ export function Workspace({ route, user, accountChanged, onSignOut, signingOut, 
             : msg(id === "problems" ? "intake.unreviewedListed" : "intake.addedOnceApproved")}
         </p>
       ) : null}
-      {id === "problems" ? (
+      {id === "workspace" ? <WorkspaceOverview real={real} lastScope={lastScope} /> : id === "problems" ? (
         real ? <RealProblems address={route.documentId} receipts={links.ids} manufacturer={scanName} canScan={canManage}
           sample={<>{fixtureNotice}<Problems product={intake.product} certificates={intake.certificates}
             unread={intake.unread.length} canUpload={canManage} nested /></>} />
@@ -96,14 +99,16 @@ export function Workspace({ route, user, accountChanged, onSignOut, signingOut, 
           <ProductEvidence product={intake.product} hs={intake.hs} origin={intake.origin} manufacturer={demo.passport.manufacturer}
             canEdit={canManage && !real} canDecide={canManage && !real} />
         </> : route.tracker ? (
-          <ProductValueTracker address={route.tracker} />
+          <ProductValueTracker address={route.tracker} onScope={setLastScope} />
         ) : route.productLineId !== undefined ? (
           isReceiptId(route.productLineId)
             ? <ProductLineDetail key={route.productLineId} id={route.productLineId} canManage={canManage} />
             : <p role="alert">{msg("privateProduct.invalidLine")}</p>
+        ) : route.documentId === "lines" ? (
+          <PrivateProductLines canManage={canManage} directoryOnly />
         ) : route.documentId ? (
           <ReceiptEvidencePanel receipt={route.documentId} screen="products" />
-        ) : <PrivateProductLines canManage={canManage} />
+        ) : <PrivateProductLines canManage={canManage} lastScope={lastScope} />
       ) : id === "review" ? (
         real && !fixtureQueue
           ? <ReceiptReviewQueue receipt={route.documentId} assertion={route.assertionId} canReview={canManage}
@@ -122,7 +127,7 @@ export function Workspace({ route, user, accountChanged, onSignOut, signingOut, 
               : <PassportView passport={intake.passport} />}
           </>
       ) : id === "access" ? (
-        canManage ? <BuyerAccess passport={sampleData.passport} />
+        canManage ? <>{real && <p className="notice">{msg("hybrid.buyerDemo")}</p>}<BuyerAccess passport={sampleData.passport} /></>
           : <p role="alert">{msg("workspace.onlyAdministratorsCanManageBuyerAccess")}</p>
       ) : id === "settings" ? (
         <Settings passport={sampleData.passport} canManage={canManage} />
