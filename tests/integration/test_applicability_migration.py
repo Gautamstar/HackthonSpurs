@@ -54,7 +54,7 @@ class ApplicabilityMigration(unittest.TestCase):
     def verify_roles(self, admin):
         """Re-enter distinct authenticated roles and verify anonymous and reader mutation denial."""
         reader = session(self.base, "qa-index-reader", self.reader_password)
-        self.assertEqual(self.request(admin, "/api/auth/me")["role"], "administrator")
+        self.assertEqual(self.request(admin, "/api/auth/me")["role"], "admin")
         self.assertEqual(self.request(reader, "/api/auth/me")["role"], "reader")
         self.request(None, "/api/product-lines", status=401)
         self.request(reader, "/api/product-lines", dict(operationId=str(uuid4()), reason="Denied synthetic write",
