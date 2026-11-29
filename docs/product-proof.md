@@ -68,7 +68,8 @@ link to the same source remains a conflict. Existing historical decisions and li
 
 This tracker is not a statutory regional value content calculation or a trade eligibility decision. An unselected
 revision is never assumed current. Existing reference-line uniqueness means a second revision of the same product/line
-may require a separate workspace for proof setup; the tracker does not carry an older revision's evidence forward.
+may require a separate workspace for proof setup; the tracker does not carry an older revision's evidence forward. See the
+[scoped read compatibility floor](scoped-product-floor.md) for the forward-only expansion and rollback boundary.
 
 - Identify a physical row inside its own receipt: a native sheet, contiguous header block and row,
   or an unambiguous OCR table header and row within one physical page fragment. Page-wide proximity

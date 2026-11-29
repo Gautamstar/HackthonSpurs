@@ -29,18 +29,25 @@ public sealed class PrivateValueTrackerQueries(NativeBomProjection native, IProd
             selection.CostingReceiptId, ct);
         if (projection.Value is not { } source) return new(Error: projection.Error);
 
-        var keys = source.Inputs.Select(row => row.LineId).OfType<string>().Distinct(StringComparer.Ordinal).ToArray();
-        var baselines = (await lines.ForBomAsync(selection.ProductKey, selection.BomReceiptId, keys, ct))
-            .ToDictionary(line => line.Identity.LineId, StringComparer.Ordinal);
+        var printed = source.Inputs.Where(row => row.LineId is not null)
+            .ToLookup(row => row.LineId!, StringComparer.Ordinal);
+        var baselines = (await lines.ForBomAsync(selection.ProductKey, selection.BomReceiptId,
+            printed.Select(group => group.Key).ToArray(), ct)).ToLookup(line => line.Identity.LineId, StringComparer.Ordinal);
         List<TrackerInput> inputs = [];
         foreach (var row in source.Inputs)
         {
             ct.ThrowIfCancellationRequested();
             ProductLineDetail? detail = null;
-            if (row.LineId is { } lineId && baselines.TryGetValue(lineId, out var baseline) &&
-                TrackerOriginEvidence.Matches(selection, row, baseline))
-                detail = (await products.AssembleAsync(baseline.Id, ct, asOf)).Value;
-            var origin = TrackerOriginEvidence.Resolve(selection, detail);
+            bool ambiguous = false;
+            if (row.LineId is { } lineId)
+            {
+                var exact = baselines[lineId].Where(line => TrackerOriginEvidence.Matches(selection, row, line)).Take(2).ToArray();
+                ambiguous = printed[lineId].Skip(1).Any() || exact.Length > 1;
+                if (!ambiguous && exact is [var baseline])
+                    detail = (await products.AssembleAsync(baseline.Id, ct, asOf)).Value;
+            }
+            var origin = ambiguous ? new TrackerOrigin(TrackerWire.Unknown, null, ValueTrackerWire.BomScopeUnconfirmed, [])
+                : TrackerOriginEvidence.Resolve(selection, detail);
             inputs.Add(new(row.LineId, row.PartId, row.Description, row.Quantity, row.Unit, row.LotId, row.SupplierId,
                 row.Supplier, row.UnitCost, row.ExtendedCost, row.Source, detail?.Line.Id, origin.Status,
                 origin.Country, origin.Issue, origin.Proofs, row.SuggestedHs));

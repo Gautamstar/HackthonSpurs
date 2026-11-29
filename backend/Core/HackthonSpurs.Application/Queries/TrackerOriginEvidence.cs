@@ -7,6 +7,7 @@ internal static class TrackerOriginEvidence
 {
     /// <summary>Verify the immutable baseline against the input's exact physical row and every native identity key present.</summary>
     internal static bool Matches(TrackerSelection selection, ValueTrackerInput input, ProductLine baseline) =>
+        ProductScopeEvidence.Matches(baseline, selection) &&
         input.LineId is not null && input.PartId is not null && baseline.Basis == ProductWire.Workbook &&
         baseline.Source?.DocumentId == selection.BomReceiptId && input.Source.DocumentId == selection.BomReceiptId &&
         baseline.Location is { } location && location.Sheet == input.Source.Sheet &&

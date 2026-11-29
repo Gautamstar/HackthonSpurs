@@ -35,8 +35,8 @@ public sealed class ProductLineQueries(IProductLineReads reads, ProductReviewRow
         var links = await reads.LinksAsync(id, ct);
         var history = await reads.DecisionsAsync(id, ct);
         var baselineRow = await CurrentRowAsync(line.Source, ct);
-        var baselineActive = line.Source is null || baselineRow is not null &&
-            baselineRow.Location == line.Location && ProductProofRules.WorkbookIdentity(baselineRow) == line.Identity;
+        var baselineActive = ProductScopeEvidence.Verify(line) && (line.Source is null || baselineRow is not null &&
+            baselineRow.Location == line.Location && ProductProofRules.WorkbookIdentity(baselineRow) == line.Identity);
         var baseline = !baselineActive ? [] : baselineRow is not null ? BaselineValues(baselineRow) : line.Values;
 
         var uniquePart = links.Any(link => link.UniquePartHsOnly) && await reads.UniquePartAsync(line.Identity.PartId, ct);

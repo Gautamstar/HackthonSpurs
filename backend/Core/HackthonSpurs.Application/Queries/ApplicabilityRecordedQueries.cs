@@ -38,8 +38,14 @@ public sealed class ApplicabilityRecordedQueries(IApplicabilityReads reads, IPro
     {
         if (ApplicabilityRules.Identity(source).Line is not { } key) return null;
         var candidates = await lines.ForBomAsync(scope.ProductKey, scope.BomReceiptId, [key], ct);
-        return candidates is [var baseline] && baseline.Source is { } anchor &&
-            await MatchSavedAsync(source, anchor, baseline.Location, ct) ? baseline.Id : null;
+        List<Guid> matched = [];
+        foreach (var baseline in candidates.Where(line => ProductScopeEvidence.Matches(line, source.Reference, scope)))
+        {
+            if (baseline.Source is not { } anchor || !await MatchSavedAsync(source, anchor, baseline.Location, ct)) continue;
+            if (matched.Count > 0) return null;
+            matched.Add(baseline.Id);
+        }
+        return matched is [var exact] ? exact : null;
     }
 
     /// <summary>Resolve the other side only when the saved citations identify exactly one current observed row.</summary>
@@ -76,8 +82,12 @@ public sealed class ApplicabilityRecordedQueries(IApplicabilityReads reads, IPro
         TrackerSelection selection = new(scope.ProductKey, scope.Revision, scope.BomReceiptId, null);
         var origin = await bom.ProjectAsync(scope.ProductKey, scope.Revision, scope.BomReceiptId, null, ct);
         var matchingInputs = origin.Value?.Inputs.Where(item => item.LineId == use.Line.Identity.LineId).Take(2).ToArray();
-        if (matchingInputs is not [var exact] || exact.Row != input.Reference.Locator.Row ||
-            !TrackerOriginEvidence.Matches(selection, exact, use.Line))
+        if (matchingInputs is not [var exact] || exact.Row != input.Reference.Locator.Row)
+            return (ApplicabilityWire.Restricted, [ApplicabilityWire.ScopeUnconfirmed]);
+        var candidates = await lines.ForBomAsync(scope.ProductKey, scope.BomReceiptId, [use.Line.Identity.LineId], ct);
+        var matching = candidates.Where(line => TrackerOriginEvidence.Matches(selection, exact, line)).Take(2).ToArray();
+        if (matching is not [var registered] || registered.Id != use.Line.Id ||
+            !ProductScopeEvidence.Matches(registered, input.Reference, scope))
             return (ApplicabilityWire.Restricted, [ApplicabilityWire.ScopeUnconfirmed]);
 
         var detail = (await proof.AssembleAsync(use.Line.Id, ct, at)).Value;

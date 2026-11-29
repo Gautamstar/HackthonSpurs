@@ -1,0 +1,56 @@
+# Scoped product read compatibility floor
+
+The `20261129110000_ScopedProductReadFloor` migration adds a private scope table,
+a nullable line-to-scope and physical-row binding, and standby partial uniqueness
+indexes. It keeps the existing global product/line unique constraint. It does
+not backfill, adopt, or rename any line. No scoped writer or switch is supplied
+by this release. The existing payload bytes, assertion IDs, recorded links,
+review decisions and reliance events stay unchanged.
+
+## Read and authority boundary
+
+- The storage adapter hydrates scope metadata outside the legacy line payload.
+  A current pin must identify the exact receipt, observation generation,
+  verified result fingerprint, published physical row, and printed product
+  and revision. Scope metadata alone cannot make a line active. The read still
+  needs its scoped native workbook and reviewed identity.
+- The tracker only includes one independently located input and at most one
+  independently valid recorded baseline on that exact physical row. Duplicate
+  printed line identities or a legacy/scoped collision on the same row leave
+  origin unknown rather than selecting a first match. Other receipts and
+  revisions cannot inherit its proof. Applicability uses the same scope
+  boundary and never turns a suggestive match into a recorded use.
+- The unqualified legacy line listing remains legacy-only. Authorized exact-ID
+  detail and history can inspect either shape. Legacy writes never lock a
+  scoped target, replay another scope's operation, or create a legacy workbook
+  shadow on the same receipt/product/line. Global HS-only part uniqueness
+  still considers **all** registered lines, including scoped ones.
+- A bound scope is necessary, not evidence. Existing assertion-version,
+  reviewed-origin, certificate-period and reliance checks remain in force.
+
+## Expand and rollback rehearsal
+
+Run `python -B tests/integration/test_scoped_product_read_floor.py` in an
+isolated worktree with Docker. Set `SPURS_TEST_SUBNET` to an unused private
+subnet when needed. The test builds the real predecessor from the fixed Git
+object, admits invented workbook and declaration originals, records an
+explicit reviewed link and reliance decision, and expands the populated
+database with the current API. It returns to the old image only while no
+scoped records exist, confirms legacy replay and unchanged old evidence, then
+reuses the exact V1 image on **modeled** future records.
+
+That model removes the global index fence and seeds scoped records only
+inside its disposable database. It is not a production migration or a V2
+writer. It tests different receipts/revisions sharing a line, a duplicate
+binding on the same physical row, a stale fingerprint, historic reads and
+the write refusals. If `SPURS_RETAIN_SCOPE_FLOOR=1`, the test retains the
+tested V1 API image and a local manifest under ignored `.local/`; do not
+retain test data volumes or original files. The independent version-pinned
+history regression still runs against the floor.
+
+Do not change main, apply the switch, or use a pre-floor binary once scoped
+writes exist. The later authorized switch must preserve all pins, records
+and history, drain V0 proof readers and prebind a tested rollback artifact.
+Return to compatible binaries without dropping this migration or restoring
+over newer authorized evidence. A backup/object recovery or staging release
+requires its own rehearsal and approval.

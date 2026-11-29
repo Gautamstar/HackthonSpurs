@@ -27,7 +27,7 @@ public sealed class PostgresProductLineWriter(DocumentsDb db) : IProductLineWrit
     /// <inheritdoc />
     public async Task<bool> LockLineAsync(Guid id, CancellationToken ct)
     {
-        var rows = await db.Database.SqlQueryRaw<Guid>("SELECT id FROM private_product_lines WHERE id = {0} FOR NO KEY UPDATE", id)
+        var rows = await db.Database.SqlQueryRaw<Guid>("SELECT id FROM private_product_lines WHERE id = {0} AND scope_id IS NULL FOR NO KEY UPDATE", id)
             .ToArrayAsync(ct);
         return rows.Length == 1;
     }
@@ -47,7 +47,7 @@ public sealed class PostgresProductLineWriter(DocumentsDb db) : IProductLineWrit
     public Task<ProductStored<ProductLine>?> FindCreateAsync(Guid operationId, CancellationToken ct) =>
         FindAsync<ProductLine>("""
             SELECT jsonb_build_object('value', payload, 'fingerprint', request_hash::text)::text AS "Value"
-            FROM private_product_lines WHERE operation_id = {0}
+            FROM private_product_lines WHERE operation_id = {0} AND scope_id IS NULL
             """, ct, operationId);
 
     /// <inheritdoc />
@@ -58,7 +58,12 @@ public sealed class PostgresProductLineWriter(DocumentsDb db) : IProductLineWrit
         var payload = ProductProofJson.Write(line);
         return await db.Database.ExecuteSqlRawAsync("""
             INSERT INTO private_product_lines (id, product_key, line_key, source_document_id, actor_id, operation_id, payload, request_hash)
-            VALUES ({0}, {1}, {2}, {3}, {4}, {5}, {6}::jsonb, {7})
+            SELECT {0}, {1}, {2}, {3}, {4}, {5}, {6}::jsonb, {7}
+            WHERE {3}::uuid IS NULL OR NOT EXISTS (
+                SELECT 1 FROM private_product_lines scoped
+                WHERE scoped.scope_id IS NOT NULL AND scoped.source_document_id = {3}
+                    AND scoped.product_key = {1} AND scoped.line_key = {2}
+            )
             ON CONFLICT DO NOTHING
             """, [line.Id, product, item, source, line.ActorId, line.OperationId, payload, fingerprint], ct) == 1;
     }
@@ -68,6 +73,7 @@ public sealed class PostgresProductLineWriter(DocumentsDb db) : IProductLineWrit
         FindAsync<ProductLink>("""
             SELECT jsonb_build_object('value', payload, 'fingerprint', request_hash::text)::text AS "Value"
             FROM private_product_links WHERE line_id = {0} AND operation_id = {1}
+                AND EXISTS (SELECT 1 FROM private_product_lines WHERE id = {0} AND scope_id IS NULL)
             """, ct, id, operationId);
 
     /// <inheritdoc />
@@ -88,6 +94,7 @@ public sealed class PostgresProductLineWriter(DocumentsDb db) : IProductLineWrit
         FindAsync<ProductRelianceDecision>("""
             SELECT jsonb_build_object('value', payload, 'fingerprint', request_hash::text)::text AS "Value"
             FROM private_product_reliance WHERE line_id = {0} AND operation_id = {1}
+                AND EXISTS (SELECT 1 FROM private_product_lines WHERE id = {0} AND scope_id IS NULL)
             """, ct, id, operationId);
 
     /// <inheritdoc />
