@@ -4,7 +4,7 @@ import { getProductLine, type ProductDetail, type ProductLine } from "../api/pro
 import { readingHref, receiptHref } from "../data/receiptRoutes";
 import { usePrivateQuery } from "../data/usePrivateQuery";
 import { t, type MessageKey } from "../i18n/messages";
-import { ReviewedCertificate } from "./ReviewedCertificate";
+import { LinkedCertificateComparison, ReviewedCertificate } from "./ReviewedCertificate";
 import { ProductComparisonCard } from "./ProductComparisonCard";
 import { ProductLinkForm } from "./ProductLinkForm";
 import { CitationLink } from "./ReceiptSource";
@@ -66,6 +66,10 @@ function LoadedProductLine({ detail, canManage, reload }: { detail: ProductDetai
   return <>
     <h1>{line.identity.productId} · {line.identity.lineId} · {line.identity.partId}</h1>
     <p>{t("privateProduct.intro")}</p>
+    {detail.comparisons.some(item => item.status === "conflict") && <p className="notice">
+      {t("privateProduct.status.conflict")}: {detail.comparisons.filter(item => item.status === "conflict")
+        .map(item => t(`receiptReview.field.${item.field}`)).join(" · ")}</p>}
+    <LinkedCertificateComparison links={detail.links} />
     <Baseline line={line} active={detail.baselineActive} />
     <LinkedSources detail={detail} />
     {canManage && (linking ? <ProductLinkForm id={line.id} close={() => setLinking(false)} reload={reload} />

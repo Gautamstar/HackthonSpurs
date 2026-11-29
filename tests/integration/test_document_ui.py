@@ -103,10 +103,11 @@ class DocumentBrowser(WorkspaceBrowser):
         """Lose the first receipt, replay it, reload and verify a located reading warning."""
         page = self.workspace_page()
         page.goto(self.url)
-        expect(page.get_by_role("button", name="Send to OCR", exact=True)).to_be_visible()
+        expect(page.get_by_role("button", name="Send to OCR", exact=True)).to_have_count(0)
         upload = page.get_by_role("button", name="Upload document locally", exact=True)
         file = page.locator("#document-file")
         file.set_input_files({"name": "empty.csv", "mimeType": "text/csv", "buffer": b""})
+        expect(page.get_by_role("button", name="Send to OCR", exact=True)).to_be_visible()
         upload.click()
         expect(page.get_by_role("alert")).to_contain_text("non-empty")
 

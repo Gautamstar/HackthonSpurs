@@ -2,7 +2,7 @@ import { useCallback, useState } from "react";
 import { describeProblem } from "../api/client";
 import { getProductLines, productLineHref } from "../api/productLines";
 import { usePrivateQuery } from "../data/usePrivateQuery";
-import { trackerHref } from "../data/trackerAddress";
+import { trackerHref, type TrackerSelection } from "../data/trackerAddress";
 import { t } from "../i18n/messages";
 import { CreateProductBaseline } from "./CreateProductBaseline";
 import { ReceiptPicker } from "./ReceiptPicker";
@@ -11,7 +11,7 @@ import "./PrivateProducts.css";
 const pageSize = 25;
 
 /** List private product lines independently of both synthetic fixture data and receipt-specific reviews. */
-export function PrivateProductLines({ canManage }: { canManage: boolean }) {
+export function PrivateProductLines({ canManage, lastScope, directoryOnly = false }: { directoryOnly?: boolean; canManage: boolean; lastScope?: TrackerSelection }) {
   const [offset, setOffset] = useState(0);
   const [creating, setCreating] = useState(false);
   const read = useCallback((signal: AbortSignal) => getProductLines(offset, pageSize, signal), [offset]);
@@ -26,12 +26,13 @@ export function PrivateProductLines({ canManage }: { canManage: boolean }) {
         <a href="#/products/demo">{t("tracker.openDemoProduct")}</a>
       </nav>
     </header>
-    <section className="panel private-proof">
+    {!directoryOnly && <section className="panel private-proof">
       <h2>{t("tracker.title")}</h2>
       <p>{t("tracker.intro")}</p>
-      <a className="btn btn--primary" href={trackerHref()}>{t("tracker.open")}</a>
-    </section>
-    {canManage && !creating && <button className="btn btn--primary" type="button" onClick={() => setCreating(true)}>
+      <a className="btn btn--primary" href={trackerHref(lastScope)}>{lastScope ? t("hybrid.resume", lastScope.productKey, lastScope.revision) : t("tracker.open")}</a>
+      {lastScope && <a href={trackerHref()}>{t("tracker.changeSelection")}</a>}
+    </section>}
+    {canManage && !creating && <button className={directoryOnly ? "btn btn--primary" : "btn"} type="button" onClick={() => setCreating(true)}>
       {t("privateProduct.createBaseline")}
     </button>}
     {canManage && creating && <CreateProductBaseline onClose={() => setCreating(false)} />}

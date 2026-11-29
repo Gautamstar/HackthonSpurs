@@ -416,3 +416,18 @@ html:has(.shell) body {
   border-radius: var(--radius);
   padding: 3px 6px;
 }
+
+/* Closed mobile navigation must not receive focus or consume horizontal space. */
+@media (max-width: 860px) {
+  .sidebar { display: none; transition: none; }
+  .sidebar--open { display: flex; max-width: min(88vw, 300px); }
+  .topbar .lang-toggle, .topbar .vault-status { display: none; }
+  .topbar { gap: 8px; padding-inline: 12px; }
+  .topbar__right { gap: 4px; }
+}
+
+.sidebar-close { align-self: flex-start; margin: 8px 16px 0; }
+
+.hybrid-more, .hybrid-tools { margin-block: var(--s-3, .75rem); }
+.hybrid-more > summary, .hybrid-tools > summary { cursor: pointer; padding: .65rem; font-weight: 600; }
+.hybrid-more .nav-group { margin-top: .75rem; }

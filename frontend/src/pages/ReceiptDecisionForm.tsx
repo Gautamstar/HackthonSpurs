@@ -110,7 +110,7 @@ export function ReceiptDecisionForm({ detail, refresh }: {
           <button type="submit" className="btn btn--primary">{t("receiptReview.saveCorrection")}</button>
           <button type="button" className="btn" onClick={() => setCorrecting(false)}>{t("receiptReview.cancel")}</button>
         </> : <>
-          <button type="button" className="btn btn--primary" disabled={!supported} onClick={() => decide("accept")}>{t("receiptReview.action.accept")}</button>
+          <button type="button" className="btn" disabled={!supported} onClick={() => decide("accept")}>{t("receiptReview.action.accept")}</button>
           <button type="button" className="btn" disabled={!supported} onClick={() => setCorrecting(true)}>{t("receiptReview.action.correct")}</button>
           <button type="button" className="btn" onClick={() => decide("reject")}>{t("receiptReview.action.reject")}</button>
           <button type="button" className="btn" onClick={() => decide("unresolved")}>{t("receiptReview.action.unresolved")}</button>
@@ -119,6 +119,7 @@ export function ReceiptDecisionForm({ detail, refresh }: {
     </fieldset>
     {busy && <p role="status">{t("receiptReview.confirming")}</p>}
     {outcome && <p role="status">{t(`receiptReview.${outcome}`)}</p>}
+    {detail.latestDecision && <p className="notice">{t(detail.latestDecision.action === "accept" || detail.latestDecision.action === "correct" ? "hybrid.reviewBoundary" : "hybrid.unresolvedBoundary")}</p>}
     {error && <p role="alert">{t("receiptReview.notConfirmed")} {describeProblem(error.code)}</p>}
     {attempt && <button type="button" className="btn" disabled={busy} onClick={() => void send(attempt)}>{t("receiptReview.retrySame")}</button>}
     {error?.reload && <button type="button" className="btn" disabled={busy} onClick={reload}>{t("receiptReview.reloadLatest")}</button>}

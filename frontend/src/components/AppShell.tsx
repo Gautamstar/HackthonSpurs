@@ -23,22 +23,34 @@ export function AppShell({ active, badges, user, onSignOut, signingOut, children
   useEffect(() => {
     if (!open) return;
     /** Close the open navigation drawer if the keyboard event is Escape. */
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const menu = document.querySelector<HTMLButtonElement>(".topbar__menu");
+    document.querySelector<HTMLAnchorElement>("#sidebar .nav-link[aria-current=page], #sidebar .nav-link")?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { setOpen(false); menu?.focus(); return; }
+      if (e.key !== "Tab") return;
+      const links = Array.from(document.querySelectorAll<HTMLElement>("#sidebar a[href], #sidebar button:not(:disabled), #sidebar select, #sidebar summary")).filter(el => el.checkVisibility());
+      const first = links[0], last = links[links.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last?.focus(); }
+      if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first?.focus(); }
+    };
+    const wide = window.matchMedia("(min-width: 861px)");
+    const syncWidth = () => { if (wide.matches) setOpen(false); };
+    wide.addEventListener("change", syncWidth);
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => { window.removeEventListener("keydown", onKey); wide.removeEventListener("change", syncWidth); };
   }, [open]);
 
   return (
     <div className="shell">
-      <a href="#main" className="skip-link">
+      <a href="#main" className="skip-link" onClick={(e) => { e.preventDefault(); document.getElementById("main")?.focus(); }}>
         {msg("appShell.skipToContent")}
       </a>
-      <TopBar sidebarOpen={open} onToggleSidebar={() => setOpen((o) => !o)} />
+      <TopBar sidebarOpen={open} onToggleSidebar={() => { if (open) document.querySelector<HTMLButtonElement>(".topbar__menu")?.focus(); setOpen(!open); }} />
       <div className="shell__body">
-        <Sidebar active={active} badges={badges} open={open} user={user} onNavigate={() => setOpen(false)}
+        <Sidebar active={active} badges={badges} open={open} user={user} onDismiss={() => { setOpen(false); document.querySelector<HTMLButtonElement>(".topbar__menu")?.focus(); }} onNavigate={() => { if (open) { setOpen(false); requestAnimationFrame(() => document.getElementById("main")?.focus()); } }}
           onSignOut={onSignOut} signingOut={signingOut} />
-        {open ? <div className="scrim" onClick={() => setOpen(false)} aria-hidden="true" /> : null}
-        <main id="main" className="shell__main" tabIndex={-1}>
+        {open ? <div className="scrim" onClick={() => { setOpen(false); document.querySelector<HTMLButtonElement>(".topbar__menu")?.focus(); }} aria-hidden="true" /> : null}
+        <main inert={open} id="main" className="shell__main" tabIndex={-1}>
           {children}
         </main>
       </div>

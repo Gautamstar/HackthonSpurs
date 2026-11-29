@@ -118,6 +118,9 @@ class WorkspaceCompatibilityBrowser(unittest.TestCase):
     def test_upload_locale_and_embedded_search_preserve_receipt(self):
         """Verify upload mode keys, language, durable feedback and exact page citation with the new dashboard."""
         page = self.page("documents")
+        expect(page.locator(".docs__metrics")).not_to_be_visible()
+        page.locator("details.hybrid-tools > summary").click()
+        page.locator("details.hybrid-more > summary").click()
         expect(page.locator(".docs__metrics")).to_be_visible()
         expect(page.locator(".sidebar a[href='#/problems']")).to_be_visible()
         expect(page.locator(".sidebar a[href='#/search']")).to_be_visible()
@@ -156,6 +159,19 @@ class WorkspaceCompatibilityBrowser(unittest.TestCase):
         result.click()
         expect(transcript).to_be_focused()
         self.assertEqual(self.errors, [])
+
+    def test_form_default_is_local_and_never_falls_back_to_ocr(self):
+        """A generic submit or unsupported selection is not SPUR authorization."""
+        page = self.page("documents")
+        file = page.locator("#document-file")
+        file.set_input_files(dict(name="invented.png", mimeType="image/png", buffer=b"synthetic"))
+        expect(page.locator("button[value=local]")).to_be_disabled()
+        file.evaluate("el => el.form.requestSubmit()")
+        file.set_input_files(dict(name="invented.pdf", mimeType="application/pdf", buffer=b"synthetic"))
+        with page.expect_response(lambda r: r.request.method == "POST" and r.url.endswith("/api/documents")):
+            file.evaluate("el => el.form.requestSubmit()")
+        self.assertEqual(len(self.uploads), 1)
+        self.assertNotIn("x-ocr-provider", self.uploads[0])
 
     def test_hs_confirmation_stays_private_on_same_browser(self):
         """Show provider unavailability and prevent a confirmed suggestion from joining a public passport."""

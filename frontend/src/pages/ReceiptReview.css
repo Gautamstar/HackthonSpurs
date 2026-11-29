@@ -71,3 +71,9 @@
 @media (max-width: 1180px) {
   .rq__list:has(.receipt-review__receipt) .doc-btn { height: 100%; }
 }
+
+ .review-context > summary, .review-field-picker > summary { cursor: pointer; font-weight: 600; padding: .5rem; }
+@media (max-width: 760px) {
+  .review-field-picker ul { display: block; max-block-size: 14rem; overflow-y: auto; }
+  .review-field-picker li { border-inline: none; }
+}

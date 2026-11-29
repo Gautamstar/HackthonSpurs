@@ -592,3 +592,12 @@
     grid-template-columns: 1fr;
   }
 }
+
+.docs__external { flex-basis: 100%; border-top: 1px solid var(--line); padding-block: 8px; }
+.docs__external p { overflow-wrap: anywhere; max-width: 65ch; }
+
+.hybrid-docs-inbox { display: grid; align-items: start; grid-template-columns: repeat(auto-fit,minmax(min(100%,22rem),1fr)); gap: 1rem; }
+.hybrid-docs-inbox > *,#hybrid-inventory { min-width: 0; }
+
+.docs__dropzone:focus-within { outline: 2px solid var(--ink); outline-offset: 3px; }
+.hybrid-docs-inbox .private-proof__item small.mono { font-size: .75rem; color: var(--muted); overflow-wrap: anywhere; }

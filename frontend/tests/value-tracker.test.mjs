@@ -168,3 +168,32 @@ test("each input keeps original citations and links to existing Review, origin a
   assert.match(html, /Documentary HS suggestion<\/dt><dd>Unknown<\/dd>/);
   assert.match(html, /Create or find the cited private product line/);
 });
+
+test("Hybrid recommends an origin gap only with an entirely comparable cost basis", async () => {
+  const { highestComparableGap } = await vite.ssrLoadModule("/src/data/trackerPresentation.ts");
+  const line = amount => ({ extendedCost: { ...cost, amount }, originStatus: "unknown" });
+  const scope = { ...result, lines: [line(1), line(8), { ...line(20), originStatus: "regional" }] };
+  assert.equal(highestComparableGap(scope).index, 1);
+  for (const patch of [{ denominatorComplete: false }, { totalValue: 0 }, { currency: null },
+    { missingCostLineCount: 1 }, { lines: [line(8), { extendedCost: null }] },
+    { lines: [line(8), { ...line(2), extendedCost: { ...cost, currency: "USD" } }] },
+    { lines: [{ ...line(2), extendedCost: { ...cost, basis: "standard_cost_per_finished_unit" } }] }]) {
+    assert.equal(highestComparableGap({ ...scope, ...patch }), undefined);
+  }
+});
+
+test("certificate comparison never proposes an unlinked source and keeps restricted siblings visible", async () => {
+  const { LinkedCertificateComparison } = await vite.ssrLoadModule("/src/pages/ReviewedCertificate.tsx");
+  const link = (id, documentId, active, eligibleForReliance) => ({
+    id, active, source: { documentId }, documentType: "Synthetic certificate", validTo: null,
+    certificate: { eligibleForReliance, restriction: null, reviewedProofs: [] },
+  });
+  const first = link("one", bom, true, true), other = link("two", origin, false, true);
+  const render = links => renderToStaticMarkup(createElement(LinkedCertificateComparison, { links }));
+  assert.equal(render([first]), "");
+  const output = render([first, other, { id: "not-a-certificate", certificate: null }]);
+  for (const ref of [bom, origin]) assert.ok(output.includes("#/review/" + ref));
+  assert.ok(!output.includes("not-a-certificate"));
+  assert.ok(!output.includes("<button"));
+  assert.notEqual(output, render([first, { ...other, active: true }]));
+});

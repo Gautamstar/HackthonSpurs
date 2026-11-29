@@ -1,6 +1,6 @@
 import { t as msg } from "../i18n/messages";
 import { useEffect, useRef } from "react";
-import { BellIcon, LockIcon, LogoIcon, MenuIcon, SearchIcon } from "./icons";
+import { LockIcon, LogoIcon, MenuIcon, SearchIcon } from "./icons";
 import { LangToggle } from "./LangToggle";
 import { ThemeToggle } from "./ThemeToggle";
 
@@ -18,6 +18,7 @@ export function TopBar({ onToggleSidebar, sidebarOpen }: TopBarProps) {
     /** Focus the search shortcut on an unmodified slash key event outside editable fields. */
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (document.querySelector("#sidebar[aria-modal=true]")) return;
       const t = e.target as HTMLElement | null;
       if (t && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName))) return;
       e.preventDefault();
@@ -58,9 +59,7 @@ export function TopBar({ onToggleSidebar, sidebarOpen }: TopBarProps) {
         </span>
         <LangToggle />
         <ThemeToggle />
-        <button type="button" className="icon-btn" aria-label={msg("topBar.notifications")}>
-          <BellIcon />
-        </button>
+
       </div>
     </header>
   );
