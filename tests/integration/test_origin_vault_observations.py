@@ -3,8 +3,9 @@ import json
 import time
 import unittest
 from uuid import UUID
+from urllib.parse import urlencode
 
-from origin_vault_baseline import admit, bootstrap_reader, configure, stack
+from origin_vault_baseline import admit, bootstrap_reader, configure, request, stack
 from origin_vault_fixtures import XLSX, book, originals
 from origin_vault_metrics import FIELD_NAMES, load_oracle, workbook_fields
 
@@ -19,6 +20,7 @@ class OriginVaultObservations(unittest.TestCase):
                       "api", "workbook-worker", "pdf-worker")
         stack.DocumentsAPI.ready()
         reader = bootstrap_reader()
+        cls.reader = reader
         sources = originals()
         sources["adjacent.xlsx"] = (XLSX, book((("Blocks", (
             ("Part", "Qty", None, "Part", "Supplier", "Currency"),
@@ -95,6 +97,37 @@ class OriginVaultObservations(unittest.TestCase):
             self.assertTrue(matching[0]["locator"].get("row") or matching[0]["locator"].get("line"))
         self.assertTrue(any(r["locator"]["page"] == 3 and r["issues"] for r in rows))
         self.assertFalse(any(r["kind"] == "declaration" for r in rows), "An origin mention is not a certificate.")
+
+    def test_unavailable_value_belongs_to_the_lone_located_label(self):
+        """Expose the exact Article label in list and pinned row reads, without changing immutable stored evidence."""
+        name = self.oracle["pdf"]["source"]
+        path = f"/api/documents/{self.docs[name]}/observations"
+        persisted = self.rows(name)
+        page = request(self.reader, path + "?limit=25")
+        items = list(page["items"])
+        cursor = page["nextCursor"]
+        while cursor is not None:
+            more = request(self.reader, path + "?" + urlencode({"cursor": cursor, "limit": 25}))
+            items.extend(more["items"])
+            cursor = more["nextCursor"]
+        flagged = [row for row in items if "unavailableValue" in row]
+        labeled, = flagged
+        self.assertEqual(labeled["unavailableValue"], {"field": "partId", "label": "Article"})
+        self.assertEqual(labeled["kind"], "source_row")
+        self.assertEqual(labeled["locator"], {"kind": "page", "page": 3, "fragment": 3, "row": 2,
+                                              "sheet": None, "range": None, "column": None, "line": None})
+        raw, = labeled["fields"]
+        self.assertEqual((raw["field"], raw["literal"], raw["normalized"]), ("sourceText", "Article", None))
+        self.assertEqual(raw["evidence"][0]["locator"], labeled["locator"])
+        title, = [row for row in items if row["locator"]["page"] == 3 and row["locator"]["row"] == 1]
+        self.assertEqual(title["label"], "PAGE ROGNEE")
+        self.assertNotIn("unavailableValue", title)
+        self.assertTrue(any(row["kind"] == "header" for row in items))
+        selectors = {"rowKey": labeled["rowKey"], "projectionVersion": page["projectionVersion"],
+                     "sourceFingerprint": page["sourceFingerprint"]}
+        exact = request(self.reader, path + "?" + urlencode(selectors))
+        self.assertEqual(exact["items"], [labeled])
+        self.assertEqual(self.rows(name), persisted)
 
     def test_split_blocks_and_csv_blanks(self):
         """Separate independent identity blocks and units/currencies; preserve an explicitly empty CSV coordinate."""

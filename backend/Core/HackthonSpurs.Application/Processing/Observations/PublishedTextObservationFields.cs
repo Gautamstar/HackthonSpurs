@@ -20,6 +20,18 @@ internal static class PublishedTextObservationFields
         return (field == CandidateLexicon.Address ? null : field, unit);
     }
 
+    /// <summary>Resolve one whole standalone label without context-only aliases, guessed units or precedence.</summary>
+    internal static string? StandaloneLabel(string text)
+    {
+        if (text.Length is 0 or > Policy.MaxCandidateHeading) return null;
+        var choices = CandidateLabels.ExactFields(text).Concat(new[]
+        {
+            Aliases.GetValueOrDefault(text), CandidateMetadata.Field(text),
+            CandidateMetadata.IsValidityStartLabel(text) ? CandidateFields.ValidFrom : null
+        }.OfType<string>()).Distinct(StringComparer.Ordinal).Take(2).ToArray();
+        return choices is [var sole] && !CandidateLabels.IsAuxiliary(sole) ? Name(sole) : null;
+    }
+
     /// <summary>Retain literal evidence without assigning any meaning to the source text of an unknown field.</summary>
     internal static ObservationField Raw(ObservationLocator locator, string text) =>
         new(ObservationWire.SourceText, text, null, null, ObservationWire.Observed, [new(locator, text)]);

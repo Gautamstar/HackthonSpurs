@@ -143,6 +143,14 @@ Require (Matches-Schema $spec.components.schemas.TrackerInput $trackerLine) 'Amb
 $pin = $observations.parameters | Where-Object name -CEQ 'sourceFingerprint'
 Require ($pin -and (Matches-Schema $pin.schema ('a' * 64)) -and !(Matches-Schema $pin.schema ('A' * 64))) 'An optional observation fingerprint must be lowercase and complete.'
 Require (-not (Matches-Schema $spec.components.schemas.TrackerHsHint @{value='8479.90'})) 'A documentary HS hint requires the exact source citation.'
+$ocrLabel = $observations.responses['200'].content['application/json'].examples.readableLoneLabel.value.items[0]
+Require (Matches-Schema $spec.components.schemas.ObservedRow $ocrLabel) 'A fully located lone OCR label should disclose unavailable value.'
+$headingOnly = $ocrLabel.Clone()
+$headingOnly.kind = 'header'
+Require (-not (Matches-Schema $spec.components.schemas.ObservedRow $headingOnly)) 'Headings cannot expose an unavailable value.'
+$fakeValue = $ocrLabel.unavailableValue.Clone()
+$fakeValue.value = 'GUESSED'
+Require (-not (Matches-Schema $spec.components.schemas.ObservedUnavailableValue $fakeValue)) 'A label disclosure cannot carry a value.'
 foreach ($op in @($caseRoute.get, $caseRoute.post, $continuation.get, $continuation.post, $applicability, $directory, $observations, $upload, $status, $result, $candidates, $reviews, $reviewDetail, $reviewSave, $index, $search, $stats, $chunks, $reindex)) {
     foreach ($entry in $op.responses.GetEnumerator()) {
         $response = $entry.Value

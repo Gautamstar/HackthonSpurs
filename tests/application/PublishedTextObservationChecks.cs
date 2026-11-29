@@ -1,5 +1,6 @@
 using System.Text.Json;
 using HackthonSpurs.Application.Processing;
+using HackthonSpurs.Application.Queries;
 using HackthonSpurs.Resources;
 
 namespace HackthonSpurs.Application.Tests;
@@ -44,6 +45,10 @@ internal static class PublishedTextObservationChecks
             [{ Field: ObservationWire.SourceText, Literal: "Article", Normalized: null }] &&
             projected.Rows.Single(row => row.Locator.Page == 4).Issues.Contains(Errors.NoReadableText.Code),
             "Unmappable, clipped and unread content remain located without guessing a missing value.");
+        var physical = projected.Rows.Single(row => row.Locator is { Page: 3, Fragment: 3, Row: 2 });
+        Check.Require(ObservedRowDetails.Project(physical, projected.ReaderVersion).UnavailableValue ==
+            new ObservedUnavailableValue(CandidateFields.PartId, "Article"),
+            "The actual geometry publication supplies one raw label and its original location before the API decoration.");
         var replay = Project(id, Wire.LocalPdfVersion, fragments, [warning]);
         Check.Require(JsonSerializer.Serialize(projected) == JsonSerializer.Serialize(replay),
             "Replaying the same reading keeps identical row IDs, order, issues and exact source evidence.");

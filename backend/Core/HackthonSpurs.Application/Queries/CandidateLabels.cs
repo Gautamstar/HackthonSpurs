@@ -56,6 +56,10 @@ internal static class CandidateLabels
         return null;
     }
 
+    /// <summary>Enumerate exact complete label interpretations without precedence hiding a possible ambiguity.</summary>
+    internal static IEnumerable<string> ExactFields(string text) =>
+        Labels.Where(label => label.Pattern.IsMatch(text)).Select(label => label.Field);
+
     /// <summary>Identify a workbook heading and any unit written on that heading.</summary>
     internal static (string? Field, string? Unit) Heading(string text)
     {

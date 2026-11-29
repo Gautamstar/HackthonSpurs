@@ -303,6 +303,15 @@ hexadecimal characters. With the optional pin, a changed observation run or
 technical publication returns `409 observation_version_changed`, without rows.
 Unpinned reads retain their existing receipt, pagination and pending behavior.
 
+An OCR source row with one complete recognized label and no verified value at
+that exact physical band or transcript line can carry
+`unavailableValue: { field, label }`. The label and its source remain the
+already recorded literal and row locator. It neither introduces a field
+value nor explains why none was read. Headings, classified rows and
+unrecognized text do not carry this property. Both a list item and its exact
+row read offer the same disclosure, with no change to stored fields, issues,
+coordinates, counts or review and proof authority.
+
 
 The private web workspace opens a receipt at its business details first. Follow a named row to its literal fields, source coordinates and separately labeled recorded links or possible matches; no review is required. From an exact citation return to its pinned row or the originating directory. A native sheet cell, a CSV coordinate (including an explicit blank), and a PDF transcript line or visual band are not interchangeable. The technical reading and policy-permitted original remain separate from this provisional view.
 

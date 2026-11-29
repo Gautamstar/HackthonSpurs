@@ -52,7 +52,8 @@ internal static class DocumentObservationEndpoint
         return Results.Ok(new { page.DocumentId, page.ReadingState, page.Status, page.FailureCode, page.MediaType,
             page.SendToOcr, OriginalDownloadAllowed = !configuration.GetValue<bool>(SettingNames.ObjectStoreEnabled),
             page.CreatedAt, page.ProjectionVersion, page.SourceFingerprint, page.ReaderVersion,
-            page.Issues, page.ObservedRows, page.RowCount, page.FieldCount, page.Items,
+            page.Issues, page.ObservedRows, page.RowCount, page.FieldCount,
+            Items = page.Items.Select(row => ObservedRowDetails.Project(row, page.ReaderVersion)).ToArray(),
             NextCursor = page.NextOrdinal is { } ordinal ? Encode(key, ordinal) : null });
     }
 
