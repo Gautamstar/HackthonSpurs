@@ -206,6 +206,7 @@
   "documents.receiptNotConfirmedRetryThisSubmissionTo": "Reçu non confirmé. Réessayez cet envoi pour réutiliser le même fichier et la même clé.",
   "documents.selectADocument": "Sélectionner un document",
   "documents.sendToOCR": "Envoyer à l’OCR",
+  "documents.spreadsheetUploadHint": "Feuille de calcul : téléversez-la localement pour que ses cellules soient lues. L’OCR ne renvoie que le texte des pages, que les passeports produits peuvent manquer. N’utilisez l’OCR que pour l’inclure dans la recherche sémantique.",
   "documents.uploadDocument": "Téléverser le document",
   "documents.uploadDocumentLocally": "Téléverser le document localement",
   "documents.uploading": "Téléversement…",

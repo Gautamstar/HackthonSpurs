@@ -436,14 +436,22 @@
   white-space: nowrap;
 }
 
+.docs__hint {
+  margin: 12px 0 0;
+  padding-left: 10px;
+  border-left: 3px solid var(--accent);
+  color: var(--ink);
+}
+
 .docs__upload-actions {
   margin-top: 12px;
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
 .docs__upload-actions .btn--primary {
-  flex: 1;
+  flex: 1 0 auto;
 }
 
 /* ---------- Alerts ---------- */

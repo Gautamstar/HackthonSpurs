@@ -30,6 +30,9 @@ export function DocumentUploadPanel({ onSelect, onAccepted }: UploadPanelProps) 
   const mounted = useRef(false);
   const form = useRef<HTMLFormElement>(null);
   const real = apiMode === "http";
+  const name = submission?.file.name ?? "";
+  // Only the local reader returns worksheet cells, which passports and spreadsheet checks need.
+  const workbook = real && /\.xlsx$/i.test(name);
 
   useEffect(() => {
     mounted.current = true;
@@ -110,14 +113,19 @@ export function DocumentUploadPanel({ onSelect, onAccepted }: UploadPanelProps) 
           <span className="muted small mono">{formatSize(submission.file.size)}</span>
         </div>}
         {real && <p className="muted small">{t("documents.pDFDOCXXLSXPPTXUTF8TXT")}</p>}
+        {workbook && <p id="upload-workbook-hint" className="docs__hint small">{t("documents.spreadsheetUploadHint")}</p>}
         <div className="docs__upload-actions">
-          {real && <button type="submit" className="btn btn--primary" value="ocr" disabled={!submission || busy}>
-            {busy ? t("documents.uploading") : t("documents.sendToOCR")}
-          </button>}
-          {(!real || !submission || /\.(pdf|xlsx|csv)$/i.test(submission.file.name)) &&
-            <button type="submit" className={real ? "btn" : "btn btn--primary"} value="local" disabled={!submission || busy}>
-              {t(real ? "documents.uploadDocumentLocally" : "documents.uploadDocument")}
-            </button>}
+          {/* The first submit button also answers the Enter key, so spreadsheets list local upload first. */}
+          {(workbook ? ["local", "ocr"] : ["ocr", "local"]).map((mode) => {
+            const ocrMode = mode === "ocr";
+            if (ocrMode ? !real : real && submission && !/\.(pdf|xlsx|csv)$/i.test(name)) return null;
+            const primary = !real || ocrMode !== workbook;
+            const label = ocrMode ? "documents.sendToOCR" : real ? "documents.uploadDocumentLocally" : "documents.uploadDocument";
+            return <button key={mode} type="submit" className={primary ? "btn btn--primary" : "btn"} value={mode}
+              disabled={!submission || busy} aria-describedby={workbook ? "upload-workbook-hint" : undefined}>
+              {t(ocrMode && busy ? "documents.uploading" : label)}
+            </button>;
+          })}
           {submission && !busy && <button type="button" className="btn btn--sm" onClick={() => {
             form.current?.reset();
             selectFile();

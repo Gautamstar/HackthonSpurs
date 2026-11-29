@@ -206,6 +206,7 @@
   "documents.receiptNotConfirmedRetryThisSubmissionTo": "Receipt not confirmed. Retry this submission to reuse the same file and key.",
   "documents.selectADocument": "Select a document",
   "documents.sendToOCR": "Send to OCR",
+  "documents.spreadsheetUploadHint": "Spreadsheet: upload it locally so its cells are read. OCR returns plain page text, which product passports can miss. Use OCR only to include it in semantic search.",
   "documents.uploadDocument": "Upload document",
   "documents.uploadDocumentLocally": "Upload document locally",
   "documents.uploading": "Uploading…",
