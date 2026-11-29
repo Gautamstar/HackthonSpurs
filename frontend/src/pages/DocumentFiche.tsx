@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { ObservationPage, RowSelection } from "../api/observations";
 import { observationsUrl } from "../api/observations";
+import { proofHref, requestedCaseSource, sameCaseRow, validCaseRow } from "../api/proofCases";
 import { ficheHref } from "../data/receiptRoutes";
 import { t } from "../i18n/messages";
 import { FicheHeader } from "./fiche/FicheHeader";
@@ -9,9 +10,10 @@ import { FicheRelations } from "./fiche/FicheRelations";
 import { ReadProblem } from "./fiche/ReadProblem";
 import { term } from "./fiche/labels";
 import { usePrivateRead } from "./fiche/usePrivateRead";
+import { ProofCasePanel } from "./proofcase/ProofCasePanel";
 import "../styles/fiche.css";
 
-interface FicheProps { documentId: string; rowKey?: string; projectionVersion?: number }
+interface FicheProps { documentId: string; rowKey?: string; projectionVersion?: number; canManage?: boolean }
 
 /** Poll only nonterminal publications so admission leads to a business result without manual reselection. */
 function isPending(page: ObservationPage) {
@@ -29,19 +31,30 @@ function pageHref(id: string, cursor?: string) {
 }
 
 /** Present published results before approval, or inspect one exact row and its two distinct relationship windows. */
-export function DocumentFiche({ documentId, rowKey, projectionVersion }: FicheProps) {
+export function DocumentFiche({ documentId, rowKey, projectionVersion, canManage = false }: FicheProps) {
   const query = new URLSearchParams(window.location.hash.split("?")[1]);
   const cursor = cursorValue(query.get("after"));
   const base = pageHref(documentId, cursor);
-  const request = usePrivateRead<ObservationPage>(observationsUrl(documentId, projectionVersion, rowKey, cursor), isPending);
+  const cases = query.getAll("case");
+  const source = cases.length ? requestedCaseSource(query) : undefined;
+  const target = rowKey && projectionVersion ? { documentId, rowKey, projectionVersion } : undefined;
+  const valid = !cases.length || cases.length === 1 && cases[0] === "proof" && source !== false && !!target && validCaseRow(target);
+  const request = usePrivateRead<ObservationPage>(valid ? observationsUrl(documentId, projectionVersion, rowKey, cursor) : null, isPending);
   const doc = request.data;
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => { if (rowKey && doc) title.current?.focus(); }, [rowKey, doc]);
+  if (!valid) return <article className="panel fiche"><h1>{t("proof.title")}</h1>
+    <p role="alert">{t("proof.invalid")}</p><a href={base}>{t("fiche.openCurrent")}</a></article>;
   if (request.error) return <section className="panel fiche"><ReadProblem code={request.error} retry={request.retry} />
     {(rowKey || cursor) && <a href={ficheHref(documentId)}>{t("fiche.openCurrent")}</a>}</section>;
   if (!doc) return <p role="status">{t("fiche.loading")}</p>;
   const selected = rowKey ? doc.items.find(row => row.rowKey === rowKey) : undefined;
-  const selection: RowSelection | undefined = selected && { documentId, rowKey: selected.rowKey, projectionVersion: doc.projectionVersion };
+  const selection: RowSelection | undefined = selected && { documentId: doc.documentId, rowKey: selected.rowKey, projectionVersion: doc.projectionVersion };
+  const currentRowHref = selection && ficheHref(selection.documentId, selection.rowKey, selection.projectionVersion) + (cursor ? "&after=" + cursor : "");
+  if (cases.length) return selection && target && sameCaseRow(selection, target) && selected?.kind === "material" ?
+    <ProofCasePanel target={target} source={source || undefined} canManage={canManage} backHref={currentRowHref!} /> :
+    <article className="panel fiche"><h1>{t("proof.title")}</h1><p role="alert">{t("proof.invalid")}</p>
+      <a href={base}>{t("fiche.openCurrent")}</a></article>;
   const previous = history.state?.fichePage?.doc === documentId ? cursorValue(history.state.fichePage.previous) : undefined;
   return <article className="panel fiche">
     {selection && selected ? <>
@@ -49,6 +62,8 @@ export function DocumentFiche({ documentId, rowKey, projectionVersion }: FichePr
       <p className="fiche-eyebrow">{t("fiche.selected")} · {term(selected.kind)}</p>
       <h1 ref={title} tabIndex={-1}>{selected.label || term(selected.kind)}</h1>
       <p>{t("fiche.version", selection.projectionVersion)} · <SourceLink selection={selection} locator={selected.locator} /></p>
+      {selected.kind === "material" && validCaseRow(selection) && <a href={proofHref(selection) + (cursor ? "&after=" + cursor : "")}>
+        {t("proof.open")}</a>}
       {selected.issues.length > 0 && <aside><h2>{t("fiche.issues")}</h2><Reasons codes={selected.issues} /></aside>}
       <FicheFields selection={selection} fields={selected.fields} />
       <FicheRelations selection={selection} />

@@ -60,7 +60,7 @@ function DocumentDetail({ documentId, address, addressKey, navigation, canUpload
       <a ref={back} href={returnList}>{t("directory.return", t(`directory.${origin?.collection ?? "documents"}`))}</a>
     </nav>
     <DocumentFiche key={addressKey ?? documentId} documentId={documentId}
-      rowKey={address?.rowKey} projectionVersion={address?.projectionVersion} />
+      rowKey={address?.rowKey} projectionVersion={address?.projectionVersion} canManage={canUpload} />
   </section>;
 }
 

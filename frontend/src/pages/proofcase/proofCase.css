@@ -1,0 +1,11 @@
+.proof-case fieldset { min-width: 0; margin: 1rem 0; padding: 1rem; border: 1px solid var(--line); }
+.proof-case legend { font-weight: 700; }
+.proof-case :is(select, textarea) { max-width: 100%; }
+.proof-case textarea { display: block; width: min(100%, 45rem); min-height: 4rem; margin: .35rem 0 .8rem; }
+.proof-case .case-choice { padding: .55rem 0; border-block-start: 1px solid var(--line); }
+.proof-case .case-choice small { display: block; }
+.proof-case .case-choice :is(input, label) { cursor: pointer; }
+.proof-case .case-claims { margin-block: .8rem; }
+.proof-case .case-claims > ul { padding-inline-start: 1.2rem; }
+.proof-case .case-claims li { margin-block: .35rem; }
+.proof-case .case-claims summary { color: var(--link); cursor: pointer; }
