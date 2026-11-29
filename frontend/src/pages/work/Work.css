@@ -1,0 +1,38 @@
+.work-banner {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin-block: 12px;
+}
+.directory .work-banner { margin: 0; }
+.work-banner h2, .work-save h2, .work-selected h2 { font-size: 1rem; margin: 0 0 4px; }
+.work-banner p, .work-save p, .work-selected p { margin: 0; }
+.work-selected {
+  padding: 10px 12px;
+  background: var(--accent-soft);
+  border-inline-start: 3px solid var(--accent-ink);
+}
+.work-save {
+  display: grid;
+  justify-items: start;
+  align-items: start;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--ink);
+}
+.work-save__choice { display: grid; gap: 4px; max-inline-size: 100%; }
+.work-save__choice select {
+  max-inline-size: 100%;
+  min-block-size: 38px;
+  font: inherit;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 4px 8px;
+}
+.work-banner :focus-visible, .work-save :focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }

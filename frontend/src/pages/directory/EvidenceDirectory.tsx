@@ -11,8 +11,8 @@ import { DirectoryTable } from "./DirectoryTable";
 import "./Directory.css";
 
 /** Render one authorized collection with an optional physical scope and a returnable in-tab list view. */
-export function EvidenceDirectory({ collection, scope, navigation, action }: {
-  collection: DirectoryCollection; scope?: DirectoryScope; navigation: DirectoryNavigation; action?: ReactNode;
+export function EvidenceDirectory({ collection, scope, navigation, action, beforeFilters }: {
+  collection: DirectoryCollection; scope?: DirectoryScope; navigation: DirectoryNavigation; action?: ReactNode; beforeFilters?: ReactNode;
 }) {
   const href = directoryHref(collection, scope);
   const [view, setView] = useState(() => navigation.read(href));
@@ -87,6 +87,7 @@ export function EvidenceDirectory({ collection, scope, navigation, action }: {
         {" · "}<a href={directoryHref(collection)}>{t("directory.clearScope")}</a>
       </p>}
     </header>
+    {beforeFilters}
     <DirectoryControls collection={collection} initial={filters} onApply={apply} />
     {state.kind === "loading" && <p role="status">{t("directory.loading")}</p>}
     {state.kind === "error" && <div className="directory__feedback">

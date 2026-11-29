@@ -7,10 +7,13 @@ export function ficheCursor(value: unknown) {
 }
 
 /** Build a private, same-document row return and propagate its bounded page cursor instead of accepting a return URL. */
-export function backToBusinessHref(id: string, rowKey?: string, version?: number, query = window.location.hash.split("?")[1]) {
+export function backToBusinessHref(id: string, rowKey?: string, version?: number, issue?: string | null) {
   const base = ficheHref(id, rowKey, version);
-  const cursor = ficheCursor(new URLSearchParams(query).get("after"));
-  return cursor ? base + (base.includes("?") ? "&" : "?") + "after=" + cursor : base;
+  const cursor = ficheCursor(new URLSearchParams(window.location.hash.split("?")[1]).get("after"));
+  const context = new URLSearchParams();
+  if (cursor) context.set("after", cursor);
+  if (rowKey && issue) context.set("issue", issue);
+  return context.size ? base + (base.includes("?") ? "&" : "?") + context : base;
 }
 
 /** Hash navigation coordinates locally for focus restoration only; never store names, evidence excerpts or an arbitrary URL. */
