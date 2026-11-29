@@ -1,4 +1,7 @@
 {
+  "proof.originConflict": "Conflicting reviewed origins",
+  "proof.originConflictHelp": "A linked declaration gives different reviewed origins for the same input. It cannot support documentary coverage while those values disagree. Inspect the cited reviews before recording another decision.",
+  "proof.reviewConflictAt": "Inspect the review at {0}",
   "proof.invalid": "This request does not identify an exact material and optional declaration. Reopen the original row.",
   "proof.readOnly": "You can inspect this case. Only an administrator can record decisions.",
   "proof.literal": "As printed: {0}",

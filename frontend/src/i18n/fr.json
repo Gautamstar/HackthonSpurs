@@ -1,4 +1,7 @@
 {
+  "proof.originConflict": "Origines vérifiées contradictoires",
+  "proof.originConflictHelp": "Une déclaration liée indique des origines différentes pour le même composant. Tant que les valeurs divergent, elle ne peut pas contribuer à la couverture documentaire. Consultez les vérifications citées avant toute nouvelle décision.",
+  "proof.reviewConflictAt": "Consulter la vérification à cet emplacement : {0}",
   "proof.invalid": "Cette demande n’identifie pas une matière précise et sa déclaration facultative. Rouvrez la ligne d’origine.",
   "proof.readOnly": "Vous pouvez consulter ce dossier. Seul un administrateur peut enregistrer des décisions.",
   "proof.literal": "Valeur imprimée : {0}",

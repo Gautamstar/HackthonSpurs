@@ -10,6 +10,7 @@ import { t, type MessageKey } from "../../i18n/messages";
 import { SourceLink } from "../fiche/FicheEvidence";
 import { ReadProblem } from "../fiche/ReadProblem";
 import { CaseActionForm } from "./CaseActionForm";
+import { CaseOriginConflict } from "./CaseOriginConflict";
 import { CaseClaims } from "./CaseClaims";
 import "./proofCase.css";
 
@@ -51,6 +52,7 @@ export function ProofCasePanel({ target, source, canManage, backHref }: {
       <p role="alert">{t("proof.invalid")}</p> : view ? <>
         <Operand key={view.caseId + view.expectedDigest} row={view.target} manage={canManage} reload={reload} />
         {view.source && <Operand key={"source:" + view.caseId + view.expectedDigest} row={view.source} source manage={canManage} reload={reload} />}
+        <CaseOriginConflict proof={view.proof} />
         <h2>{t("proof.state")}</h2><p>{t(`proof.baseline.${view.baseline.kind}`)}</p>
         <ul>{view.blockers.map(b => <li key={b}>{Object.prototype.hasOwnProperty.call(reasons, b) ?
           t(reasons[b as keyof typeof reasons]) : t("fiche.otherCode", b)}</li>)}</ul>

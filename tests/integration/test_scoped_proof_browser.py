@@ -1,5 +1,6 @@
 """Drive the shipped private proof controls against a real, explicitly switched synthetic workspace."""
 import os
+import re
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.parse import parse_qs, urlencode, urlsplit
@@ -13,7 +14,7 @@ from observation_test_environment import configure, stack, terminal_run, wait_fo
 from origin_vault_baseline import admit
 from origin_vault_coverage_probe import DECLARATION, IDENTITY, value
 from origin_vault_directory_cases import CERTIFICATE_SHEET, R1, reader_account, request
-from origin_vault_fixtures import XLSX, certificates, clean_bom
+from origin_vault_fixtures import DECLARATION as HEADERS, XLSX, book, clean_bom
 from test_document_ui import WorkspaceBrowser
 
 
@@ -38,7 +39,10 @@ class ScopedProofBrowser(WorkspaceBrowser):
         cls.admin = stack.DocumentsAPI.cookie
         _, cls.reader = reader_account(cls.admin)
         bom = str(UUID(admit("synthetic-case-input.xlsx", XLSX, clean_bom(), cls.reader)))
-        source = str(UUID(admit("synthetic-case-source.xlsx", XLSX, certificates(), cls.reader)))
+        printed = (R1, "R1", 10, "SYN-FLANGE", "Mexico", "Supplier Declaration", "2026-01-01",
+                   "2099-12-31", "Fictive Metals", "SYN-MET-1", "L-A", "Mexico")
+        source_book = book(((CERTIFICATE_SHEET, ((*HEADERS, "Manufacturing Origin"), printed)),))
+        source = str(UUID(admit("synthetic-case-source.xlsx", XLSX, source_book, cls.reader)))
         wait_for(lambda: terminal_run(bom) and terminal_run(source))
         cls.material = operand(cls.reader, bom, R1, 4)
         cls.declaration = operand(cls.reader, source, CERTIFICATE_SHEET, 2)
@@ -65,7 +69,7 @@ class ScopedProofBrowser(WorkspaceBrowser):
                          (1000, "CAD", expected))
         self.assertEqual(metrics["unknownOriginValue"], 1000 if expected == 0 else 310.2)
 
-    def commit_action(self, page, action, button, count=0):
+    def commit_action(self, page, action, button, count=0, rely_on_source=False):
         """Choose the named intent and explicit pins on the rendered form, then inspect the actual HTTP mutation."""
         form = page.get_by_role("form", name="Record a decision")
         form.get_by_role("combobox", name="What do you want to record?").select_option(action)
@@ -73,7 +77,12 @@ class ScopedProofBrowser(WorkspaceBrowser):
         expect(submit).to_be_disabled()
         if action == "rely":
             form.get_by_role("combobox", name="Field", exact=True).select_option("declaredOrigin")
-            form.get_by_role("combobox", name="Decision", exact=True).select_option("unresolved")
+            choice = form.get_by_role("combobox", name="Decision", exact=True)
+            if rely_on_source:
+                option = choice.get_by_role("option", name=re.compile(r"^Source 1"))
+                choice.select_option(label=option.text_content())
+            else:
+                choice.select_option("unresolved")
         else:
             pins = form.get_by_role("group", name="Choose the exact reviewed assertions").get_by_role("checkbox")
             expect(pins).to_have_count(count)
@@ -115,11 +124,26 @@ class ScopedProofBrowser(WorkspaceBrowser):
         page.reload()
         self.commit_action(page, "renew", "Authorize the new source versions", len(DECLARATION))
         self.coverage(68.98)
+        self.commit_action(page, "rely", "Record reliance decision", rely_on_source=True)
+        self.coverage(68.98)
+        other, = [c for c in view["source"]["assertions"] if c["field"] == "manufacturingOrigin"]
+        self.assertEqual((other["version"], other["assertion"]["evidence"][0]["locator"]["range"]), (0, "L2"))
+        review = f'/api/documents/{self.declaration[0]}/reviews/{other["assertionId"]}/decisions'
+        request(self.admin, review, dict(operationId=str(uuid4()), expectedVersion=0, action="correct",
+                                         correctedValue="CN", reason="Invented competing correction on physical L2"))
+        self.coverage(0)
+        page.reload()
+        warning = page.get_by_role("region", name="Conflicting reviewed origins")
+        expect(warning).to_be_visible()
+        for cell, country in [("E2", "MX"), ("L2", "CN")]:
+            item = warning.get_by_role("listitem").filter(has=page.get_by_role("link", name=re.compile(cell + "$")))
+            expect(item).to_contain_text("Current reviewed value: " + country)
+        expect(warning.get_by_role("listitem")).to_have_count(2)
         self.commit_action(page, "rely", "Record reliance decision")
         self.coverage(0)
         page.get_by_text("Recent decisions for this input", exact=True).click()
         expect(page.get_by_text("Invented, inspected renew", exact=True)).to_be_visible()
-        self.assertEqual(len(request(self.reader, path)["events"]), 4)
+        self.assertEqual(len(request(self.reader, path)["events"]), 5)
 
         context = self.browser.new_context(locale="en-US")
         self.addCleanup(context.close)
@@ -129,7 +153,8 @@ class ScopedProofBrowser(WorkspaceBrowser):
         self.open_pair(read_only)
         expect(read_only.get_by_text("You can inspect this case.", exact=False)).to_be_visible()
         expect(read_only.get_by_role("form", name="Record a decision")).to_have_count(0)
-        self.assertEqual(len(request(self.reader, path)["events"]), 4)
+        expect(read_only.get_by_role("region", name="Conflicting reviewed origins")).to_be_visible()
+        self.assertEqual(len(request(self.reader, path)["events"]), 5)
 
 
 if __name__ == "__main__":
