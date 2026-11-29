@@ -95,7 +95,7 @@ class WorkspaceBusinessDirectory(unittest.TestCase):
             self.assertTrue(response.value.json()["items"], collection)
             expect(page.get_by_role("table", name=title, exact=True)).to_be_visible()
         sidebar.get_by_role("link", name="Documents", exact=True).click()
-        docs.get_by_role("link", name="SYNTH-ROTOR-01", exact=True).click()
+        docs.get_by_role("link", name="SYNTH-ROTOR-01 Invented rotor - Engineering BOM", exact=True).click()
         expect(page).to_have_url(re.compile(re.escape(self.bom) + "/fiche$"))
         expect(page.get_by_role("heading", name="What we read")).to_be_visible()
         revision = page.get_by_role("link", name=re.compile(r"SYNTH-ROTOR-01.*R1"))
