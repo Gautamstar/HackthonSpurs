@@ -35,6 +35,17 @@ export function issue(documents: ReviewItem[], sources: SourceRef[], rest: Omit<
   return { ...rest, sources, documents: documents.map((d) => d.id) };
 }
 
+/** Whole days from one ISO date to another, negative when the second is earlier. */
+const daysBetween = (from: string, to: string) => (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000;
+
+/** Who, what and how urgent, in one line. */
+function expiryTitle(company: string, what: string, days: number) {
+  if (days === 0) return msg("plain.expiresToday", company, what);
+  const n = Math.abs(days);
+  if (days < 0) return msg(n === 1 ? "plain.expiredDay" : "plain.expiredDays", company, what, n);
+  return msg(n === 1 ? "plain.expiresDay" : "plain.expiresDays", company, what, n);
+}
+
 function expiryIssues(c: IssueContext): Issue[] {
   const soon = new Date(`${c.today}T00:00:00Z`);
   soon.setUTCDate(soon.getUTCDate() + SOON_DAYS);
@@ -47,8 +58,8 @@ function expiryIssues(c: IssueContext): Issue[] {
     return [issue([item], [sourceOf(item, end.field)], {
       topic: "Expiry", due: end.value,
       severity: expired ? "high" : "medium",
-      title: msg(expired ? "intake.titleExpired" : "intake.titleExpires", what, end.value),
-      body: `${word(item.supplier)}, ${item.file}.${unchecked(end.accepted)}`,
+      title: expiryTitle(word(item.supplier), what, daysBetween(c.today, end.value)),
+      body: `${msg("plain.endDate", end.value)}${unchecked(end.accepted)}`,
       nextStep: msg(expired ? "intake.replaceCertificate" : "intake.renewBeforeLapse"),
     })];
   });
@@ -100,8 +111,8 @@ function originIssues(c: IssueContext): Issue[] {
       const parts = [...new Set(unknown.flatMap((v) => v.field.part ?? []))];
       found.push(issue([item], gaps.map((v) => sourceOf(item, v.field)), {
         topic: "Origin", severity: "high",
-        title: parts.length ? msg("intake.originUnknownFor", parts.join(", ")) : msg("intake.originUnknown"),
-        body: `${msg("intake.originNotEstablished", word(item.supplier), item.file)}${unchecked(gaps.every((v) => v.accepted))}`,
+        title: parts.length ? msg("intake.originUnknownFor", parts.join(", ")) : msg("plain.originUnknown", word(item.supplier)),
+        body: `${msg("plain.originBody")}${unchecked(gaps.every((v) => v.accepted))}`,
         nextStep: msg("intake.requestDeclaration"),
       }));
     }

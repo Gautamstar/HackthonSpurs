@@ -42,12 +42,15 @@ function declaredIn(text: string, known: string[]) {
   return legal ? known.find((name) => sameCompany(name, legal)) ?? legal.trim() : earliest(after.slice(0, 60), known);
 }
 
+/** A sample-document notice and page number that can precede the letterhead in a text layer. */
+const BANNER = /^.{0,200}?not for payment\.\s*(?:page \d+\s*)?/i;
+
 /**
  * Whose document this is: the company it says it is about, else the letterhead, else the filename,
  * else the first known company the text names.
  */
 export function companyOf(file: string, text: string, known: string[]) {
-  const letterhead = declaredIn(text, known) ?? text.match(LEGAL)?.[1];
+  const letterhead = declaredIn(text, known) ?? text.replace(BANNER, "").match(LEGAL)?.[1];
   if (letterhead) return known.find((name) => sameCompany(name, letterhead)) ?? letterhead.trim();
   return earliest(file.replace(/[_.-]+/g, " "), known) ?? earliest(text, known) ?? "Supplier not matched";
 }

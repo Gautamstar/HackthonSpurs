@@ -26,6 +26,16 @@ export const sampleData: DemoData = {
         costCad: 4.2, source: { file: "MTR-0001.pdf", where: "p.1" },
       },
     ],
+    costing: {
+      currency: "USD", price: 40, fx: 1.35, conversionCad: 18,
+      source: { file: "Costing.xlsx", where: "Costing!A5" },
+      prices: [
+        { kind: "quote", price: 40, source: { file: "QUOTE-001.pdf", where: "p.1" } },
+        { kind: "invoice", price: 38.5, source: { file: "INV-001.pdf", where: "p.1" } },
+      ],
+      fxLines: ["CAS-014"],
+      surtaxes: [{ componentId: "CAS-014", rate: 0.1, from: "2026-09-01", source: { file: "BROKER-001.pdf", where: "p.1" } }],
+    },
     findings: [
       {
         code: "X01", topic: "Origin", severity: "high",
