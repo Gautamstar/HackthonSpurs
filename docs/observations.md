@@ -104,7 +104,9 @@ Tests: `dotnet run --project tests/application -c Release` exercises the format 
 
 For a recognized single-item invoice, the fiche shows the one published material in its article table. Raw transcript lines and physical observation counts are not additional articles; the original reading and individual field citations remain accessible. Other document types keep their paged results.
 
-The private passport index lists uploads, not merged product codes. Each authenticated administrator can open the receipt-specific passport from its fiche. It displays only located material fields of the same receipt and projection; its internal QR opens that same upload, not a public compliance claim. Workbook preparation links still open the pinned workbook product.
+The private passport index lists uploads, not merged product codes. Reading status and passport status are separate columns. A private draft requires a cited material at the same projection. When the bounded material lookup is incomplete or unavailable, the index does not infer that a passport is absent. Opening a draft loads the actual receipt-scoped materials.
+
+The authenticated receipt view uses the sample passport layout, not sample values. Operators can include or exclude located fields in a private buyer preview. Its QR and copy/open actions reference that selection on the same upload; neither displaying a draft nor changing its preview publishes data, verifies origin, or confirms a tariff code. Workbook preparation links still open the pinned workbook product.
 
 ### Source-only headers and tabular registers
 

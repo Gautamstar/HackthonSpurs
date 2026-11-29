@@ -1,0 +1,60 @@
+.receipt-ps {
+  max-width: 1120px;
+}
+.receipt-ps .ps__head h2 {
+  margin: 6px 0;
+  font-size: 24px;
+  line-height: 1.25;
+}
+.receipt-ps__classification > p {
+  margin: 0;
+  padding: 14px 20px;
+}
+.receipt-ps__document-fields {
+  border-top: 1px solid var(--line);
+}
+.receipt-ps__document-fields > summary {
+  padding: 12px 20px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.receipt-ps__navigation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.receipt-ps__navigation select {
+  max-inline-size: 100%;
+}
+.receipt-pp__sheet .pp__section h4 {
+  margin: 0 0 10px;
+  padding-bottom: 6px;
+  font-size: 16px;
+  border-bottom: 1px solid var(--line);
+}
+.receipt-pp__sheet .pp__field {
+  padding-block: 6px 9px;
+}
+.receipt-pp__sheet .pp__section + .pp__section {
+  padding-top: 4px;
+}
+.receipt-pp__identification > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.receipt-pp__sheet .pp__value {
+  overflow-wrap: anywhere;
+}
+.receipt-ps--buyer {
+  max-width: 720px;
+}
+@media (max-width: 640px) {
+  .receipt-ps__classification > p,
+  .receipt-ps__document-fields > summary {
+    padding-inline: 16px;
+  }
+  .receipt-ps .ps__head h2 {
+    font-size: 20px;
+  }
+}
