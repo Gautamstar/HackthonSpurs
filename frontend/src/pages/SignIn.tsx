@@ -16,10 +16,12 @@ interface SignInProps {
   expired?: boolean;
   onSignIn: (user: WorkspaceUser) => void;
   onRetry: () => Promise<void>;
+  /** Return to the public introduction, when there is one to return to. */
+  onBack?: () => void;
 }
 
 /** Present the session check or sign-in form and return only a verified account to the workspace gate. */
-export function SignIn({ state, expired, onSignIn, onRetry }: SignInProps) {
+export function SignIn({ state, expired, onSignIn, onRetry, onBack }: SignInProps) {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useNotice();
   useEffect(() => { document.title = msg("signIn.signInOriginVault"); }, []);
@@ -55,6 +57,8 @@ export function SignIn({ state, expired, onSignIn, onRetry }: SignInProps) {
       <div className="signin__theme"><ThemeToggle /></div>
       <section className="panel signin__panel" aria-labelledby="signin-title">
         <p className="signin__brand"><LogoIcon size={23} /> Origin Vault</p>
+        {onBack && <button type="button" className="btn btn--sm btn--ghost signin__back" onClick={onBack}>
+          ← {msg("signIn.backToIntro")}</button>}
         <h1 id="signin-title">{msg("signIn.signIn")}</h1>
         <p className="muted">{msg("signIn.useYourWorkspaceAccountToAccessDocuments")}</p>
         {state === "checking" ? <p role="status">{msg("signIn.checkingYourSession")}</p> : null}

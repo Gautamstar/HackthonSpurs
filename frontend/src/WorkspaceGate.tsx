@@ -5,6 +5,7 @@ import { logout, type WorkspaceUser } from "./api/auth";
 import type { RouteId } from "./components/nav";
 import type { ReceiptLocator } from "./data/receiptRoutes";
 import type { TrackerAddress } from "./data/trackerAddress";
+import { Landing } from "./pages/Landing";
 import { SignIn } from "./pages/SignIn";
 import { useWorkspaceSession } from "./useWorkspaceSession";
 import { Workspace } from "./Workspace";
@@ -26,6 +27,8 @@ export function WorkspaceGate({ route }: { route: WorkspaceRoute }) {
   const { session, check, accept, lock } = useWorkspaceSession();
   const [leaving, setLeaving] = useState(false);
   const [problem, setProblem] = useNotice();
+  // A link to a specific document skips the introduction, since that visitor already knows the app.
+  const [introDone, setIntroDone] = useState(() => !!route.documentId);
 
   /** Revoke the cookie first, then unmount workspace data, or report a sign-out failure. */
   async function signOut() {
@@ -42,8 +45,9 @@ export function WorkspaceGate({ route }: { route: WorkspaceRoute }) {
     }
   }
 
+  if (session.kind === "guest" && !session.expired && !introDone) return <Landing onStart={() => setIntroDone(true)} />;
   if (session.kind !== "ready") return (
-    <SignIn state={session.kind} expired={session.kind === "guest" && session.expired} onRetry={check} onSignIn={(user) => {
+    <SignIn onBack={session.kind === "guest" ? () => setIntroDone(false) : undefined} state={session.kind} expired={session.kind === "guest" && session.expired} onRetry={check} onSignIn={(user) => {
       setProblem(null);
       accept(user);
     }} />

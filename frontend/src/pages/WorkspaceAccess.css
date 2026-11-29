@@ -109,3 +109,8 @@
 .users td:nth-child(-n+2) {
   overflow-wrap: anywhere;
 }
+
+.signin__back {
+  justify-self: start;
+  margin: 4px 0 0 -8px;
+}
