@@ -11,8 +11,8 @@ type UploadState =
 
 export interface UploadEntry {
   file: File;
-  localKey: string;
-  ocrKey: string;
+  key: string;
+  route: UploadMode | "convert" | "unsupported";
   state: UploadState;
 }
 
@@ -30,7 +30,7 @@ function selectionKey(file: File) {
   return JSON.stringify([file.name, file.size, file.lastModified, file.type]);
 }
 
-/** Prepare a bounded batch; each distinct file owns separate local and OCR operation keys. */
+/** Prepare a bounded batch; each distinct file keeps its announced route and one retry key. */
 export function prepareBatch(files: File[], real: boolean): UploadBatch {
   const seen = new Set<string>();
   const entries: UploadEntry[] = [];
@@ -41,25 +41,25 @@ export function prepareBatch(files: File[], real: boolean): UploadBatch {
     if (seen.has(key)) { duplicated++; continue; }
     if (entries.length >= (real ? uploadBatchLimit : 1)) { omitted++; continue; }
     seen.add(key);
-    entries.push({ file, localKey: crypto.randomUUID(), ocrKey: crypto.randomUUID(), state: { kind: "ready" } });
+    entries.push({ file, key: crypto.randomUUID(), route: uploadRoute(file, real), state: { kind: "ready" } });
   }
   return { entries, duplicated, omitted };
 }
 
-/** Check transport support only; the API still checks the submitted original bytes. */
-export function supportsUpload(file: File, mode: UploadMode, real: boolean, multiple: boolean) {
-  if (!real) return mode === "local";
-  if (mode === "local") return /\.(pdf|xlsx|csv)$/i.test(file.name);
-  return multiple ? /\.(png|jpe?g)$/i.test(file.name) : /\.(pdf|xlsx|csv|png|jpe?g|docx|txt|pptx)$/i.test(file.name);
+/** Choose how the named file can be processed; mock sessions never request a provider. */
+function uploadRoute(file: File, real: boolean): UploadEntry["route"] {
+  if (/\.xls$/i.test(file.name)) return "convert";
+  if (/\.(xlsx|csv)$/i.test(file.name)) return "local";
+  if (!real && /\.pdf$/i.test(file.name)) return "local";
+  if (real && /\.(pdf|png|jpe?g)$/i.test(file.name)) return "ocr";
+  return "unsupported";
 }
 
-/** Derive the next explicit submission, never changing the mode of an operation whose receipt is uncertain. */
-export function eligibleUploads(batch: UploadBatch, mode: UploadMode, real: boolean) {
-  return batch.entries.filter(({ file, state }) => {
-    const canSend = state.kind === "ready" || state.kind === "uncertain" && state.mode === mode ||
-      state.kind === "rejected" && state.mode === mode && state.code === "ocr_disabled";
-    return canSend && supportsUpload(file, mode, real, batch.entries.length > 1);
-  });
+/** Return only sendable entries, retaining their original route and key on retry. */
+export function eligibleUploads(batch: UploadBatch) {
+  return batch.entries.filter((entry): entry is UploadEntry & { route: UploadMode } =>
+    (entry.route === "local" || entry.route === "ocr") && (entry.state.kind === "ready" ||
+      entry.state.kind === "uncertain" || entry.state.kind === "rejected" && entry.state.code === "ocr_disabled"));
 }
 
 /** Keep a definite API refusal distinct from an acknowledgement that might have been lost. */

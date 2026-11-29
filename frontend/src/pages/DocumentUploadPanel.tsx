@@ -5,7 +5,7 @@ import { FileIcon } from "../components/icons";
 import { registerDocument } from "../data/intake/store";
 import { t } from "../i18n/messages";
 import { UploadBatchProgress } from "./UploadBatchProgress";
-import { eligibleUploads, failedUpload, prepareBatch, uploadBatchLimit, type UploadBatch, type UploadEntry, type UploadMode } from "./uploadBatch";
+import { eligibleUploads, failedUpload, prepareBatch, uploadBatchLimit, type UploadBatch, type UploadEntry } from "./uploadBatch";
 import "./DocumentUploadBatch.css";
 
 interface UploadPanelProps {
@@ -24,10 +24,7 @@ export function DocumentUploadPanel({ onSelect, onAccepted, batch, setBatch }: U
   const mounted = useRef(false);
   const form = useRef<HTMLFormElement>(null);
   const real = apiMode === "http";
-  const multiple = real && batch.entries.length > 1;
-  const local = eligibleUploads(batch, "local", real);
-  const external = eligibleUploads(batch, "ocr", real);
-  const workbook = real && batch.entries.some(entry => /\.xlsx$/i.test(entry.file.name));
+  const eligible = eligibleUploads(batch);
 
   useEffect(() => {
     mounted.current = true;
@@ -44,14 +41,14 @@ export function DocumentUploadPanel({ onSelect, onAccepted, batch, setBatch }: U
   /** Replace only this file's outcome without touching other rows or their operation keys. */
   function update(entry: UploadEntry, state: UploadEntry["state"]) {
     setBatch(current => ({ ...current, entries: current.entries.map(value =>
-      value.localKey === entry.localKey ? { ...value, state } : value) }));
+      value.key === entry.key ? { ...value, state } : value) }));
   }
 
   /** Submit only the files described by this action, in bounded sequence and with the same key on retry. */
-  async function upload(event: FormEvent, mode: UploadMode = "local") {
+  async function upload(event: FormEvent) {
     event.preventDefault();
     if (inFlight.current) return;
-    const entries = eligibleUploads(batch, mode, real);
+    const entries = eligible;
     if (!entries.length) return;
     const one = batch.entries.length === 1 && !batch.duplicated && !batch.omitted;
     inFlight.current = true;
@@ -60,9 +57,10 @@ export function DocumentUploadPanel({ onSelect, onAccepted, batch, setBatch }: U
     try {
       for (const entry of entries) {
         if (!mounted.current) break;
+        const mode = entry.route;
         update(entry, { kind: "sending", mode });
         try {
-          const { id } = await api.upload(entry.file, mode === "ocr" ? entry.ocrKey : entry.localKey, mode === "ocr");
+          const { id } = await api.upload(entry.file, entry.key, mode === "ocr");
           if (!real) registerDocument(id, entry.file.name);
           if (mounted.current && one) setNavigating(true);
           update(entry, { kind: "accepted", receipt: id, mode });
@@ -101,30 +99,19 @@ export function DocumentUploadPanel({ onSelect, onAccepted, batch, setBatch }: U
           }}>
           <FileIcon size={24} className="docs__dropzone-icon" />
           <span className="docs__dropzone-title">{t(real ? "demoUpload.drop" : "docs.dropTitle")}</span>
-          <span className="docs__dropzone-hint">{t("docs.dropHint")}</span>
+          <span id="upload-routes" className="docs__dropzone-hint">{t(real ? "demoUpload.formats" : "docs.dropHint")}</span>
           <input id="document-file" type="file" className="visually-hidden" multiple={real}
-            accept={real ? undefined : ACCEPT_ATTRIBUTE} disabled={busy}
+            accept={real ? ".xlsx,.csv,.pdf,.png,.jpg,.jpeg,.xls" : ACCEPT_ATTRIBUTE} disabled={busy}
             onChange={(event) => selectFiles(Array.from(event.target.files ?? []))} />
         </label>
         {batch.duplicated > 0 && <p role="status">{t("demoUpload.duplicates", batch.duplicated)}</p>}
         {batch.omitted > 0 && <p role="status">{t("demoUpload.limitSkipped", uploadBatchLimit, batch.omitted)}</p>}
         {!navigating && <UploadBatchProgress entries={batch.entries} busy={busy} real={real} />}
-        {real && <p className="muted small upload-batch__help">{t(multiple ? "demoUpload.localOnly" : "hybrid.localFormats")}</p>}
-        {workbook && <p id="upload-workbook-hint" className="docs__hint small">{t("documents.spreadsheetUploadHint")}</p>}
         <div className="docs__upload-actions">
-          <button className="btn btn--primary" type="submit" value="local" disabled={!local.length || busy}>
-            {t(multiple ? "demoUpload.local" : real ? "documents.uploadDocumentLocally" : "documents.uploadDocument")}
+          <button className="btn btn--primary" type="submit" disabled={!eligible.length || busy}
+            aria-describedby={real ? ["upload-routes", ...eligible.map(entry => `upload-route-${entry.key}`)].join(" ") : undefined}>
+            {t(real ? "demoUpload.process" : "documents.uploadDocument")}
           </button>
-          {external.length > 0 && <div className="docs__external">
-            <div id="external-processing">
-              <p>{multiple ? t("demoUpload.consent") : t("hybrid.consent", external[0].file.name)}</p>
-              {multiple && <ul className="upload-batch__consent-files">
-                {external.map(({ file, localKey }) => <li key={localKey}>{file.name}</li>)}
-              </ul>}
-            </div>
-            <button className="btn" type="button" value="ocr" disabled={busy}
-              aria-describedby="external-processing" onClick={(event) => void upload(event, "ocr")}>{t("documents.sendToOCR")}</button>
-          </div>}
           {batch.entries.length > 0 && !busy && <button type="button" className="btn btn--sm" onClick={() => {
             form.current?.reset();
             selectFiles([]);

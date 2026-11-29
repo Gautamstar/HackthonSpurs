@@ -11,9 +11,9 @@ Open the printed loopback URL and sign in with a [provisioned workspace account]
 
 1. Select a synthetic PDF, XLSX or CSV and upload it. A receipt link identifies this operation. A retry after a lost response reuses the same file and key while the form remains open.
 2. Bookmark the receipt link. Navigate away or reload it to resume polling **without uploading again**. Keep a link for each file. No file bytes are stored in browser storage.
-3. Enable the [SPUR document Worker](../docs/spur-ocr.md). Select a supported document and click **Send to OCR**. No checkbox is required. Read the transcript or warning for each printed page next to the upload form.
+3. Enable the [SPUR document Worker](../docs/spur-ocr.md). Select a PDF, PNG or JPEG, review its external SPUR route and click **Upload and process**. Selecting files alone sends nothing. Read the transcript or warning for each printed page next to the upload form.
 4. With the [semantic index worker](../docs/semantic-search.md) enabled, wait for the independent index status. Open **Search this document** or the **Search** workspace, submit a query, and follow a hit to its page transcript. There is no second upload or indexing form. The explicit query can be sent to SPUR; similarity is not an evidence decision.
-5. With default Compose, **Upload document locally** reads XLSX as [native workbook evidence](../docs/api/README.md#native-workbook-evidence), including exact A1 cells and stored values. Local PDF and ordinary CSV stay **Queued · Attempt 0**; the [synthetic Worker profile](../README.md#run-the-synthetic-worker-demo) reads the exact demo CSV. The view handles terminal failure and displays original locators without deciding origin or CUSMA eligibility.
+5. The same **Upload and process** action reads XLSX as [native workbook evidence](../docs/api/README.md#native-workbook-evidence), including exact A1 cells and stored values. CSV uses the local CSV worker. Legacy XLS is not submitted; save it as XLSX first. The view handles terminal failure and displays original locators without deciding origin or CUSMA eligibility.
 
 6. Follow **Review this receipt** or paste its ID into **Review queue** in any signed-in browser. Open an assertion to see its complete source citation and saved history. Administrators can accept, correct, reject, or leave it unresolved. Readers can inspect but cannot submit. Navigate to the receipt's **Reviewed receipt evidence** or **Receipt review gaps**; those panels do not attach values to the sample BOM or publish them.
 
@@ -23,7 +23,7 @@ Open the printed loopback URL and sign in with a [provisioned workspace account]
 
 ## Private workspace controls
 
-The **Documents** dashboard shows indexing availability and recent receipt status. An accepted upload is not a completed reading or index. Its upload panel reports acceptance only after receiving a receipt; **Send to OCR** does not retry in local mode if OCR is disabled. When a receipt is verified, **Inspect index excerpts** includes **Open original**, a same-origin, authenticated download. The separately configured legacy storage panel is available only to administrators and does not list the protected receipt-originals bucket.
+The **Documents** dashboard shows indexing availability and recent receipt status. An accepted upload is not a completed reading or index. Its upload panel reports acceptance only after receiving a receipt; files never fall back to another route if processing fails. When a receipt is verified, **Inspect index excerpts** includes **Open original**, a same-origin, authenticated download. The separately configured legacy storage panel is available only to administrators and does not list the protected receipt-originals bucket.
 
 The administrator **Passports** screen can request advisory HS code suggestions explicitly. An unavailable provider returns an error, not a synthetic result. A confirmation stays in the authenticated workspace view's memory only; leaving the workspace, signing out or reloading clears it. Private HS suggestions, source links and confirmations never appear on the synthetic public buyer link.
 

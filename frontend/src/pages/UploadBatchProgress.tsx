@@ -4,7 +4,7 @@ import { ficheHref } from "../data/receiptRoutes";
 import { t } from "../i18n/messages";
 import { decimal } from "../i18n/number";
 import { usePrivateRead } from "./fiche/usePrivateRead";
-import { supportsUpload, type UploadEntry } from "./uploadBatch";
+import { type UploadEntry } from "./uploadBatch";
 
 /** Poll only while the private reading or its projection has not reached a terminal state. */
 function processing(page: Pick<ObservationPage, "status">) {
@@ -54,16 +54,18 @@ function formatSize(bytes: number): string {
 export function UploadBatchProgress({ entries, busy, real }: { entries: UploadEntry[]; busy: boolean; real: boolean }) {
   if (!entries.length) return null;
   return <ul className="upload-batch__files" aria-label={t("demoUpload.fileList")}>
-    {entries.map(({ file, state, localKey }) => <li className="docs__selected upload-batch__file" key={localKey}>
-      <div><span className="docs__selected-name" title={file.name}>{file.name}</span>
-        <span className="muted small">{formatSize(file.size)}</span></div>
+    {entries.map(({ file, state, key, route }) => <li className="docs__selected upload-batch__file" key={key}>
+      <div id={`upload-route-${key}`}><span className="docs__selected-name" title={file.name}>{file.name}</span>
+        <span className="muted small">{formatSize(file.size)}</span>
+        {real && (route === "ocr" || route === "local") &&
+          <span>{t(route === "ocr" ? "demoUpload.spurRoute" : "demoUpload.localRoute")}</span>}</div>
       <div role="status" className="upload-batch__state">
         {state.kind === "accepted" && real ? <ReceiptProgress receipt={state.receipt} busy={busy} /> :
           state.kind === "rejected" ? <span>{describeProblem(state.code)}</span> :
             <span>{t(state.kind === "sending" ? "demoUpload.sending" : state.kind === "uncertain" ?
               "documents.receiptNotConfirmedRetryThisSubmissionTo" : state.kind === "accepted" ?
-                "demoUpload.accepted" : (["local", "ocr"] as const).some(mode => supportsUpload(file, mode, real, entries.length > 1)) ?
-                  "demoUpload.notSubmitted" : "demoUpload.unsupported")}</span>}
+                "demoUpload.accepted" : route === "convert" ? "demoUpload.convert" :
+                  route === "unsupported" ? "demoUpload.unsupported" : "demoUpload.notSubmitted")}</span>}
       </div>
     </li>)}
   </ul>;

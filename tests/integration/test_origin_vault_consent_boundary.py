@@ -114,17 +114,18 @@ class ConsentBoundary(WorkspaceBrowser):
         page.on("request", lambda req: uploads.append(req.headers.get("x-ocr-provider")) if matcher(req) else None)
         page.goto(self.url)
         picker = page.locator("#document-file")
-        action = page.get_by_role("button", name="Send to OCR", exact=True)
+        action = page.get_by_role("button", name="Upload and process", exact=True)
         before = stored()
         for name, payload in (("cleared-never-send.pdf", cleared), ("approved-original.pdf", selected)):
             picker.set_input_files({"name": name, "mimeType": PDF, "buffer": payload})
             expect(action).to_be_visible()
-            expect(action).to_have_accessible_description(re.compile(
-                rf"{re.escape(name)}.*SPUR.*OCR and indexing.*does not send it", re.I))
+            expect(action).to_have_accessible_description(re.compile(rf"sent to SPUR.*only when you submit.*transcripts are indexed.*{re.escape(name)}", re.I))
+            row = page.get_by_role("listitem").filter(has=page.get_by_text(name, exact=True))
+            expect(row).to_contain_text("External OCR · SPUR")
             self.assertEqual(uploads, [])
             if payload == cleared:
                 page.get_by_role("button", name="Clear", exact=True).click()
-                expect(action).to_have_count(0)
+                expect(action).to_be_disabled()
                 self.assertEqual(stored(), before)
                 self.assertEqual(provider_activity(), ([], 0, {}, 0))
         with page.expect_response(lambda response: matcher(response.request)) as accepted:

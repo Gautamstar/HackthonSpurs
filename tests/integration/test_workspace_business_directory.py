@@ -168,7 +168,7 @@ class WorkspaceBusinessDirectory(unittest.TestCase):
         page.locator("input[type=file]").set_input_files(
             {"name": "invented-new.csv", "mimeType": CSV, "buffer": b"Part,Qty,Unit\r\nSYN-NEW-RECEIPT,2,EA"})
         with page.expect_response(lambda r: urlsplit(r.url).path == "/api/documents" and r.request.method == "POST") as uploaded:
-            page.get_by_role("button", name="Upload document locally", exact=True).click()
+            page.get_by_role("button", name="Upload and process", exact=True).click()
         self.assertEqual(uploaded.value.status, 202)
         self.assertNotIn("x-ocr-provider", uploaded.value.request.headers)
         document = uploaded.value.json()["id"]

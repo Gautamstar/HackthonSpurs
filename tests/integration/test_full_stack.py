@@ -2,6 +2,7 @@
 import hashlib
 import json
 import os
+import re
 import socket
 import unittest
 
@@ -115,9 +116,10 @@ class FullStack(unittest.TestCase):
             page.on("request", lambda r: submitted.append(r.headers.get("x-ocr-provider")) if is_document_upload(r) else None)
             media = {"name": "synthetic-invoice.pdf", "mimeType": "application/pdf", "buffer": pdf(1)}
             page.locator("#document-file").set_input_files(media)
-            ocr = page.get_by_role("button", name="Send to OCR", exact=True)
-            expect(ocr).to_have_accessible_description(
-                "External processing: send only “synthetic-invoice.pdf” to SPUR for OCR and indexing. Selecting the file does not send it.")
+            ocr = page.get_by_role("button", name="Upload and process", exact=True)
+            expect(ocr).to_have_accessible_description(re.compile(r"sent to SPUR.*only when you submit", re.I))
+            row = page.get_by_role("listitem").filter(has=page.get_by_text("synthetic-invoice.pdf", exact=True))
+            expect(row).to_contain_text("External OCR · SPUR")
             self.assertEqual(submitted, [])
             with page.expect_response(lambda r: is_document_upload(r.request)) as upload:
                 ocr.click()
@@ -133,7 +135,7 @@ class FullStack(unittest.TestCase):
                                               '<c r="D2" t="inlineStr"><is><t>CAD</t></is></c></row>')
             page.locator("#document-file").set_input_files({"name": "synthetic-costs.xlsx", "mimeType": mime, "buffer": book})
             with page.expect_response(lambda r: is_document_upload(r.request)) as upload:
-                page.get_by_role("button", name="Upload document locally").click()
+                page.get_by_role("button", name="Upload and process").click()
             workbook, workbook_receipt = self.open_accepted_reading(page, base, upload.value)
             self.assertEqual(submitted, ["spur", None])
             native = page.get_by_role("region", name="Native workbook evidence")

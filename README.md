@@ -86,11 +86,11 @@ Use Docker with Linux containers and Docker Compose v2. From the repository root
 
 ### Read an XLSX workbook locally
 
-In **Documents**, select an XLSX and choose **Upload document locally**. For API clients, send the same multipart request without `X-OCR-Provider`. Follow the receipt until **Completed**, then open a worksheet to see the original A1 cells and stored values. **Send to OCR** is a separate operation; it returns printed page locations, never cells. See the [reading and limits](docs/api/README.md#native-workbook-evidence).
+In **Documents**, select an XLSX, check its local route, and choose **Upload and process**. For API clients, send the same multipart request without `X-OCR-Provider`. Follow the receipt until **Completed**, then open a worksheet to see the original A1 cells and stored values. Explicit OCR for spreadsheets is an API-only operation; it returns printed page locations, never cells. See the [reading and limits](docs/api/README.md#native-workbook-evidence).
 
 ### Offline PDF tables
 
-Submit a PDF using **Upload document locally** (no external OCR header). The default PDF worker
+To request local PDF reading, submit it through the API without an external OCR header. The Documents UI instead labels PDFs for SPUR before submission. The default PDF worker
 renders each page with Poppler, runs Tesseract (English, French and Spanish) locally and stores
 page text and word boxes. No external OCR, indexing or embedding worker is needed. With the local
 database, both native workers have only an internal database network and a read-only originals

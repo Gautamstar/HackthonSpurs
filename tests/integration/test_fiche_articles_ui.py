@@ -50,7 +50,7 @@ class FicheArticlesUi(unittest.TestCase):
         page = self.page(stub, BASE + "/#/documents")
         page.locator("#document-file").set_input_files(dict(name="invented.csv", mimeType="text/csv",
                                                             buffer=b"part,qty\nZ-TAIL-26,12\n"))
-        page.get_by_role("button", name="Upload document locally", exact=True).click()
+        page.get_by_role("button", name="Upload and process", exact=True).click()
         expect(page).to_have_url(FICHE)
         expect(page.get_by_text("This view updates automatically.", exact=False)).to_be_visible()
         expect(page.get_by_role("table", name="Articles and products read")).to_have_count(0)

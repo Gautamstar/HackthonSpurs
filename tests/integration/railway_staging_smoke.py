@@ -46,7 +46,8 @@ def verify(base, username, password):
         data = synthetic_page()
         page.locator("#document-file").set_input_files({"name": "staging-smoke.png", "mimeType": "image/png", "buffer": data})
         with page.expect_response(lambda r: r.url == base + "/api/documents" and r.request.method == "POST",timeout=95000) as upload:
-            page.get_by_role("button", name="Send to OCR").click()
+            page.get_by_role("button", name="Upload and process", exact=True).click()
+        assert upload.value.request.headers.get("x-ocr-provider") == "spur"
         assert upload.value.status == 202, f"Upload HTTP {upload.value.status}"
         doc = str(uuid.UUID(upload.value.json()["id"]))
         receipt = "/api/documents/" + doc
@@ -66,7 +67,11 @@ def verify(base, username, password):
         assert result.status == 200
         text = " ".join(f.get("text", "") for f in result.json()["fragments"])
         assert re.search(r"STAGING\s+TEST\s+4816", text, re.I)
-        expect(page.get_by_role("textbox", name="OCR transcript")).to_have_value(re.compile(r"4816"), timeout=30000)
+        page.get_by_role("link", name="Technical reading", exact=True).click()
+        if result.json()["readerVersion"].startswith("spur/1:"):
+            expect(page.get_by_role("textbox", name="OCR transcript · Page 1")).to_have_value(re.compile(r"4816"), timeout=30000)
+        else:
+            expect(page.locator("#reading-page-1")).to_contain_text("4816", timeout=30000)
         print("OCR completed, result 200, verified STAGING TEST 4816 in API and UI", flush=True)
         logout = page.request.post(base + "/api/auth/logout", headers={"X-Workspace-Request": "1"})
         assert logout.status == 204 and page.request.get(base + "/api/auth/me").status == 401
