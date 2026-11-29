@@ -39,6 +39,12 @@ export const AlertIcon = (p: IconProps) => (
   </Icon>
 );
 /** Render the product box with the supplied SVG props. */
+export const MoneyIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M12 3v18M16.5 7.5C15.5 6 14 5.5 12 5.5c-2.5 0-4 1.2-4 3 0 4.5 8.5 2.5 8.5 7 0 1.8-1.8 3-4.5 3-2.2 0-3.9-.7-4.9-2.2" />
+  </Icon>
+);
+
 export const BoxIcon = (p: IconProps) => (
   <Icon {...p}>
     <path d="M21 8l-9-5-9 5 9 5 9-5z" />

@@ -4,7 +4,7 @@ import { endDate, sourceOf, type Decisions } from "./accept";
 import { word } from "./words";
 
 /** Days before its end date at which a document counts as expiring soon. */
-export const SOON_DAYS = 30;
+export const SOON_DAYS = 60;
 
 /** What the end date belongs to. A notice or a generic certificate is not itself the thing expiring. */
 export function subjectOf(docType: string) {

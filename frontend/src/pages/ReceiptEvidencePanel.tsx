@@ -63,7 +63,7 @@ function LoadedReceiptEvidence({ receipt, screen }: { receipt: string; screen: "
       <a href={receiptHref(gapsOnly ? "products" : "problems", receipt)}>
         {t(gapsOnly ? "receiptReview.openTracker" : "receiptReview.openProblems")}
       </a>
-      <a href={"#/" + screen}>{t("receiptReview.anotherReceipt")}</a>
+      <a href={gapsOnly ? "#/problems/reviewed" : "#/products"}>{t("receiptReview.anotherReceipt")}</a>
     </nav>
     <p className="mono receipt-review__receipt">{receipt}</p>
     {state.kind === "loading" && <p role="status">{t("receiptReview.loading")}</p>}

@@ -10,7 +10,7 @@ const KINDS: [DocKind, RegExp][] = [
   ["mill", /mill (?:test (?:report|certificate)|certificate(?! of registration))|certificat d'usine|material test report/i],
   ["cusma", /certification of origin/i],
   ["insurance", /certificate of (?:liability )?insurance/i],
-  ["iso", /certificate of registration|certificado de registro|certificat(?: d'enregistrement)? ISO ?9001/i],
+  ["iso", /certificate of registration|certificado de registro|certificat(?: d['’]enregistrement)?(?: ?[—–-])? ISO ?9001/i],
   ["certificate", /calibration certificate|certificate of calibration|(?:company|welding|qualification) certificate|certificate of qualification/i],
   ["other", /packing (?:list|slip)|purchase order|delivery note|bon de livraison|\bquot(?:e|ation)\b/i],
   ["invoice", /\binvoice\b|\bfacture\b|\bfactura\b/i],

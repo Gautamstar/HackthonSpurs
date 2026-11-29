@@ -7,7 +7,8 @@ import { allNav } from "./components/nav";
 import { PassportView } from "./components/PassportView";
 import { useDemoData } from "./data";
 import { useConfirmedHsCodes } from "./data/hsStore";
-import { useIntake } from "./data/intake/useIntake";
+import { clearReadings } from "./data/intake/readings";
+import { shortName, useIntake } from "./data/intake/useIntake";
 import { sampleData } from "./data/sample";
 import { setActor } from "./data/settings";
 import { useReceiptLinks } from "./data/useReceiptLinks";
@@ -19,6 +20,8 @@ import { Problems } from "./pages/Problems";
 import { ProductEvidence } from "./pages/ProductEvidence";
 import { ReviewQueue } from "./pages/ReviewQueue";
 import { ReceiptEvidencePanel } from "./pages/ReceiptEvidencePanel";
+import { Money } from "./pages/Money";
+import { RealProblems } from "./pages/RealProblems";
 import { ReceiptReviewQueue } from "./pages/ReceiptReviewQueue";
 import { Settings } from "./pages/Settings";
 import { Users } from "./pages/Users";
@@ -46,11 +49,15 @@ export function Workspace({ route, user, accountChanged, onSignOut, signingOut, 
   const hs = useConfirmedHsCodes();
   const canManage = user.role === "admin";
 
+  // The sample company is invented, so claims in real receipts are never checked against its name.
+  const scanName = demo.passport === sampleData.passport ? "" : shortName(demo.passport.manufacturer);
+
   useEffect(() => setActor(user.displayName), [user.displayName]);
+  useEffect(() => () => clearReadings(), [user.id]);
   useEffect(() => { document.title = msg("workspace.originVault", label); }, [label]);
 
   const fixtureNotice = <p className="notice">{msg("receiptReview.fixtureOnly", demo.label)}</p>;
-  const receiptPanel = real && (id === "problems" || id === "products") ? <>
+  const receiptPanel = real && id === "products" ? <>
     <ReceiptEvidencePanel receipt={route.documentId} screen={id} />
     {fixtureNotice}
   </> : undefined;
@@ -66,8 +73,14 @@ export function Workspace({ route, user, accountChanged, onSignOut, signingOut, 
         </p>
       ) : null}
       {id === "problems" ? (
-        <Problems product={intake.product} certificates={intake.certificates} unread={intake.unread.length}
-          canUpload={canManage} receiptPanel={receiptPanel} />
+        real ? <RealProblems address={route.documentId} receipts={links.ids} manufacturer={scanName} canScan={canManage}
+          sample={<>{fixtureNotice}<Problems product={intake.product} certificates={intake.certificates}
+            unread={intake.unread.length} canUpload={canManage} nested /></>} />
+          : <Problems product={intake.product} certificates={intake.certificates} unread={intake.unread.length}
+            canUpload={canManage} />
+      ) : id === "money" ? (
+        canManage ? <Money real={real} receipts={links.ids} manufacturer={scanName} uploads={intake.money} />
+          : <p role="alert">{msg("money.adminOnly")}</p>
       ) : id === "documents" ? (
         <Documents documentId={route.documentId} locator={route.documentLocator} canUpload={canManage}
           rememberReceipt={links.remember} />
