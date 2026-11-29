@@ -6,6 +6,7 @@ import unittest
 import uuid
 
 import test_document_api as api
+from candidate_review_audit import decision, verify_history
 from printed_fixtures import office
 from test_document_worker import wait_state
 from workspace_client import PASSWORD, api_json, call, session
@@ -125,11 +126,11 @@ class CandidateReview(unittest.TestCase):
         self.assertIn({"locator": {"kind": "cells", "sheet": "Demo", "range": "B2"},
                        "excerpt": "12.50", "cellSource": "literal"}, source["evidence"])
         post = details + "/decisions"
-        accepted = decision("accept")
+        accepted = decision("accept", reason="Checked the printed amount at B2.")
         primary = self.request("/api/auth/me")[2]["id"]
         second_id, second = self.user("review-second", "admin")
         original = f"""SELECT xmin::text||':'||"ResultJson"::text FROM document_jobs WHERE "Id"='{key}';"""
-        before = api.sql(original)
+        before, start = api.sql(original), api.sql("SELECT clock_timestamp()::text;")
         with ThreadPoolExecutor(max_workers=4) as pool:
             responses = list(pool.map(lambda _: self.request(post, accepted), range(4)))
         first = responses[0][2]
@@ -139,7 +140,7 @@ class CandidateReview(unittest.TestCase):
         self.problem(self.request(post, dict(accepted, reason="changed")), 409, "review_operation_conflict")
         invalid = decision("correct", 1, correctedValue="12,30", correctedUnit="CAD", reason="synthetic")
         self.problem(self.request(post, invalid), 400, "invalid_review_request")
-        trials = [decision("correct", 1, correctedValue=value, correctedUnit="cad", reason="Checked B2.")
+        trials = [decision("correct", 1, correctedValue=value, correctedUnit="cad", reason=f"Checked B2: {value}.")
                   for value in ("12.500", "13.25")]
         with ThreadPoolExecutor(max_workers=2) as pool:
             outcomes = list(pool.map(lambda payload: self.request(post, payload, cookie=second), trials))
@@ -149,16 +150,22 @@ class CandidateReview(unittest.TestCase):
         self.assertEqual((corrected["version"], corrected["actorId"], corrected["correctedValue"], corrected["correctedUnit"]),
                          (2, second_id, trials[winner]["correctedValue"], "CAD"))
         self.problem(outcomes[1 - winner], 409, "review_version_conflict")
-        self.assertEqual(self.request(post, decision("reject", 2))[2]["version"], 3)
+        unresolved = decision("unresolved", 2, reason="New source statement needs clarification.")
+        rejected = decision("reject", 3, reason="Do not rely on the disputed correction.")
+        self.assertEqual(self.request(post, unresolved, cookie=second)[2]["version"], 3)
+        self.assertEqual(self.request(post, rejected)[2]["version"], 4)
+        end = api.sql("SELECT clock_timestamp()::text;")
         self.assertEqual(self.request(details + "?limit=1")[2]["nextAfterVersion"], 1)
         self.assertEqual(self.request(details + "?afterVersion=1&limit=1")[2]["history"], [corrected])
-        self.assertEqual(self.request(details + "?afterVersion=3")[2]["history"], [])
-        self.assertEqual(self.target(path)[1]["version"], 3)
+        self.assertEqual(self.request(details + "?afterVersion=4")[2]["history"], [])
+        self.assertEqual(self.target(path)[1]["version"], 4)
         self.assertEqual(api.sql(original), before)
         api.compose("restart", "postgres", "api")
         api.DocumentsAPI.ready()
         audited = self.request(details)[2]
-        self.assertEqual((audited["version"], audited["source"], audited["history"][0:2]), (3, source, [first, corrected]))
+        self.assertEqual((audited["version"], audited["source"], audited["history"][0:2]), (4, source, [first, corrected]))
+        verify_history(audited["history"], [(accepted, primary), (trials[winner], second_id),
+                                            (unresolved, second_id), (rejected, primary)], start, end)
         self.assertEqual(audited["latestDecision"]["action"], "reject")
         self.assertEqual(self.request(post, accepted)[2], first)
         self.assertEqual(self.request(path + "/result")[2], technical)
@@ -185,11 +192,6 @@ class CandidateReview(unittest.TestCase):
             api.sql("DROP TRIGGER t6_reject_once ON candidate_review_decisions; DROP FUNCTION t6_reject_once();")
         recovered = self.request(target + "/decisions", data)
         self.assertEqual((recovered[0], recovered[2].get("version")), (200, 1), recovered)
-
-
-def decision(action, version=0, **fields):
-    """Build one fresh operation for action at the supplied current version, with optional review fields."""
-    return dict(operationId=str(uuid.uuid4()), expectedVersion=version, action=action) | fields
 
 
 if __name__ == "__main__":
