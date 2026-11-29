@@ -352,6 +352,80 @@
         }
       }
     },
+    "/api/workspace/continuation": {
+      "parameters": [{"$ref":"#/components/parameters/AcceptLanguage"}],
+      "get": {
+        "operationId": "readWorkContinuation",
+        "summary": "Read the authenticated account's private work continuation.",
+        "description": "There is no account selector. The administrator's saved row, exception or review must still resolve on the exact current publication and version. An unavailable target returns no old coordinates. Readers receive read_only with no target. This operation never saves or certifies evidence.",
+        "responses": {
+          "200": {
+            "description": "Current private continuation; each state has its own target and version constraints.",
+            "headers": {"Cache-Control":{"$ref":"#/components/headers/WorkspaceNoStore"}},
+            "content": {
+              "application/json": {
+                "schema": {"$ref":"#/components/schemas/WorkContinuationView"},
+                "examples": {
+                  "empty": {"value":{"version":0,"state":"empty","target":null}},
+                  "cleared": {"value":{"version":3,"state":"empty","target":null}},
+                  "readyRow": {"value":{"version":1,"state":"ready","target":{"kind":"row","documentId":"10000000-0000-4000-8000-000000000002","projectionVersion":1,"rowKey":"Nomenclature/4"}}},
+                  "readyException": {"value":{"version":1,"state":"ready","target":{"kind":"exception","documentId":"10000000-0000-4000-8000-000000000002","projectionVersion":1,"rowKey":"Nomenclature/4","issueCode":"missing_fields"}}},
+                  "readyReview": {"value":{"version":1,"state":"ready","target":{"kind":"review","documentId":"10000000-0000-4000-8000-000000000002","projectionVersion":1,"rowKey":"Nomenclature/4","assertionId":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","assertionVersion":0}}},
+                  "unavailable": {"value":{"version":1,"state":"unavailable","target":null}},
+                  "reader": {"value":{"version":0,"state":"read_only","target":null}}
+                }
+              }
+            }
+          },
+          "401": {"$ref":"#/components/responses/AuthenticationRequired"},
+          "503": {"$ref":"#/components/responses/Unavailable"}
+        }
+      },
+      "post": {
+        "operationId": "saveWorkContinuation",
+        "summary": "Save or clear the authenticated administrator's private work continuation.",
+        "description": "Administrator only. Limit 4096 request bytes. Send the current GET version and a new operation ID for each deliberate change. Replay the same operation and payload after an uncertain response; its original acknowledgement does not replace a newer pointer. Reload GET for the current head. Clearing requires explicit JSON null and does not change reviews or links.",
+        "parameters": [{"$ref":"#/components/parameters/WorkspaceRequest"}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {"$ref":"#/components/schemas/WorkContinuationChange"},
+              "examples": {
+                "saveException": {"value":{"operationId":"10000000-0000-4000-8000-000000000001","expectedVersion":0,"target":{"kind":"exception","documentId":"10000000-0000-4000-8000-000000000002","projectionVersion":1,"rowKey":"Nomenclature/4","issueCode":"missing_fields"}}},
+                "saveRowWithNullOptionals": {"value":{"operationId":"10000000-0000-4000-8000-000000000003","expectedVersion":0,"target":{"kind":"row","documentId":"10000000-0000-4000-8000-000000000002","projectionVersion":1,"rowKey":"Nomenclature/4","issueCode":null,"assertionId":null,"assertionVersion":null}}},
+                "clear": {"value":{"operationId":"10000000-0000-4000-8000-000000000004","expectedVersion":1,"target":null}}
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Version originally acknowledged for this operation, not necessarily the current version.",
+            "headers": {"Cache-Control":{"$ref":"#/components/headers/WorkspaceNoStore"}},
+            "content": {"application/json":{"schema":{"$ref":"#/components/schemas/WorkContinuationReceipt"},"examples":{"saved":{"value":{"version":1}},"cleared":{"value":{"version":2}}}}}
+          },
+          "400": {
+            "description": "Malformed JSON or invalid continuation fields.",
+            "content": {"application/problem+json":{"schema":{"allOf":[{"$ref":"#/components/schemas/Problem"},{"properties":{"status":{"const":400},"code":{"const":"invalid_work_continuation_request"}}}]},"examples":{"invalid":{"value":{"status":400,"code":"invalid_work_continuation_request","title":"Check the continuation target and version."}}}}}
+          },
+          "401": {"$ref":"#/components/responses/AuthenticationRequired"},
+          "403": {
+            "description": "The active role is not administrator, or the workspace request marker is missing.",
+            "content": {"application/problem+json":{"schema":{"allOf":[{"$ref":"#/components/schemas/Problem"},{"properties":{"status":{"const":403},"code":{"enum":["forbidden","workspace_request_required"]}}}]},"examples":{"reader":{"value":{"status":403,"code":"forbidden","title":"Your role does not allow this action."}},"marker":{"value":{"status":403,"code":"workspace_request_required","title":"The workspace request header is required."}}}}}
+          },
+          "409": {
+            "description": "Stale head version, operation ID reuse with a different payload, or a target that is not current at the exact selected source.",
+            "content": {"application/problem+json":{"schema":{"allOf":[{"$ref":"#/components/schemas/Problem"},{"properties":{"status":{"const":409},"code":{"enum":["work_continuation_version_conflict","work_continuation_operation_conflict","work_continuation_target_unavailable"]}}}]},"examples":{"stale":{"value":{"status":409,"code":"work_continuation_version_conflict","title":"Your saved task changed. Reload it before saving again."}},"reused":{"value":{"status":409,"code":"work_continuation_operation_conflict","title":"This continuation operation ID was used for a different request."}},"gone":{"value":{"status":409,"code":"work_continuation_target_unavailable","title":"This task is no longer available at the selected source and version."}}}}}
+          },
+          "413": {
+            "description": "The JSON was larger than 4096 bytes.",
+            "content": {"application/problem+json":{"schema":{"allOf":[{"$ref":"#/components/schemas/Problem"},{"properties":{"status":{"const":413},"code":{"const":"work_continuation_body_too_large"}}}]},"examples":{"oversize":{"value":{"status":413,"code":"work_continuation_body_too_large","title":"The continuation request exceeds its size limit."}}}}}
+          },
+          "503": {"$ref":"#/components/responses/Unavailable"}
+        }
+      }
+    },
     "/api/users": {
       "parameters": [{"$ref":"#/components/parameters/AcceptLanguage"}],
       "get": {
@@ -1574,7 +1648,8 @@
     },
     "headers": {
       "ContentLanguage": {"description":"Language of this public problem title.","schema":{"type":"string","enum":["en","es","fr"]}},
-      "VaryLanguage": {"description":"The problem representation varies by Accept-Language.","schema":{"type":"string","example":"Accept-Language"}}
+      "VaryLanguage": {"description":"The problem representation varies by Accept-Language.","schema":{"type":"string","example":"Accept-Language"}},
+      "WorkspaceNoStore": {"required":true,"description":"Private response; never save in a shared or client HTTP cache.","schema":{"type":"string","const":"no-store"}}
     },
     "parameters": {
       "AcceptLanguage": {"name":"Accept-Language","in":"header","required":false,"description":"Preferred languages for public problem titles, with optional quality weights. English is the default; regional tags use a supported base language.","schema":{"type":"string","example":"fr-CA, en;q=0.5"}},
@@ -1612,6 +1687,62 @@
       }
     },
     "schemas": {
+      "WorkContinuationNonemptyUuid": {"type":"string","format":"uuid","minLength":36,"maxLength":36,"pattern":"^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$","not":{"const":"00000000-0000-0000-0000-000000000000"}},
+      "WorkContinuationIssue": {"type":"string","enum":["missing_fields","unresolved_fields","ambiguous_columns","incomplete_or_unclassified_text","cost_basis_unavailable","no_readable_text"]},
+      "WorkContinuationAddress": {
+        "type":"object",
+        "additionalProperties":false,
+        "required":["kind","documentId","projectionVersion","rowKey"],
+        "properties":{
+          "kind":{"type":"string","enum":["row","exception","review"]},
+          "documentId":{"$ref":"#/components/schemas/WorkContinuationNonemptyUuid"},
+          "projectionVersion":{"type":"integer","minimum":1,"maximum":2147483647},
+          "rowKey":{"type":"string","minLength":1,"maxLength":256,"pattern":"^(?!\\s)[^\\u0000-\\u001F\\u007F-\\u009F]*[^\\s\\u0000-\\u001F\\u007F-\\u009F](?![\\s\\S])","description":"Opaque exact physical row key from the current observation; limited to 256 UTF-8 bytes, without surrounding whitespace or control characters."},
+          "issueCode":{"anyOf":[{"$ref":"#/components/schemas/WorkContinuationIssue"},{"type":"null"}]},
+          "assertionId":{"anyOf":[{"$ref":"#/components/schemas/ReviewAssertionId","minLength":64,"maxLength":64},{"type":"null"}]},
+          "assertionVersion":{"type":["integer","null"],"minimum":0,"maximum":2147483647}
+        }
+      },
+      "WorkContinuationTargetInput": {
+        "description":"Inapplicable optional members may be absent or explicitly null.",
+        "allOf":[{"$ref":"#/components/schemas/WorkContinuationAddress"}],
+        "oneOf":[
+          {"properties":{"kind":{"const":"row"},"issueCode":{"type":"null"},"assertionId":{"type":"null"},"assertionVersion":{"type":"null"}}},
+          {"required":["issueCode"],"properties":{"kind":{"const":"exception"},"issueCode":{"$ref":"#/components/schemas/WorkContinuationIssue"},"assertionId":{"type":"null"},"assertionVersion":{"type":"null"}}},
+          {"required":["assertionId","assertionVersion"],"properties":{"kind":{"const":"review"},"issueCode":{"type":"null"},"assertionId":{"$ref":"#/components/schemas/ReviewAssertionId"},"assertionVersion":{"type":"integer"}}}
+        ]
+      },
+      "WorkContinuationTarget": {
+        "description":"Only applicable selectors are returned. Inapplicable optional members are omitted, not null.",
+        "allOf":[{"$ref":"#/components/schemas/WorkContinuationAddress"}],
+        "oneOf":[
+          {"properties":{"kind":{"const":"row"},"issueCode":false,"assertionId":false,"assertionVersion":false}},
+          {"required":["issueCode"],"properties":{"kind":{"const":"exception"},"issueCode":{"$ref":"#/components/schemas/WorkContinuationIssue"},"assertionId":false,"assertionVersion":false}},
+          {"required":["assertionId","assertionVersion"],"properties":{"kind":{"const":"review"},"issueCode":false,"assertionId":{"$ref":"#/components/schemas/ReviewAssertionId"},"assertionVersion":{"type":"integer"}}}
+        ]
+      },
+      "WorkContinuationChange": {
+        "type":"object","additionalProperties":false,"required":["operationId","expectedVersion","target"],
+        "properties":{
+          "operationId":{"$ref":"#/components/schemas/WorkContinuationNonemptyUuid"},
+          "expectedVersion":{"type":"integer","minimum":0,"maximum":2147483646},
+          "target":{"anyOf":[{"$ref":"#/components/schemas/WorkContinuationTargetInput"},{"type":"null"}]}
+        }
+      },
+      "WorkContinuationView": {
+        "type":"object","additionalProperties":false,"required":["version","state","target"],
+        "properties":{"version":{"type":"integer","minimum":0,"maximum":2147483647},"state":{"type":"string"},"target":{"anyOf":[{"$ref":"#/components/schemas/WorkContinuationTarget"},{"type":"null"}]}},
+        "oneOf":[
+          {"properties":{"state":{"const":"empty"},"target":{"type":"null"}}},
+          {"properties":{"state":{"const":"ready"},"target":{"$ref":"#/components/schemas/WorkContinuationTarget"},"version":{"minimum":1}}},
+          {"properties":{"state":{"const":"unavailable"},"target":{"type":"null"},"version":{"minimum":1}}},
+          {"properties":{"state":{"const":"read_only"},"target":{"type":"null"},"version":{"const":0}}}
+        ]
+      },
+      "WorkContinuationReceipt": {
+        "type":"object","additionalProperties":false,"required":["version"],
+        "properties":{"version":{"type":"integer","minimum":1,"maximum":2147483647}}
+      },
       "ApplicabilityView": {"type":"object","required":["source","asOf","recordedUses","suggestions","truncated","lookupState"],"properties":{"source":{"$ref":"#/components/schemas/ApplicabilityReference"},"asOf":{"type":"string","format":"date"},"recordedUses":{"type":"array","items":{"$ref":"#/components/schemas/ApplicabilityUse"}},"suggestions":{"type":"array","items":{"$ref":"#/components/schemas/ApplicabilitySuggestion"}},"truncated":{"type":"boolean"},"lookupState":{"type":"string","enum":["searched","limited","insufficient_identity","unsupported_kind"]}}},
       "ApplicabilityUse": {"type":"object","required":["linkId","lineId","target","trackerScope","state","reasons","recordedAt","sourceAssertions","counterpartLocation","evidenceDocumentId","targetIdentity"],"properties":{"linkId":{"type":"string","format":"uuid"},"lineId":{"type":"string","format":"uuid"},"target":{"anyOf":[{"$ref":"#/components/schemas/ApplicabilityReference"},{"type":"null"}]},"trackerScope":{"anyOf":[{"$ref":"#/components/schemas/ApplicabilityScope"},{"type":"null"}]},"state":{"type":"string","enum":["usable","restricted","historical"]},"reasons":{"type":"array","items":{"type":"string"}},"recordedAt":{"type":"string","format":"date-time"},"sourceAssertions":{"type":"array","items":{"$ref":"#/components/schemas/ProductAssertionRef"}},"counterpartLocation":{"type":["object","null"],"properties":{"sheet":{"type":"string"},"headerRow":{"type":"integer","minimum":1},"firstColumn":{"type":"integer","minimum":1},"row":{"type":"integer","minimum":1},"page":{"type":"integer","minimum":1},"fragmentOrdinal":{"type":"integer","minimum":1},"headerLine":{"type":"integer","minimum":1},"rowLine":{"type":"integer","minimum":1},"geometry":{"type":"boolean"}}},"evidenceDocumentId":{"type":"string","format":"uuid"},"targetIdentity":{"type":"object","required":["productId","lineId","partId"],"properties":{"productId":{"type":"string"},"lineId":{"type":"string"},"partId":{"type":"string"},"lotId":{"type":["string","null"]},"supplierId":{"type":["string","null"]}}}}},
       "ApplicabilitySuggestion": {"type":"object","required":["target","state","checks","reasons"],"properties":{"target":{"$ref":"#/components/schemas/ApplicabilityReference"},"state":{"type":"string","enum":["candidate","restricted","ambiguous"]},"checks":{"type":"array","items":{"$ref":"#/components/schemas/ApplicabilityCheck"}},"reasons":{"type":"array","items":{"type":"string"}}}},
