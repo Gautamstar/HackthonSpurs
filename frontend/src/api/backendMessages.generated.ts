@@ -1,6 +1,11 @@
 // Generated from the public backend message catalogs; do not edit.
 type Row = readonly [string, string, string];
 const messages: ReadonlyMap<string, Row> = new Map<string, Row>([
+  ["invalid_work_continuation_request", ["Check the continuation target and version.", "Comprueba el destino y la versión de la tarea.", "Vérifiez la cible et la version de la tâche."]],
+  ["work_continuation_body_too_large", ["The continuation request exceeds its size limit.", "La solicitud para guardar la tarea supera el límite de tamaño.", "La demande de reprise dépasse la taille autorisée."]],
+  ["work_continuation_version_conflict", ["Your saved task changed. Reload it before saving again.", "La tarea guardada cambió. Vuelve a cargarla antes de guardar.", "La tâche enregistrée a changé. Rechargez-la avant de l’enregistrer."]],
+  ["work_continuation_operation_conflict", ["This continuation operation ID was used for a different request.", "Este identificador de operación ya se usó para otra solicitud.", "Cet identifiant de reprise a déjà été utilisé pour une autre demande."]],
+  ["work_continuation_target_unavailable", ["This task is no longer available at the selected source and version.", "Esta tarea ya no está disponible en la fuente y versión seleccionadas.", "Cette tâche n’est plus disponible pour la source et la version sélectionnées."]],
   ["invalid_request", ["Select a non-empty document and try again.", "Selecciona un documento que no esté vacío y vuelve a intentarlo.", "Sélectionnez un document non vide, puis réessayez."]],
   ["invalid_document_inventory_request", ["Check the document inventory page limits and try again.", "Verifica los límites de página del inventario de documentos e inténtalo de nuevo.", "Vérifiez les limites de pagination de l’inventaire des documents, puis réessayez."]],
   ["invalid_review_request", ["Check the assertion, review fields and page limits and try again.", "Verifica la afirmación, los campos de revisión y los límites de página e inténtalo de nuevo.", "Vérifiez l’assertion, les champs de révision et la taille de la page, puis réessayez."]],

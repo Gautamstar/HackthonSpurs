@@ -1,6 +1,11 @@
 {
   "unknown": "Une erreur est survenue. Réessayez dans un instant.",
   "messages": {
+    "invalid_work_continuation_request": "Vérifiez la cible et la version de la tâche.",
+    "work_continuation_body_too_large": "La demande de reprise dépasse la taille autorisée.",
+    "work_continuation_version_conflict": "La tâche enregistrée a changé. Rechargez-la avant de l’enregistrer.",
+    "work_continuation_operation_conflict": "Cet identifiant de reprise a déjà été utilisé pour une autre demande.",
+    "work_continuation_target_unavailable": "Cette tâche n’est plus disponible pour la source et la version sélectionnées.",
     "invalid_request": "Un seul fichier non vide et une clé Idempotency-Key valide sont requis.",
     "invalid_document_inventory_request": "Vérifiez les limites de pagination de l’inventaire des documents, puis réessayez.",
     "invalid_review_request": "Vérifiez l’assertion, les champs de révision et la taille de la page, puis réessayez.",

@@ -1,6 +1,11 @@
 {
   "unknown": "Something went wrong. Try again in a moment.",
   "messages": {
+    "invalid_work_continuation_request": "Check the continuation target and version.",
+    "work_continuation_body_too_large": "The continuation request exceeds its size limit.",
+    "work_continuation_version_conflict": "Your saved task changed. Reload it before saving again.",
+    "work_continuation_operation_conflict": "This continuation operation ID was used for a different request.",
+    "work_continuation_target_unavailable": "This task is no longer available at the selected source and version.",
     "invalid_request": "Exactly one non-empty file and a valid Idempotency-Key are required.",
     "invalid_document_inventory_request": "Check the document inventory page limits and try again.",
     "invalid_review_request": "Check the assertion, review fields and page limits and try again.",

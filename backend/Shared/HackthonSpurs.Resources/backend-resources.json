@@ -4,6 +4,26 @@
       "code": "invalid_request",
       "status": 400
     },
+    "InvalidWorkContinuationRequest": {
+      "code": "invalid_work_continuation_request",
+      "status": 400
+    },
+    "WorkContinuationBodyTooLarge": {
+      "code": "work_continuation_body_too_large",
+      "status": 413
+    },
+    "WorkContinuationVersionConflict": {
+      "code": "work_continuation_version_conflict",
+      "status": 409
+    },
+    "WorkContinuationOperationConflict": {
+      "code": "work_continuation_operation_conflict",
+      "status": 409
+    },
+    "WorkContinuationTargetUnavailable": {
+      "code": "work_continuation_target_unavailable",
+      "status": 409
+    },
     "InvalidDocumentId": {
       "code": "invalid_document_id",
       "status": 400
@@ -1279,5 +1299,17 @@
     "LookupSearched": "searched",
     "OriginConflict": "applicability_origin_conflict",
     "OriginUnconfirmed": "applicability_origin_unconfirmed"
+  },
+  "WorkContinuationWire": {
+    "Route": "/api/workspace/continuation",
+    "Empty": "empty",
+    "Ready": "ready",
+    "Unavailable": "unavailable",
+    "ReadOnly": "read_only",
+    "Row": "row",
+    "Exception": "exception",
+    "Review": "review",
+    "MaxBody": 4096,
+    "RequestShape": 1
   }
 }

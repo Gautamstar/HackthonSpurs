@@ -7,6 +7,11 @@ namespace HackthonSpurs.Resources;
 public static class Errors
 {
     public static readonly BackendError InvalidRequest = new("invalid_request", "Exactly one non-empty file and a valid Idempotency-Key are required.", 400, false);
+    public static readonly BackendError InvalidWorkContinuationRequest = new("invalid_work_continuation_request", "Check the continuation target and version.", 400, false);
+    public static readonly BackendError WorkContinuationBodyTooLarge = new("work_continuation_body_too_large", "The continuation request exceeds its size limit.", 413, false);
+    public static readonly BackendError WorkContinuationVersionConflict = new("work_continuation_version_conflict", "Your saved task changed. Reload it before saving again.", 409, false);
+    public static readonly BackendError WorkContinuationOperationConflict = new("work_continuation_operation_conflict", "This continuation operation ID was used for a different request.", 409, false);
+    public static readonly BackendError WorkContinuationTargetUnavailable = new("work_continuation_target_unavailable", "This task is no longer available at the selected source and version.", 409, false);
     public static readonly BackendError InvalidDocumentId = new("invalid_document_id", "Invalid document ID.", 400, false);
     public static readonly BackendError DocumentNotFound = new("document_not_found", "Document not found.", 404, false);
     public static readonly BackendError IdempotencyConflict = new("idempotency_conflict", "This upload key was used for different file content.", 409, false);
@@ -101,29 +106,30 @@ public static class Errors
     public static readonly FrozenDictionary<string, BackendError> ByCode =
         new BackendError[]
         {
-            InvalidRequest, InvalidDocumentId, DocumentNotFound, IdempotencyConflict,
-            IndexNotReady, ResultNotReady, ProcessingFailed, FileTooLarge,
-            UnsupportedMediaType, CandidatesOverBudget, OcrDisabled, ServiceUnavailable,
-            AuthenticationRequired, InvalidCredentials, Forbidden, WorkspaceRequestRequired,
-            LoginRateLimited, InvalidAuthRequest, UserNotFound, UsernameTaken,
-            LastActiveAdmin, SelfLockout, InvalidSearch, EmbeddingsNotConfigured,
-            EmbeddingProviderTimeout, EmbeddingProviderUnavailable, EmbeddingProviderRejected, EmbeddingResponseInvalid,
-            InvalidReaderRequest, UnsupportedImageType, LengthRequired, ImageTooLarge,
-            EmptyImage, IncompleteImage, InvalidReaderResult, ReaderCredentialsRejected,
-            ReaderRequestRejected, ReaderTimeout, ReaderUnavailable, ReaderRejected,
-            OriginalMismatch, OriginalUnavailable, DocumentTimeout, UnsupportedDocument,
-            DocumentNotRenderable, TooManyPages, RendererUnavailable, LeaseExpired,
-            IndexLeaseExpired, IndexSourceInvalid, NoReadableText, OcrRecordBoundariesUnverified,
-            WorkbookUnreadable, WorkbookOverBudget, WorkbookNoValues, WorkbookSheetSkipped,
-            FixtureMismatch, InvalidFixtureRequest, UnsupportedFixture, OcrPageOverBudget,
-            OcrJsonOverBudget, UnreadableRegion, InvalidDocumentInventoryRequest, InvalidReviewRequest,
-            ReviewAssertionNotFound, ReviewSourceUnresolved, ReviewVersionConflict, ReviewOperationConflict,
-            ReviewBodyTooLarge, InvalidProductRequest, ProductLineNotFound, ProductLineExists,
-            ProductSourceUnconfirmed, ProductVersionConflict, ProductOperationConflict, ProductLinkConflict,
-            ProductLinkLimit, ProductRelianceUnavailable, ProductBodyTooLarge, HsUnavailable,
-            HsProviderFailed, InvalidObjectName, LegacyStorageDisabled, ObjectNotFound,
-            CsvNoValues, CsvOverBudget, CsvUnreadable, InvalidObservationQuery,
-            ObservationRowNotFound, ObservationVersionChanged, InvalidEvidenceDirectoryRequest,
+            InvalidRequest, InvalidWorkContinuationRequest, WorkContinuationBodyTooLarge, WorkContinuationVersionConflict,
+            WorkContinuationOperationConflict, WorkContinuationTargetUnavailable, InvalidDocumentId, DocumentNotFound,
+            IdempotencyConflict, IndexNotReady, ResultNotReady, ProcessingFailed,
+            FileTooLarge, UnsupportedMediaType, CandidatesOverBudget, OcrDisabled,
+            ServiceUnavailable, AuthenticationRequired, InvalidCredentials, Forbidden,
+            WorkspaceRequestRequired, LoginRateLimited, InvalidAuthRequest, UserNotFound,
+            UsernameTaken, LastActiveAdmin, SelfLockout, InvalidSearch,
+            EmbeddingsNotConfigured, EmbeddingProviderTimeout, EmbeddingProviderUnavailable, EmbeddingProviderRejected,
+            EmbeddingResponseInvalid, InvalidReaderRequest, UnsupportedImageType, LengthRequired,
+            ImageTooLarge, EmptyImage, IncompleteImage, InvalidReaderResult,
+            ReaderCredentialsRejected, ReaderRequestRejected, ReaderTimeout, ReaderUnavailable,
+            ReaderRejected, OriginalMismatch, OriginalUnavailable, DocumentTimeout,
+            UnsupportedDocument, DocumentNotRenderable, TooManyPages, RendererUnavailable,
+            LeaseExpired, IndexLeaseExpired, IndexSourceInvalid, NoReadableText,
+            OcrRecordBoundariesUnverified, WorkbookUnreadable, WorkbookOverBudget, WorkbookNoValues,
+            WorkbookSheetSkipped, FixtureMismatch, InvalidFixtureRequest, UnsupportedFixture,
+            OcrPageOverBudget, OcrJsonOverBudget, UnreadableRegion, InvalidDocumentInventoryRequest,
+            InvalidReviewRequest, ReviewAssertionNotFound, ReviewSourceUnresolved, ReviewVersionConflict,
+            ReviewOperationConflict, ReviewBodyTooLarge, InvalidProductRequest, ProductLineNotFound,
+            ProductLineExists, ProductSourceUnconfirmed, ProductVersionConflict, ProductOperationConflict,
+            ProductLinkConflict, ProductLinkLimit, ProductRelianceUnavailable, ProductBodyTooLarge,
+            HsUnavailable, HsProviderFailed, InvalidObjectName, LegacyStorageDisabled,
+            ObjectNotFound, CsvNoValues, CsvOverBudget, CsvUnreadable,
+            InvalidObservationQuery, ObservationRowNotFound, ObservationVersionChanged, InvalidEvidenceDirectoryRequest,
         }.ToFrozenDictionary(error => error.Code, StringComparer.Ordinal);
 }
 
@@ -1096,4 +1102,18 @@ public static class ApplicabilityWire
     public const string LookupSearched = "searched";
     public const string OriginConflict = "applicability_origin_conflict";
     public const string OriginUnconfirmed = "applicability_origin_unconfirmed";
+}
+
+public static class WorkContinuationWire
+{
+    public const string Route = "/api/workspace/continuation";
+    public const string Empty = "empty";
+    public const string Ready = "ready";
+    public const string Unavailable = "unavailable";
+    public const string ReadOnly = "read_only";
+    public const string Row = "row";
+    public const string Exception = "exception";
+    public const string Review = "review";
+    public const int MaxBody = 4096;
+    public const int RequestShape = 1;
 }

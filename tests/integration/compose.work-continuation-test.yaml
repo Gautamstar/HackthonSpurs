@@ -1,0 +1,4 @@
+# Scope image selection exclusively to this synthetic compatibility test.
+services:
+  api:
+    image: ${COMPOSE_PROJECT_NAME}-api-${WORK_CONTINUATION_TEST_VARIANT:?Choose prior or current}
